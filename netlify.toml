@@ -1,7 +1,10 @@
-# Hugin on Netlify. Set the environment variables listed in README.md
-# ("Deploying to Netlify") in the Netlify UI, never in this file.
+# Hugin deployed on its own Netlify site. Set the environment variables listed
+# in README.md ("Deploying to Netlify") in the Netlify UI, never in this file.
+#
+# Sharing ONE Netlify site with your public site (e.g. CMS at /admin)?
+# See README "One domain: site + CMS at /admin" for the build command.
 [build]
-  command = "npm run build"
+  command = "npm run build && node scripts/scope-netlify-function.mjs"
   publish = "build"
 
 [build.environment]

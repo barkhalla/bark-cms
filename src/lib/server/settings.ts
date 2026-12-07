@@ -18,6 +18,7 @@ export async function readForm(request: Request) {
 }
 
 /** Success → redirect (post/redirect/get). Failure → 400 with the message for the page. */
+/** `success` is an already resolved URL (see resolve() in the callers). */
 export function finish(result: SchemaResult, success: string, action: string) {
 	if (!result.ok) return fail(400, { error: result.error, action });
 	redirect(303, success);

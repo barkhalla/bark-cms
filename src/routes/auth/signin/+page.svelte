@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { resolve } from '$app/paths';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
@@ -25,7 +26,7 @@
 
 <!-- A server endpoint, not a page: let the browser load it (no client-side routing). -->
 <p>
-	<a class="button" href="/auth/github?next={encodeURIComponent(data.next)}" data-sveltekit-reload
+	<a class="button" href={`${resolve('/auth/github')}?next=${encodeURIComponent(data.next)}`} data-sveltekit-reload
 		>Sign in with GitHub</a
 	>
 </p>

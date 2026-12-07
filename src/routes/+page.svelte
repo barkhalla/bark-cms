@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { resolve } from '$app/paths';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
@@ -9,7 +10,7 @@
 <ul class="list">
 	{#each data.overview as collection (collection.name)}
 		<li>
-			<a href="/{collection.name}">{collection.label}</a>
+			<a href={resolve('/[collection]', { collection: collection.name })}>{collection.label}</a>
 			<span class="muted">
 				{collection.count}
 				{collection.count === 1 ? 'entry' : 'entries'} · /{collection.folder}

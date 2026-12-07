@@ -1,10 +1,11 @@
 <script lang="ts">
+	import { resolve } from '$app/paths';
 	import type { PageProps } from './$types';
 
 	let { data, form }: PageProps = $props();
 </script>
 
-<p class="crumb"><a href="/settings">← Settings</a></p>
+<p class="crumb"><a href={resolve('/settings')}>← Settings</a></p>
 <h1>hugin.config.yml</h1>
 
 {#if form?.error}

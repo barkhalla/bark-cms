@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { resolve } from '$app/paths';
 	import type { PageProps } from './$types';
 
 	let { data, form }: PageProps = $props();
@@ -13,10 +14,10 @@
 	};
 </script>
 
-<p class="crumb"><a href="/settings">← Settings</a></p>
+<p class="crumb"><a href={resolve('/settings')}>← Settings</a></p>
 <div class="head">
 	<h1>{data.collection.label}</h1>
-	<a href="/{data.collection.name}">Open entries</a>
+	<a href={resolve('/[collection]', { collection: data.collection.name })}>Open entries</a>
 </div>
 
 {#if data.saved && !form?.error}

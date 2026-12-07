@@ -2,6 +2,7 @@ import { error, fail, redirect } from '@sveltejs/kit';
 import { formToValues, isDeleteConfirmed, type FieldValues } from '#lib/server/cms/index.ts';
 import { getStore } from '#lib/server/store.ts';
 import type { Actions, PageServerLoad } from './$types';
+import { resolve } from '$app/paths';
 
 export const load: PageServerLoad = async ({ params, url, locals }) => {
 	const store = getStore(locals);
@@ -44,7 +45,7 @@ export const actions: Actions = {
 		const result = await store.update(collection.name, params.slug, values, sha);
 		if (!result.ok) return fail(400, { values, errors: result.errors });
 
-		redirect(303, `/${collection.name}/${params.slug}?saved=1`);
+		redirect(303, resolve('/[collection]/[slug]?saved=1', { collection: collection.name, slug: params.slug }));
 	},
 
 	delete: async ({ params, request, locals }) => {
@@ -54,6 +55,6 @@ export const actions: Actions = {
 		if (!(await getStore(locals).remove(params.collection, params.slug))) {
 			error(404, 'Entry not found');
 		}
-		redirect(303, `/${params.collection}?deleted=${encodeURIComponent(params.slug)}`);
+		redirect(303, `${resolve('/[collection]', { collection: params.collection })}?deleted=${encodeURIComponent(params.slug)}`);
 	}
 };

@@ -135,7 +135,50 @@ The role is checked with GitHub on **every request**. If you remove someone from
 
 If the public site is also built from the content repo, every save in Hugin is a commit, so Netlify rebuilds the site automatically.
 
-## Your turn: feature 004
+## Feature 004: one domain, CMS at `/admin` (or any path)
+
+Set `HUGIN_BASE_PATH` at build time and Hugin lives under that path: every link, form, redirect, cookie and the GitHub callback included.
+
+```bash
+HUGIN_BASE_PATH=/admin npm run build     # or /studio, /cms, …
+HUGIN_BASE_PATH=/admin npm run test:ui   # the whole browser suite under /admin
+```
+
+### One domain: site + CMS at `/admin`
+
+Repository layout (the monorepo from our conversation):
+
+```
+barkhalla-site/
+├── site/                 public site (any generator), content in site/src/content
+└── cms/                  Hugin
+```
+
+**One** Netlify site for both:
+
+| Setting | Value |
+|---|---|
+| Base directory | `cms` |
+| Build command | `bash scripts/build-with-site.sh` |
+| Publish directory | `build` |
+| Env | `HUGIN_BASE_PATH=/admin`, `SITE_DIR=../site`, `SITE_BUILD=npm run build`, `SITE_OUTPUT=dist`, plus the GitHub variables from 003 with `GITHUB_CONTENT_DIR=site/src/content` |
+
+`build-with-site.sh` builds Hugin, limits its Netlify Function to `/admin` and `/admin/*` (`scripts/scope-netlify-function.mjs`), builds the site and copies it into the same publish folder. The result is `barkhalla.com/` for the site and `barkhalla.com/admin` for Hugin, on the same origin. That means no CORS, and the session cookie is scoped to `/admin`, so the public site never sees it.
+
+Because the base directory is `cms`, also tell Netlify to rebuild when content changes. In `cms/netlify.toml`:
+
+```toml
+[build]
+  command = "bash scripts/build-with-site.sh"
+  publish = "build"
+  ignore  = "git diff --quiet $CACHED_COMMIT_REF $COMMIT_REF -- . ../site"
+```
+
+The GitHub App's callback URL becomes `https://barkhalla.com/admin/auth/callback`.
+
+*Alternative:* keep Hugin as its own Netlify site and proxy `/admin/*` to it from the public site (`/admin/* https://hugin-xyz.netlify.app/admin/:splat 200`). It works, but then Hugin sees a different origin than the browser, which needs extra CSRF and callback configuration. The single-site setup avoids that.
+
+## Your turn: feature 005
 
 Open this folder in Claude Code and run the loop yourself:
 
@@ -155,7 +198,7 @@ Other good next features: a `select` field type with options, a `list` field (ta
 ```
 .specify/              Spec Kit: constitution, templates, scripts
 .claude/skills/        Spec Kit commands for Claude Code (/speckit-*)
-specs/001-…003-…/      spec, plan, research, data model, contract, tasks
+specs/001-…004-…/      spec, plan, research, data model, contract, tasks
 features/              Cucumber: .feature files, steps, support (World, browser hooks, fake GitHub)
 src/lib/server/cms/    config, frontmatter, slug, store, forms, schema,
                        files (Files interface + LocalFiles), github (GitHubFiles, roles)
@@ -163,6 +206,7 @@ src/lib/server/auth.ts mode, encrypted session cookie, can(role, action)
 src/routes/            pages + form actions; settings/ = schema editor; auth/ = sign-in
 src/hooks.server.ts    sign-in + role check on every request; readable config errors
 netlify.toml           Netlify build settings
+scripts/               Netlify helpers: combined site + CMS build, function scoping
 src/env.ts             SvelteKit 3 env declarations (HUGIN_ROOT, GITHUB_*, SESSION_SECRET)
 site/                  example content root
 ```

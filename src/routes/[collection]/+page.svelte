@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { resolve } from '$app/paths';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
@@ -6,7 +7,7 @@
 
 <div class="head">
 	<h1>{data.collection.label}</h1>
-	<a class="button" href="/{data.collection.name}/new">New entry</a>
+	<a class="button" href={resolve('/[collection]/new', { collection: data.collection.name })}>New entry</a>
 </div>
 
 {#if data.deleted}
@@ -15,7 +16,7 @@
 
 {#if data.entries.length === 0}
 	<p class="empty">
-		No entries yet. <a href="/{data.collection.name}/new">Create the first one.</a>
+		No entries yet. <a href={resolve('/[collection]/new', { collection: data.collection.name })}>Create the first one.</a>
 	</p>
 {:else}
 	<ol class="entries">
@@ -27,7 +28,7 @@
 						<span class="error">— unreadable: {entry.error}</span>
 					</span>
 				{:else}
-					<a href="/{data.collection.name}/{entry.slug}">{entry.title}</a>
+					<a href={resolve('/[collection]/[slug]', { collection: data.collection.name, slug: entry.slug })}>{entry.title}</a>
 					{#if entry.date}<time class="muted" datetime={entry.date}>{entry.date}</time>{/if}
 				{/if}
 			</li>

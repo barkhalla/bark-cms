@@ -7,6 +7,12 @@ import { defineConfig } from 'vite';
 // a Docker container, the UI tests) we build a plain Node server.
 const adapter = process.env.NETLIFY ? netlify({ nodeVersion: 'nodejs22.x' }) : node();
 
+// Feature 004: serve the CMS under a path of the site, e.g. HUGIN_BASE_PATH=/admin.
+// "admin", "/admin/" and "/admin" all mean "/admin". Unset = root.
+const base = (process.env.HUGIN_BASE_PATH ?? '').replace(/^\/*|\/*$/g, '').replace(/^(.+)$/, '/$1') as
+	| ''
+	| `/${string}`;
+
 export default defineConfig({
 	plugins: [
 		sveltekit({
@@ -15,7 +21,9 @@ export default defineConfig({
 				runes: ({ filename }) =>
 					filename.split(/[/\\]/).includes('node_modules') ? undefined : true
 			},
-			adapter
+			adapter,
+			// Absolute paths everywhere: cookie paths and the OAuth callback need them.
+			paths: { base, relative: false }
 		})
 	]
 });

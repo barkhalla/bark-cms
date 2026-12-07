@@ -1,9 +1,15 @@
 import { createCipheriv, createDecipheriv, createHash, randomBytes } from 'node:crypto';
 import type { Cookies } from '@sveltejs/kit';
 import * as env from '$app/env/private';
+import { resolve } from '$app/paths';
 import type { GitHubRepo, Role } from './cms/index.ts';
 
 export const SESSION_COOKIE = 'hugin_session';
+
+/** The CMS base path (feature 004), "" at the root. */
+export const BASE = resolve('/').replace(/\/$/, '');
+/** Cookies only go to the CMS, never to the public site on the same domain (FR-303). */
+export const COOKIE_PATH = BASE || '/';
 const SESSION_HOURS = 8; // like GitHub App user tokens
 
 export interface Session {
@@ -51,7 +57,7 @@ export function writeSession(cookies: Cookies, data: Omit<Session, 'exp'>, secur
 	const body = Buffer.concat([cipher.update(JSON.stringify(session), 'utf8'), cipher.final()]);
 	const value = Buffer.concat([iv, cipher.getAuthTag(), body]).toString('base64url');
 	cookies.set(SESSION_COOKIE, value, {
-		path: '/',
+		path: COOKIE_PATH,
 		httpOnly: true,
 		sameSite: 'lax',
 		secure,
@@ -75,5 +81,5 @@ export function readSession(cookies: Cookies): Session | null {
 }
 
 export function clearSession(cookies: Cookies) {
-	cookies.delete(SESSION_COOKIE, { path: '/' });
+	cookies.delete(SESSION_COOKIE, { path: COOKIE_PATH });
 }

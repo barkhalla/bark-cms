@@ -1,6 +1,7 @@
 import { redirect } from '@sveltejs/kit';
 import type { Handle, HandleServerError } from '@sveltejs/kit/hooks';
-import { can, clearSession, githubRepo, readSession } from '#lib/server/auth.ts';
+import { resolve as resolvePath } from '$app/paths';
+import { BASE, can, clearSession, githubRepo, readSession } from '#lib/server/auth.ts';
 import { ConfigError, fetchRole, GitHubAuthError } from '#lib/server/cms/index.ts';
 
 const PUBLIC = ['/auth/'];
@@ -11,7 +12,8 @@ const PUBLIC = ['/auth/'];
  */
 export const handle: Handle = async ({ event, resolve }) => {
 	const repo = githubRepo();
-	const path = event.url.pathname;
+	// Path inside the CMS: "/admin/posts" → "/posts" (feature 004)
+	const path = event.url.pathname.slice(BASE.length) || '/';
 
 	if (!repo) {
 		event.locals.user = { login: 'local', name: 'Local', role: 'admin', token: null };
@@ -22,12 +24,13 @@ export const handle: Handle = async ({ event, resolve }) => {
 	if (PUBLIC.some((p) => path.startsWith(p))) return resolve(event);
 
 	const isRead = event.request.method === 'GET' || event.request.method === 'HEAD';
-	const next = encodeURIComponent(path + event.url.search);
+	const next = encodeURIComponent(event.url.pathname + event.url.search);
+	const signin = resolvePath('/auth/signin');
 
 	const session = readSession(event.cookies);
 	if (!session) {
 		// Writes without a session are refused; nothing reaches an action.
-		redirect(303, `/auth/signin?next=${next}${isRead ? '' : '&expired=1'}`);
+		redirect(303, `${signin}?next=${next}${isRead ? '' : '&expired=1'}`);
 	}
 
 	// Ask GitHub on every request, so removed access applies immediately.
@@ -37,11 +40,11 @@ export const handle: Handle = async ({ event, resolve }) => {
 	} catch (e) {
 		if (!(e instanceof GitHubAuthError)) throw e;
 		clearSession(event.cookies);
-		redirect(303, `/auth/signin?next=${next}&expired=1`);
+		redirect(303, `${signin}?next=${next}&expired=1`);
 	}
 	if (!role) {
 		clearSession(event.cookies);
-		redirect(303, '/auth/signin?error=no-access');
+		redirect(303, `${signin}?error=no-access`);
 	}
 
 	event.locals.user = { login: session.login, name: session.name, role, token: session.token };

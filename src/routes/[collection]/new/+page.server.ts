@@ -2,6 +2,7 @@ import { error, fail, redirect } from '@sveltejs/kit';
 import { formToValues } from '#lib/server/cms/index.ts';
 import { getStore } from '#lib/server/store.ts';
 import type { Actions, PageServerLoad } from './$types';
+import { resolve } from '$app/paths';
 
 export const load: PageServerLoad = async ({ params, locals }) => {
 	const collection = await getStore(locals).collection(params.collection);
@@ -19,6 +20,6 @@ export const actions: Actions = {
 		const result = await store.create(collection.name, values);
 		if (!result.ok) return fail(400, { values, errors: result.errors });
 
-		redirect(303, `/${collection.name}/${result.slug}?saved=1`);
+		redirect(303, resolve('/[collection]/[slug]?saved=1', { collection: collection.name, slug: result.slug }));
 	}
 };

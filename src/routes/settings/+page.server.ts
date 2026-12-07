@@ -1,5 +1,6 @@
 import { finish, getSchemaEditor, readForm } from '#lib/server/settings.ts';
 import { getStore } from '#lib/server/store.ts';
+import { resolve } from '$app/paths';
 import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ url, locals }) => {
@@ -24,6 +25,10 @@ export const actions: Actions = {
 			opts
 		);
 		const name = result.ok ? result.name : '';
-		return finish(result, `/settings/${name}?saved=1`, 'addCollection');
+		return finish(
+			result,
+			resolve('/settings/[collection]?saved=1', { collection: name ?? '' }),
+			'addCollection'
+		);
 	}
 };

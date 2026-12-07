@@ -1,5 +1,6 @@
 import { error, redirect } from '@sveltejs/kit';
 import { GITHUB_CLIENT_ID, GITHUB_CLIENT_SECRET, GITHUB_WEB_URL } from '$app/env/private';
+import { resolve } from '$app/paths';
 import { githubRepo, writeSession } from '#lib/server/auth.ts';
 import { exchangeCode, fetchRole, fetchUser } from '#lib/server/cms/index.ts';
 import type { RequestHandler } from './$types';
@@ -10,7 +11,7 @@ export const GET: RequestHandler = async ({ url, cookies }) => {
 	if (!repo || !GITHUB_CLIENT_ID || !GITHUB_CLIENT_SECRET) error(500, 'GitHub sign-in is not configured');
 
 	const saved = JSON.parse(cookies.get('hugin_oauth') ?? '{}') as { state?: string; next?: string };
-	cookies.delete('hugin_oauth', { path: '/auth' });
+	cookies.delete('hugin_oauth', { path: resolve('/auth/callback') });
 	if (!saved.state || saved.state !== url.searchParams.get('state')) {
 		error(400, 'Sign-in expired or was started in another tab. Please try again.');
 	}
@@ -20,15 +21,17 @@ export const GET: RequestHandler = async ({ url, cookies }) => {
 		clientId: GITHUB_CLIENT_ID,
 		clientSecret: GITHUB_CLIENT_SECRET,
 		code: url.searchParams.get('code') ?? '',
-		redirectUri: `${url.origin}/auth/callback`
+		redirectUri: url.origin + resolve('/auth/callback')
 	});
 
-	if (!(await fetchRole(repo, token))) redirect(303, '/auth/signin?error=no-access');
+	if (!(await fetchRole(repo, token))) redirect(303, `${resolve('/auth/signin')}?error=no-access`);
 
 	const user = await fetchUser(repo.api, token);
 	writeSession(cookies, { ...user, token }, url.protocol === 'https:');
 
-	// Only allow local paths as the return target
-	const next = saved.next?.startsWith('/') && !saved.next.startsWith('//') ? saved.next : '/';
+	// Only allow paths inside the CMS as the return target
+	const home = resolve('/');
+	const inside = saved.next?.startsWith(home.replace(/\/$/, '') + '/') && !saved.next.startsWith('//');
+	const next = inside ? saved.next! : home;
 	redirect(303, next);
 };

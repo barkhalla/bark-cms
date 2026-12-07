@@ -2,6 +2,7 @@ import { error } from '@sveltejs/kit';
 import { FIELD_TYPES, type FieldType } from '#lib/server/cms/index.ts';
 import { finish, getSchemaEditor, readForm } from '#lib/server/settings.ts';
 import { getStore } from '#lib/server/store.ts';
+import { resolve } from '$app/paths';
 import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ params, url, locals }) => {
@@ -26,13 +27,13 @@ export const actions: Actions = {
 			{ label: get('label'), folder: get('folder') },
 			opts
 		);
-		return finish(result, `/settings/${params.collection}?saved=1`, 'updateCollection');
+		return finish(result, resolve('/settings/[collection]?saved=1', params), 'updateCollection');
 	},
 
 	removeCollection: async ({ params, request, locals }) => {
 		const { opts } = await readForm(request);
 		const result = await getSchemaEditor(locals).removeCollection(params.collection, opts);
-		return finish(result, `/settings?removed=${params.collection}`, 'removeCollection');
+		return finish(result, `${resolve('/settings')}?removed=${params.collection}`, 'removeCollection');
 	},
 
 	addField: async ({ params, request, locals }) => {
@@ -47,7 +48,7 @@ export const actions: Actions = {
 			},
 			opts
 		);
-		return finish(result, `/settings/${params.collection}?saved=1`, 'addField');
+		return finish(result, resolve('/settings/[collection]?saved=1', params), 'addField');
 	},
 
 	updateField: async ({ params, request, locals }) => {
@@ -63,7 +64,7 @@ export const actions: Actions = {
 			},
 			opts
 		);
-		return finish(result, `/settings/${params.collection}?saved=1`, `field:${get('field')}`);
+		return finish(result, resolve('/settings/[collection]?saved=1', params), `field:${get('field')}`);
 	},
 
 	moveField: async ({ params, request, locals }) => {
@@ -74,12 +75,12 @@ export const actions: Actions = {
 			get('direction') === 'up' ? 'up' : 'down',
 			opts
 		);
-		return finish(result, `/settings/${params.collection}`, `field:${get('field')}`);
+		return finish(result, resolve('/settings/[collection]', params), `field:${get('field')}`);
 	},
 
 	removeField: async ({ params, request, locals }) => {
 		const { get, opts } = await readForm(request);
 		const result = await getSchemaEditor(locals).removeField(params.collection, get('field') ?? '', opts);
-		return finish(result, `/settings/${params.collection}?saved=1`, `field:${get('field')}`);
+		return finish(result, resolve('/settings/[collection]?saved=1', params), `field:${get('field')}`);
 	}
 };

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { resolve } from '$app/paths';
 	import EntryForm from '#lib/components/EntryForm.svelte';
 	import type { PageProps } from './$types';
 
@@ -9,7 +10,7 @@
 	let deleteError = $derived(form && 'deleteError' in form ? form.deleteError : undefined);
 </script>
 
-<p class="crumb"><a href="/{data.collection.name}">← {data.collection.label}</a></p>
+<p class="crumb"><a href={resolve('/[collection]', { collection: data.collection.name })}>← {data.collection.label}</a></p>
 <h1>{data.entry.title}</h1>
 <p class="muted file">/{data.collection.folder}/{data.entry.slug}.md</p>
 

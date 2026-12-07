@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { resolve } from '$app/paths';
 	import type { PageProps } from './$types';
 
 	let { data, form }: PageProps = $props();
@@ -6,7 +7,7 @@
 
 <div class="head">
 	<h1>Settings</h1>
-	<a href="/settings/raw">Edit as text</a>
+	<a href={resolve('/settings/raw')}>Edit as text</a>
 </div>
 
 {#if data.removed}
@@ -19,7 +20,7 @@
 <ul class="rows">
 	{#each data.collections as c (c.name)}
 		<li>
-			<a href="/settings/{c.name}">{c.label}</a>
+			<a href={resolve('/settings/[collection]', { collection: c.name })}>{c.label}</a>
 			<span class="muted">
 				{c.fields}
 				{c.fields === 1 ? 'field' : 'fields'} · /{c.folder}

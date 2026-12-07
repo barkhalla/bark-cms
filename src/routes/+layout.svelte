@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { resolve } from '$app/paths';
 	import '../app.css';
 	import favicon from '#lib/assets/favicon.svg';
 	import { page } from '$app/state';
@@ -14,11 +15,11 @@
 
 <div class="shell">
 	<header>
-		<a class="brand" href="/">Hugin</a>
+		<a class="brand" href={resolve('/')}>Hugin</a>
 		<nav aria-label="Collections">
 			{#each data.collections as collection (collection.name)}
 				<a
-					href="/{collection.name}"
+					href={resolve('/[collection]', { collection: collection.name })}
 					aria-current={page.params.collection === collection.name ? 'page' : undefined}
 				>
 					{collection.label}
@@ -28,12 +29,12 @@
 		{#if data.user?.role === 'admin'}
 			<a
 				class="settings"
-				href="/settings"
-				aria-current={page.url.pathname.startsWith('/settings') ? 'page' : undefined}>Settings</a
+				href={resolve('/settings')}
+				aria-current={page.url.pathname.startsWith(resolve('/settings')) ? 'page' : undefined}>Settings</a
 			>
 		{/if}
 		{#if data.user && !data.user.local}
-			<form method="POST" action="/auth/signout" class="who">
+			<form method="POST" action={resolve('/auth/signout')} class="who">
 				<span class="muted">{data.user.name} · {data.user.role === 'admin' ? 'Admin' : 'Editor'}</span>
 				<button type="submit" class="link">Sign out</button>
 			</form>
@@ -41,11 +42,11 @@
 	</header>
 
 	<main>
-		{#if data.configError && page.url.pathname !== '/settings/raw'}
+		{#if data.configError && page.url.pathname !== resolve('/settings/raw')}
 			<h1>Configuration problem</h1>
 			<p class="notice" role="alert">{data.configError}</p>
 			<p class="muted">
-				Fix <code>hugin.config.yml</code> in your editor, or <a href="/settings/raw">edit it here as text</a>.
+				Fix <code>hugin.config.yml</code> in your editor, or <a href={resolve('/settings/raw')}>edit it here as text</a>.
 			</p>
 		{:else}
 			{@render children()}
