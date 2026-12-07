@@ -1,7 +1,31 @@
 {
 	"name": "hugin-cms",
 	"version": "1.0.0",
+	"description": "A small git-based CMS: collections in hugin.config.yml, content as Markdown files. Built spec-first.",
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/barkhalla/hugin-cms.git"
+	},
+	"homepage": "https://github.com/barkhalla/hugin-cms#readme",
+	"bugs": {
+		"url": "https://github.com/barkhalla/hugin-cms/issues"
+	},
 	"type": "module",
+	"engines": {
+		"node": ">=22"
+	},
+	"bin": {
+		"hugin": "bin/hugin.mjs"
+	},
+	"files": [
+		"bin",
+		"scripts/scope-netlify-function.mjs",
+		"src",
+		"static",
+		"vite.config.ts",
+		"tsconfig.json",
+		"README.md"
+	],
 	"imports": {
 		"#lib": "./src/lib/index.js",
 		"#lib/*": "./src/lib/*"
@@ -20,12 +44,6 @@
 		"test:github": "NODE_OPTIONS='--import tsx' cucumber-js --profile github",
 		"test:cli": "NODE_OPTIONS='--import tsx' cucumber-js --profile cli"
 	},
-	"devDependencies": {
-		"@cucumber/cucumber": "^13.3.0",
-		"@types/node": "^22.20.7",
-		"playwright-core": "^1.65.2",
-		"svelte-check": "^4.7.8"
-	},
 	"dependencies": {
 		"@fontsource/lora": "^5.3.1",
 		"@sveltejs/adapter-netlify": "^7.1.1",
@@ -38,20 +56,10 @@
 		"vite": "^8.3.8",
 		"yaml": "^2.9.1"
 	},
-	"description": "A small git-based CMS: collections in hugin.config.yml, content as Markdown files. Built spec-first.",
-	"bin": {
-		"hugin": "bin/hugin.mjs"
-	},
-	"files": [
-		"bin",
-		"scripts/scope-netlify-function.mjs",
-		"src",
-		"static",
-		"vite.config.ts",
-		"tsconfig.json",
-		"README.md"
-	],
-	"engines": {
-		"node": ">=22"
+	"devDependencies": {
+		"@cucumber/cucumber": "^13.3.0",
+		"@types/node": "^22.20.7",
+		"playwright-core": "^1.65.2",
+		"svelte-check": "^4.7.8"
 	}
 }

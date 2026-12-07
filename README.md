@@ -166,7 +166,7 @@ Hugin is now a **package with a `hugin` command**. You keep improving it in this
 **In a project:**
 
 ```bash
-npm i -D github:manuelsanchez2/hugin-cms#v1.0.0     # pin a tagged version
+npm i -D github:barkhalla/hugin-cms#v1.0.0     # pin a tagged version
 
 npx hugin dev   --content src/content               # edit locally, no sign-in
 npx hugin check --content src/content               # validate content (CI)
@@ -182,6 +182,8 @@ The project's build becomes `"build": "<your site's build> && hugin build --base
 - major (`2.0.0`): only when the file format changes in a way sites must adapt to.
 
 Releasing: `npm version minor && git push --follow-tags`, then projects update their `#v1.x.y`.
+
+**Where it's published:** just the GitHub repository, `barkhalla/hugin-cms`. npm installs straight from a git tag, so no npm account or registry is needed. If the repo is public, anyone can install it. If it's private, only people (and CI tokens) with access to the repo can.
 
 **Tests:** `npm run test:cli` installs Hugin into temporary projects and runs the real command: check, build (Netlify and Node), dev, and the example site.
 

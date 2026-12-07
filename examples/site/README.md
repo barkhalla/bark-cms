@@ -18,7 +18,7 @@ npm run build    # dist/ = the site, dist/admin = the CMS
 In a real project, replace `"hugin-cms": "file:../.."` with a pinned version:
 
 ```json
-"hugin-cms": "github:manuelsanchez2/hugin-cms#v1.0.0"
+"hugin-cms": "github:barkhalla/hugin-cms#v1.0.0"
 ```
 
 On Netlify, also set the GitHub variables from Hugin's README (`GITHUB_REPO`, `GITHUB_CONTENT_DIR=src/content`, …) so the hosted CMS edits this repository.
