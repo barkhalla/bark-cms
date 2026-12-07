@@ -10,14 +10,14 @@ const common = {
 /** Domain scenarios against a temp folder on disk (local mode). */
 export default {
 	...common,
-	tags: 'not @ui and not @github-only',
+	tags: 'not @ui and not @cli and not @github-only',
 	worldParameters: { backend: 'local' }
 };
 
 /** The SAME domain scenarios against the fake GitHub (hosted mode). */
 export const github = {
 	...common,
-	tags: 'not @ui and not @local-only',
+	tags: 'not @ui and not @cli and not @local-only',
 	worldParameters: { backend: 'github' }
 };
 
@@ -25,5 +25,12 @@ export const github = {
 export const ui = {
 	...common,
 	tags: '@ui',
+	worldParameters: { backend: 'local' }
+};
+
+/** The hugin command in temporary projects (real Vite builds, slow). */
+export const cli = {
+	...common,
+	tags: '@cli',
 	worldParameters: { backend: 'local' }
 };
