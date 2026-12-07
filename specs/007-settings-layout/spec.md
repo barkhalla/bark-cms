@@ -12,14 +12,14 @@
 
 ### Session 2026-12-07
 
-- Q: Which layout? → A: Option B (section title + explanation on the left, content on the right) for the page; option C (compact table, one row open for editing) for the field list. Chosen by the user on the "Settings layout" canvas.
+- Q: Which layout? → A: Option C (compact table, one row open for editing) for the field list. Sections first used option B (title on the left); after review the user asked for a single column instead (title and explanation above, content full width) and a clearer open row, with labels and values easy to tell apart.
 - Q: How does the confirm dialog work without JavaScript (Constitution V)? → A: The dialog's open state lives in the URL (`?remove=<field>`, `?remove=collection`). Without JavaScript the server renders the page with the dialog open; with JavaScript it opens as a real modal without a page reload. Settled by the constitution, not asked.
 
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - Sections you can tell apart (Priority: P1)
 
-A collection's settings page has three clearly separated sections — Collection, Fields, Danger zone — each with a title and one line explaining it, next to its content.
+A collection's settings page has three clearly separated sections — Collection, Fields, Danger zone — each with a title and one line explaining it above its content.
 
 **Acceptance Scenarios**:
 

@@ -196,7 +196,7 @@ Up to 3 collections show as links in the header. From 4 on, the header shows one
 
 ## Feature 007: clearer settings and a confirm dialog
 
-A collection's settings page has three sections (Collection, Fields, Danger zone), each with a title and one line of explanation on the left. Fields are a table, and each row opens its own editor. A shared `<details name>` keeps one open at a time without JavaScript.
+A collection's settings page has three sections (Collection, Fields, Danger zone), each with a title and one line of explanation above it. Fields are a table, and each row opens its own editor. A shared `<details name>` keeps one open at a time without JavaScript.
 
 Removing a field or a collection opens `ConfirmDialog.svelte`. Its open state is in the URL (`?remove=draft`), so without JavaScript the server renders it open, and with JavaScript it's a real modal: focus stays inside and Escape closes it.
 
