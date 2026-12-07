@@ -25,13 +25,16 @@
 				</a>
 			{/each}
 		</nav>
+		<a class="settings" href="/settings" aria-current={page.url.pathname.startsWith('/settings') ? 'page' : undefined}>Settings</a>
 	</header>
 
 	<main>
-		{#if data.configError}
+		{#if data.configError && page.url.pathname !== '/settings/raw'}
 			<h1>Configuration problem</h1>
 			<p class="notice" role="alert">{data.configError}</p>
-			<p class="muted">Fix <code>hugin.config.yml</code> and reload the page.</p>
+			<p class="muted">
+				Fix <code>hugin.config.yml</code> in your editor, or <a href="/settings/raw">edit it here as text</a>.
+			</p>
 		{:else}
 			{@render children()}
 		{/if}
@@ -67,12 +70,19 @@
 		gap: 1.5rem;
 	}
 
-	nav a {
+	nav {
+		flex: 1;
+	}
+
+	nav a,
+	.settings {
 		text-decoration: none;
 	}
 
 	nav a:hover,
-	nav a[aria-current='page'] {
+	nav a[aria-current='page'],
+	.settings:hover,
+	.settings[aria-current='page'] {
 		text-decoration: underline;
 	}
 </style>

@@ -33,3 +33,6 @@ Moin!
 | unknown type | `Field "<field>" in collection "<name>" has unknown type "<type>"` |
 | missing folder | `Collection "<name>" needs a folder` |
 | two markdown fields | `Collection "<name>" can only have one markdown field` |
+| reserved name *(added in 002)* | `The collection name "settings" is reserved` |
+| duplicate field *(added in 002)* | `Field "<field>" is defined twice in collection "<name>"` |
+| bad field name *(added in 002)* | `Field name "<field>" in collection "<name>" may only use letters, digits, "_" and "-"` |

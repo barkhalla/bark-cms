@@ -2,6 +2,8 @@
 
 A tiny file-based CMS in the spirit of Pages CMS and Sveltia CMS. Collections are declared in `hugin.config.yml`, and entries are Markdown files with frontmatter, so your content stays in git.
 
+Collections and fields can be managed in the app under **Settings** (feature 002) or by editing the YAML file directly.
+
 The project is built **spec-first** with **GitHub Spec Kit** for planning and **Cucumber** for acceptance tests. It's meant to be read as a worked example.
 
 SvelteKit 3 · Svelte 5 · TypeScript · Lora · black on white.
@@ -75,9 +77,25 @@ Scenario: An existing entry is never overwritten
 
 You can see a scenario catch a bug yourself. In `src/lib/server/cms/store.ts`, change `const data: Frontmatter = { ...existing };` to `const data: Frontmatter = {};` and run `npm run test:acceptance`. *"Frontmatter the CMS doesn't know about is preserved"* turns red.
 
-## Your turn: feature 002
+## Feature 002: the schema editor, including `/speckit-clarify`
 
-Open this folder in Claude Code (the Spec Kit skills are in `.claude/skills/`) and run the loop for a new feature:
+`specs/002-schema-editor/` is a second complete run of the loop. It's worth reading because of the **clarify** step:
+
+1. `spec.md` was first written with three `[NEEDS CLARIFICATION]` markers (what happens on a field-key rename, on a folder change, and whether there's a raw text view).
+2. `/speckit-clarify` turned them into questions. The answers are recorded under **Clarifications** in the spec and became concrete scenarios, for example *"Renaming a key rewrites existing entries"* and *"Moving into a folder that has files is refused"*.
+3. `git log` shows the whole sequence: `specify` → `clarify` → `plan` → `tasks` → features → code.
+
+The `SchemaEditor` (`src/lib/server/cms/schema.ts`) edits `hugin.config.yml` as a YAML *document*, so comments survive a save. Every change is validated before anything is written.
+
+Run only this feature's scenarios:
+
+```bash
+NODE_OPTIONS='--import tsx' npx cucumber-js --tags "@F002 and not @ui"
+```
+
+## Your turn: feature 003
+
+Open this folder in Claude Code and run the loop yourself:
 
 ```text
 /speckit-specify Editors can search entries in a collection by title, and filter out drafts.
@@ -88,17 +106,18 @@ Open this folder in Claude Code (the Spec Kit skills are in `.claude/skills/`) a
 
 Before `/speckit-implement`, copy the new acceptance scenarios into `features/search.feature`, run the tests and watch them fail. Then implement until they pass.
 
-Other good next features: a `select` field type, a `list` field (tags), or committing to git from the UI.
+Other good next features: a `select` field type with options, a `list` field (tags), image uploads, or committing to git from the UI.
 
 ## Project layout
 
 ```
 .specify/              Spec Kit: constitution, templates, scripts
 .claude/skills/        Spec Kit commands for Claude Code (/speckit-*)
-specs/001-…/           spec, plan, research, data model, contract, tasks
+specs/001-…, 002-…/    spec, plan, research, data model, contract, tasks
 features/              Cucumber: .feature files, steps, support (World, browser hooks)
-src/lib/server/cms/    config, frontmatter, slug, store, forms (no SvelteKit imports)
-src/routes/            pages + form actions
+src/lib/server/cms/    config, frontmatter, slug, store, forms, schema (no SvelteKit imports)
+src/routes/            pages + form actions; settings/ = schema editor
+src/hooks.server.ts    config errors shown as readable messages
 src/env.ts             SvelteKit 3 env declaration (HUGIN_ROOT)
 site/                  example content root
 ```

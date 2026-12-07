@@ -11,3 +11,5 @@ export {
 	type FieldValues,
 	type SaveResult
 } from './store';
+export { CONFLICT, fieldKey, SchemaEditor, type FieldInput, type SchemaResult } from './schema';
+export { FIELD_TYPES, type FieldType } from './config';

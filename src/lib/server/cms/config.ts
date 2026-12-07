@@ -53,6 +53,7 @@ export function validateConfig(raw: unknown): Config {
 		if (!/^[a-z0-9-]+$/.test(name)) {
 			throw new ConfigError(`Collection name "${name}" may only use a-z, 0-9 and "-"`);
 		}
+		if (name === 'settings') throw new ConfigError('The collection name "settings" is reserved');
 		if (names.has(name)) throw new ConfigError(`Collection "${name}" is defined twice`);
 		names.add(name);
 
@@ -65,9 +66,19 @@ export function validateConfig(raw: unknown): Config {
 		if (!Array.isArray(c.fields) || c.fields.length === 0) {
 			throw new ConfigError(`Collection "${name}" needs at least one field`);
 		}
+		const fieldNames = new Set<string>();
 		const fields = c.fields.map((f: Record<string, unknown>): Field => {
 			const fieldName = String(f?.name ?? '');
 			if (!fieldName) throw new ConfigError(`A field in collection "${name}" has no name`);
+			if (!/^[A-Za-z0-9_-]+$/.test(fieldName)) {
+				throw new ConfigError(
+					`Field name "${fieldName}" in collection "${name}" may only use letters, digits, "_" and "-"`
+				);
+			}
+			if (fieldNames.has(fieldName)) {
+				throw new ConfigError(`Field "${fieldName}" is defined twice in collection "${name}"`);
+			}
+			fieldNames.add(fieldName);
 			const type = String(f.type ?? 'string');
 			if (!FIELD_TYPES.includes(type as FieldType)) {
 				throw new ConfigError(
