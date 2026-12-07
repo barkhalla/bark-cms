@@ -52,10 +52,9 @@ When(
 );
 
 Then('the page lists the field {string}', async function (this: BarkWorld, label: string) {
-	// Field labels are editable, so they live in input values, not in the page text.
-	const inputs = this.page!.getByRole('listitem').getByLabel('Label', { exact: true });
-	const values = await inputs.evaluateAll((els) => els.map((el) => (el as HTMLInputElement).value));
-	assert.ok(values.includes(label), `"${label}" not in ${values.join(', ')}`);
+	// Feature 007: fields are rows of the field table
+	const labels = await this.page!.locator('details[data-field] [data-cell="label"]').allInnerTexts();
+	assert.ok(labels.map((l) => l.trim()).includes(label), `"${label}" not in ${labels.join(', ')}`);
 });
 
 Given(
