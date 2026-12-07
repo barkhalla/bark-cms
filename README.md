@@ -188,7 +188,11 @@ Releasing: `npm version minor && git push --follow-tags`, then projects update t
 
 **Tests:** `npm run test:cli` installs Hugin into temporary projects and runs the real command: check, build (Netlify and Node), dev, and the example site.
 
-## Your turn: feature 006
+## Feature 006: a collection menu for many collections
+
+Up to 3 collections show as links in the header. From 4 on, the header shows one menu that looks like a select (current collection + chevron). It's built on `<details>`, so it works without JavaScript and with the keyboard; with JavaScript, Escape and a click outside close it. Component: `src/lib/components/CollectionMenu.svelte`. The threshold is `MENU_FROM` in `src/routes/+layout.svelte`.
+
+## Your turn: feature 007
 
 Open this folder in Claude Code and run the loop yourself:
 
@@ -208,7 +212,7 @@ Other good next features: a `select` field type with options, a `list` field (ta
 ```
 .specify/              Spec Kit: constitution, templates, scripts
 .claude/skills/        Spec Kit commands for Claude Code (/speckit-*)
-specs/001-…005-…/      spec, plan, research, data model, contract, tasks
+specs/001-…006-…/      spec, plan, research, data model, contract, tasks
 features/              Cucumber: .feature files, steps, support (World, browser hooks, fake GitHub)
 src/lib/server/cms/    config, frontmatter, slug, store, forms, schema,
                        files (Files interface + LocalFiles), github (GitHubFiles, roles)

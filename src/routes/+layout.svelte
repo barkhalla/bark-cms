@@ -3,9 +3,13 @@
 	import '../app.css';
 	import favicon from '#lib/assets/favicon.svg';
 	import { page } from '$app/state';
+	import CollectionMenu from '#lib/components/CollectionMenu.svelte';
 	import type { LayoutProps } from './$types';
 
 	let { data, children }: LayoutProps = $props();
+
+	/** From this many collections on, the header shows a menu instead of links (feature 006). */
+	const MENU_FROM = 4;
 </script>
 
 <svelte:head>
@@ -17,14 +21,18 @@
 	<header>
 		<a class="brand" href={resolve('/')}>Hugin</a>
 		<nav aria-label="Collections">
-			{#each data.collections as collection (collection.name)}
-				<a
-					href={resolve('/[collection]', { collection: collection.name })}
-					aria-current={page.params.collection === collection.name ? 'page' : undefined}
-				>
-					{collection.label}
-				</a>
-			{/each}
+			{#if data.collections.length >= MENU_FROM}
+				<CollectionMenu collections={data.collections} />
+			{:else}
+				{#each data.collections as collection (collection.name)}
+					<a
+						href={resolve('/[collection]', { collection: collection.name })}
+						aria-current={page.params.collection === collection.name ? 'page' : undefined}
+					>
+						{collection.label}
+					</a>
+				{/each}
+			{/if}
 		</nav>
 		{#if data.user?.role === 'admin'}
 			<a
@@ -69,6 +77,13 @@
 		padding-bottom: 1rem;
 		margin-bottom: 3.5rem;
 		border-bottom: 1px solid var(--rule);
+	}
+
+	/* Phones: keep logo, collection menu and Settings on one line (feature 006) */
+	@media (max-width: 30rem) {
+		header {
+			gap: 1rem;
+		}
 	}
 
 	.who {
