@@ -153,7 +153,7 @@ Feature 005 made this a one-liner in the site's own build: see the next section.
 
 ## Feature 005: using Bark in your projects
 
-Bark is a **package with a `bark` command** (currently **0.2.1**). You keep improving it in this repository, and each project picks the version it wants.
+Bark is a **package with a `bark` command**. The first release will be **0.1.0**, published on GitHub once the roadmap's "Before 0.1.0" list is done (see [ROADMAP.md](ROADMAP.md)). You keep improving it in this repository, and each project picks the version it wants.
 
 ```
 ┌─────────────────┐   writes files     ┌──────────────────────────┐   reads files    ┌──────────────────┐
@@ -168,7 +168,7 @@ Bark is a **package with a `bark` command** (currently **0.2.1**). You keep impr
 **In a project:**
 
 ```bash
-npm i -D github:barkhalla/bark-cms#v0.2.1     # pin a tagged version
+npm i -D github:barkhalla/bark-cms#v0.1.0     # pin a tagged version
 
 npx bark dev   --content src/content               # edit locally, no sign-in
 npx bark check --content src/content               # validate content (CI)

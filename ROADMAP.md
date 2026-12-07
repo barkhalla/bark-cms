@@ -1,44 +1,51 @@
 # Bark CMS roadmap
 
-What comes next, in order. Each item becomes a Spec Kit feature (`/speckit-specify` → clarify → plan → tasks → Cucumber red → green) when we start it. Nothing here is built yet.
+What comes next, in order. Bark has no published release yet: **0.1.0 is the first one**, pushed to `barkhalla/bark-cms` and tagged `v0.1.0` once everything under "Before 0.1.0" works. Each item becomes a Spec Kit feature (`/speckit-specify` → clarify → plan → tasks → Cucumber red → green) when we start it. Nothing here is built yet.
 
-## 008 · `select` fields and shared lists (enums)
+## Before 0.1.0
+
+Already built: collections (001), schema editor (002), GitHub sign-in and roles (003), base path (004), `bark` CLI (005), collection menu (006), Settings layout and confirm dialog (007).
+
+### 008 · `select` fields and shared lists (enums)
 
 - A `select` field type with `options:` in the field definition.
 - Shared lists at the top of `bark.config.yml` (`lists: { platforms: [Steam, itch.io, Switch] }`) that several collections reuse with `options: platforms`.
 - `multiple: true` for tags-like fields (stored as a YAML list).
 - Edited in Settings like any other field. Later: a `reference` type that points to entries of another collection (e.g. a character's home location).
 
-## 009 · Media in the repo (small files)
+### 009 · Media in the repo (small files)
 
 - A `media:` folder in the config (default `static/media`) and an `image` field type that stores a path.
 - A Media page to upload, list and remove files. Uploads are git commits like everything else.
 - Limit about 5 MB per file: uploads pass through the Bark function, and Netlify functions accept at most 6 MB per request.
 - Enough for characters, screenshots, logos and covers. The repo stays the single source of truth.
 
-## 010 · External storage for big files (videos, game builds)
+### 010 · External storage for big files (videos, game builds)
 
-We will need this for sure: trailers, press kits and downloadable builds don't belong in git, and they don't fit through a function either.
+We will need this for sure: trailers, press kits and downloadable builds don't belong in git, and they don't fit through a function either (Netlify functions take at most 6 MB per request, and base64 adds a third on top).
 
-- **Only the URL goes into git.** A `file` field (or `video`) stores `{ url, size, type }` in the entry's frontmatter. The site reads it like any other field.
-- **The browser uploads straight to storage.** Bark's server only signs the upload (a presigned URL, valid a few minutes, for one key and one size). The bytes never pass through the Netlify function, so the 6 MB limit doesn't apply.
-- **A storage adapter**, like `Files` for content: `Storage { sign(key, type, size), url(key), remove(key) }`.
-  - S3-compatible first: Cloudflare R2 (no egress fees, good for builds people download), AWS S3, Backblaze B2. One adapter covers all three.
-  - Netlify Blobs as an option for small sites; check its upload path first, since it may go through a function and hit the same limit.
-- **Config**, with secrets in env vars, never in the repo:
+The pattern is the one already running in `keenanprojects` (`packages/shared/src/server/files.ts`, the contact form's audio uploads to Cloudflare R2). Bark reuses it almost as is:
+
+- **Only the URL goes into git.** A `file` field stores `{ key, url, size, type }` in the entry's frontmatter. The site reads it like any other field.
+- **`aws4fetch`, not the AWS SDK.** One small dependency that signs S3 requests with `fetch`, so it runs in the Netlify function. R2's endpoint is `https://<account>.r2.cloudflarestorage.com/<bucket>`, region `auto`, service `s3`. Any other S3-compatible store (AWS S3, Backblaze B2) only changes the endpoint.
+- **The browser uploads straight to the bucket.** Bark's server checks the request (size, type, role) and returns a presigned `PUT` URL, valid 15 minutes. `content-type` and `content-length` are part of the signature (`allHeaders: true`), so the bucket refuses a file that differs from what was checked. The browser sends it with `XMLHttpRequest` because it reports upload progress (`fetch` doesn't).
+- **`pending/` first, final key on save.** Uploads land in `pending/<upload id>/…`. When the entry is saved, the server copies them to their final key (`media/<collection>/<slug>/<file>`, `x-amz-copy-source` + `DELETE`) and commits the entry with that URL. A form that is never saved leaves only `pending/` files, and an R2 lifecycle rule deletes those after 1 day.
+- **A signed ticket links upload and save.** Like keenan's upload ticket: `HMAC(uploadId, issuedAt)` with a server secret, valid 1 hour, so a save can only move files from its own upload.
+- **Public or private per field.** Public files (trailers, screenshots, demo builds) get a public URL (`public_url:`, e.g. an R2 custom domain). Private files (press kits before launch, beta builds) store only the key; the CMS and the site hand out signed links that redirect to a 5-minute download URL, like keenan's `fileLink` / `downloadUrl`.
+- **Config**, with secrets only in env vars:
 
   ```yaml
   storage:
-    provider: s3            # r2, s3, b2 — all S3-compatible
     bucket: barkhalla-media
-    public_url: https://media.barkhallastudios.com
+    public_url: https://media.barkhallastudios.com   # leave out for private-only
   ```
 
-  `STORAGE_ACCESS_KEY_ID`, `STORAGE_SECRET_ACCESS_KEY`, `STORAGE_ENDPOINT` in `src/env.ts`.
-- **Roles**: editors can upload; removing a stored file is admin only (entries in old commits may still point to it).
-- **Without JavaScript**: a direct upload needs JS. The no-JS fallback is a "paste a URL" input, so the field still works (Constitution V).
-- **Open questions for `/speckit-clarify`**: multipart upload for builds over 5 GB? Keep old versions of a build or overwrite? Private builds (signed download links) vs public?
-- **Testing**: a fake S3 server in `features/support/`, like the fake GitHub, so the scenarios run offline.
+  `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET`, `FILES_LINK_SECRET` in `src/env.ts`, all optional: without them the `file` field falls back to a plain URL input, and `bark dev` works offline. On Netlify, add `R2_BUCKET` to `SECRETS_SCAN_OMIT_KEYS` (the bucket name isn't a secret, and the scan would fail the build).
+- **Bucket setup** (documented in the README, done once in the Cloudflare dashboard): an API token with Object Read & Write on that bucket only; a CORS rule that allows `PUT` with `Content-Type` from the CMS origin (otherwise the browser upload is blocked); lifecycle rule `pending/` → delete after 1 day.
+- **Roles**: editors can upload; deleting a stored file is admin only, because entries in old commits may still point to it.
+- **Without JavaScript**: a direct upload needs JS. The no-JS fallback is the URL input, so the field still works (Constitution V).
+- **Open questions for `/speckit-clarify`**: limit per file (keenan uses 100 MB; game builds will need more, and above 5 GB S3 needs multipart upload); keep old versions of a build or overwrite; which field types are private by default.
+- **Testing**: a fake S3 server in `features/support/` (presigned PUT, HEAD, copy, DELETE), like the fake GitHub, so the scenarios run offline.
 
 ## Later
 
