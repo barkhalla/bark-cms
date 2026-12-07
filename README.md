@@ -192,7 +192,7 @@ Releasing: `npm version minor && git push --follow-tags`, then projects update t
 
 ## Feature 006: a collection menu for many collections
 
-Up to 3 collections show as links in the header. From 4 on, the header shows one menu that looks like a select (current collection + chevron). It's built on `<details>`, so it works without JavaScript and with the keyboard; with JavaScript, Escape and a click outside close it. Component: `src/lib/components/CollectionMenu.svelte`. The threshold is `MENU_FROM` in `src/routes/+layout.svelte`.
+The header always shows one menu that looks like a select (current collection + chevron), however many collections there are. It's built on `<details>`, so it works without JavaScript and with the keyboard; with JavaScript, Escape and a click outside close it. Component: `src/lib/components/CollectionMenu.svelte`.
 
 ## Feature 007: clearer settings and a confirm dialog
 
