@@ -41,10 +41,28 @@ The pattern is the one already running in `keenanprojects` (`packages/shared/src
   ```
 
   `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET`, `FILES_LINK_SECRET` in `src/env.ts`, all optional: without them the `file` field falls back to a plain URL input, and `bark dev` works offline. On Netlify, add `R2_BUCKET` to `SECRETS_SCAN_OMIT_KEYS` (the bucket name isn't a secret, and the scan would fail the build).
-- **Bucket setup** (documented in the README, done once in the Cloudflare dashboard): an API token with Object Read & Write on that bucket only; a CORS rule that allows `PUT` with `Content-Type` from the CMS origin (otherwise the browser upload is blocked); lifecycle rule `pending/` → delete after 1 day.
+- **Bucket setup** (documented in the README, done once in the Cloudflare dashboard → R2 → bucket → Settings):
+  - An API token with Object Read & Write on that bucket only.
+  - **CORS policy with the CMS URL.** Without it the browser's `PUT` is blocked. List every origin the CMS runs on (the production site, Netlify deploy previews if editors use them, and `localhost` for `bark dev`). Origins are scheme + host + port, without the `/admin` path:
+
+    ```json
+    [
+      {
+        "AllowedOrigins": ["https://barkhallastudios.com", "http://localhost:5173"],
+        "AllowedMethods": ["PUT"],
+        "AllowedHeaders": ["Content-Type"],
+        "MaxAgeSeconds": 3600
+      }
+    ]
+    ```
+
+    Downloads don't need CORS: public files are plain links, private ones are redirects.
+  - Lifecycle rule: `pending/` → delete after 1 day.
+  - `bark check` warns when storage is configured: it sends a CORS preflight (`OPTIONS` with `Origin` = the site URL) to the bucket and reports if the origin is missing, so a wrong CORS policy shows up before an editor's upload fails.
 - **Roles**: editors can upload; deleting a stored file is admin only, because entries in old commits may still point to it.
 - **Without JavaScript**: a direct upload needs JS. The no-JS fallback is the URL input, so the field still works (Constitution V).
-- **Open questions for `/speckit-clarify`**: limit per file (keenan uses 100 MB; game builds will need more, and above 5 GB S3 needs multipart upload); keep old versions of a build or overwrite; which field types are private by default.
+- **Limit: 100 MB per file** (decided 2026-12-07, same as keenan). A single presigned `PUT` handles that, no multipart upload. Checked on the server before signing, and enforced by the bucket through the signed `content-length`.
+- **Open questions for `/speckit-clarify`**: keep old versions of a build or overwrite; which field types are private by default.
 - **Testing**: a fake S3 server in `features/support/` (presigned PUT, HEAD, copy, DELETE), like the fake GitHub, so the scenarios run offline.
 
 ## Later
