@@ -45,7 +45,9 @@ export class HuginWorld extends World<{ backend?: Backend }> {
 	loadedSha: Record<string, string> = {};
 
 	page?: Page; // only set in @ui scenarios
+	/** origin + CMS base path */
 	baseUrl = '';
+	origin = '';
 	lastStatus?: number;
 	lastBody?: string;
 

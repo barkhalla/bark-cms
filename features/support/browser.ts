@@ -17,6 +17,9 @@ import { fakeGitHub } from './fake-github';
  */
 const UI_ROOT = join(tmpdir(), 'hugin-ui-content');
 
+/** Same normalisation as vite.config.ts: "admin", "/admin/" → "/admin"; unset → "". */
+export const BASE_PATH = (process.env.HUGIN_BASE_PATH ?? '').replace(/^\/*|\/*$/g, '').replace(/^(.+)$/, '/$1');
+
 const SERVERS = {
 	local: { port: 4319, env: { HUGIN_ROOT: UI_ROOT } },
 	github: {
@@ -38,8 +41,13 @@ let browser: Browser | undefined;
 
 setDefaultTimeout(20_000);
 
-export function baseUrl(kind: Kind) {
+export function originOf(kind: Kind) {
 	return `http://localhost:${SERVERS[kind].port}`;
+}
+
+/** Where the CMS lives: origin + base path (feature 004). */
+export function baseUrl(kind: Kind) {
+	return originOf(kind) + BASE_PATH;
 }
 
 // BeforeAll has no tag filter in Cucumber, so start lazily from the first @ui scenario.
@@ -47,11 +55,11 @@ async function start(kind: Kind) {
 	if (!servers.has(kind)) {
 		const { port, env } = SERVERS[kind];
 		const server = spawn('node', ['build'], {
-			env: { ...process.env, ...env, PORT: String(port), ORIGIN: baseUrl(kind) },
+			env: { ...process.env, ...env, PORT: String(port), ORIGIN: originOf(kind) },
 			stdio: ['ignore', 'ignore', 'inherit']
 		});
 		servers.set(kind, server);
-		await waitFor(baseUrl(kind));
+		await waitFor(originOf(kind));
 	}
 	browser ??= await chromium.launch(
 		process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : { channel: 'chrome' }
@@ -62,6 +70,7 @@ Before({ tags: '@ui' }, async function (this: HuginWorld, { pickle }) {
 	const kind: Kind = pickle.tags.some((t) => t.name === '@github') ? 'github' : 'local';
 	this.backendOverride = kind;
 	this.baseUrl = baseUrl(kind);
+	this.origin = originOf(kind);
 	await start(kind);
 	if (kind === 'local') this.useRoot(UI_ROOT);
 	// FR-012: JavaScript off by default; @js scenarios check the enhanced app too.

@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { Given, Then, When } from '@cucumber/cucumber';
+import { BASE_PATH } from '../support/browser';
 import { fakeGitHub } from '../support/fake-github';
 import type { HuginWorld } from '../support/world';
 
@@ -15,7 +16,8 @@ Given(
 );
 
 When('they click {string}', async function (this: HuginWorld, text: string) {
-	await this.page!.getByRole('link', { name: text }).click();
+	// The same link can be in the nav and in the list; any of them will do.
+	await this.page!.getByRole('link', { name: text }).first().click();
 });
 
 When(
@@ -72,7 +74,7 @@ When('they sign out', async function (this: HuginWorld) {
 });
 
 Then('they are on the sign-in page', async function (this: HuginWorld) {
-	assert.match(new URL(this.page!.url()).pathname, /^\/auth\/signin/);
+	assert.ok(this.page!.url().startsWith(this.baseUrl + '/auth/signin'), this.page!.url());
 	assert.ok(await this.page!.getByRole('link', { name: 'Sign in with GitHub' }).isVisible());
 });
 
@@ -91,7 +93,7 @@ When(
 		// Reuse the browser's cookies, but post directly like a script would.
 		const response = await this.page!.request.post(this.baseUrl + path + '?/' + action, {
 			form: { label: 'Hacked', version: '' },
-			headers: { Origin: this.baseUrl, Accept: 'text/html' }, // like a plain HTML form
+			headers: { Origin: this.origin, Accept: 'text/html' }, // like a plain HTML form
 			maxRedirects: 0
 		});
 		this.lastStatus = response.status();
@@ -105,4 +107,22 @@ Then('the request is refused with {int}', function (this: HuginWorld, status: nu
 
 Then('the response says {string}', function (this: HuginWorld, text: string) {
 	assert.ok(this.lastBody?.includes(text), this.lastBody);
+});
+
+// --- feature 004 ---------------------------------------------------------------
+
+Then('every link and form on the page stays inside the CMS', async function (this: HuginWorld) {
+	const targets = await this.page!.evaluate(() => [
+		...[...document.querySelectorAll('a[href]')].map((a) => (a as HTMLAnchorElement).href),
+		...[...document.querySelectorAll('form')].map((f) => (f as HTMLFormElement).action)
+	]);
+	assert.ok(targets.length > 0, 'no links found');
+	const outside = targets.filter((t) => !t.startsWith(this.baseUrl + '/') && t !== this.baseUrl);
+	assert.deepEqual(outside, [], `links leaving ${this.baseUrl}`);
+});
+
+Then('the CMS does not answer {string}', async function (this: HuginWorld, path: string) {
+	if (!BASE_PATH) return 'skipped'; // at the root every path is the CMS
+	const response = await this.page!.request.get(this.origin + path, { maxRedirects: 0 });
+	assert.equal(response.status(), 404);
 });
