@@ -5,4 +5,4 @@
 
 [build.environment]
   NODE_VERSION = "22"
-  HUGIN_BASE_PATH = "/admin"
+  BARK_BASE_PATH = "/admin"

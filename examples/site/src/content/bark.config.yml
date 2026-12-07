@@ -1,4 +1,4 @@
-# The contract between this site and Hugin. Edit here or in Hugin → Settings.
+# The contract between this site and Bark. Edit here or in Bark → Settings.
 collections:
   - name: posts
     label: News

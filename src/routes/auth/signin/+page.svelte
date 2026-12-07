@@ -20,7 +20,7 @@
 {/if}
 
 <p>
-	Hugin edits <code>{data.repo}</code>. Sign in with the GitHub account that has access to that
+	Bark edits <code>{data.repo}</code>. Sign in with the GitHub account that has access to that
 	repository.
 </p>
 

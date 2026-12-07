@@ -28,7 +28,7 @@ export const ui = {
 	worldParameters: { backend: 'local' }
 };
 
-/** The hugin command in temporary projects (real Vite builds, slow). */
+/** The bark command in temporary projects (real Vite builds, slow). */
 export const cli = {
 	...common,
 	tags: '@cli',

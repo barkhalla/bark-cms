@@ -1,13 +1,13 @@
 import assert from 'node:assert/strict';
 import { Then, When, type DataTable } from '@cucumber/cucumber';
 import { formToValues, isDeleteConfirmed } from '../../src/lib/server/cms/index';
-import type { HuginWorld } from '../support/world';
+import type { BarkWorld } from '../support/world';
 
 // --- When ------------------------------------------------------------------
 
 When(
 	'the editor creates a {string} entry with:',
-	async function (this: HuginWorld, name: string, table: DataTable) {
+	async function (this: BarkWorld, name: string, table: DataTable) {
 		const collection = (await this.store.collection(name))!;
 		const form = await this.formFor(name, table.rowsHash());
 		this.lastSave = await this.store.create(name, formToValues(collection, form));
@@ -17,7 +17,7 @@ When(
 
 When(
 	'the editor changes {string} in {string} to:',
-	async function (this: HuginWorld, slug: string, name: string, table: DataTable) {
+	async function (this: BarkWorld, slug: string, name: string, table: DataTable) {
 		const collection = (await this.store.collection(name))!;
 		const form = await this.formFor(name, table.rowsHash(), slug);
 		this.lastSave = await this.store.update(
@@ -31,7 +31,7 @@ When(
 
 When(
 	/^the editor deletes "([^"]+)" from "([^"]+)" (and confirms|without confirming)$/,
-	async function (this: HuginWorld, slug: string, name: string, how: string) {
+	async function (this: BarkWorld, slug: string, name: string, how: string) {
 		const form = new FormData();
 		if (how === 'and confirms') form.set('confirm', 'yes');
 		if (isDeleteConfirmed(form)) await this.store.remove(name, slug);
@@ -40,14 +40,14 @@ When(
 
 When(
 	'the editor opens the entry {string} in {string}',
-	async function (this: HuginWorld, slug: string, name: string) {
+	async function (this: BarkWorld, slug: string, name: string) {
 		this.notFound = (await this.store.get(name, slug)) === null;
 	}
 );
 
 // --- Then ------------------------------------------------------------------
 
-Then('the file {string} exists', async function (this: HuginWorld, relative: string) {
+Then('the file {string} exists', async function (this: BarkWorld, relative: string) {
 	// In @ui scenarios the server writes the file after a redirect; wait briefly.
 	for (let i = 0; i < 20 && !this.fileExists(relative); i++) {
 		await new Promise((r) => setTimeout(r, 50));
@@ -56,34 +56,34 @@ Then('the file {string} exists', async function (this: HuginWorld, relative: str
 	this.lastFile = relative;
 });
 
-Then('the file {string} does not exist', function (this: HuginWorld, relative: string) {
+Then('the file {string} does not exist', function (this: BarkWorld, relative: string) {
 	assert.ok(!this.fileExists(relative), `${relative} should not exist`);
 });
 
 Then(
 	'its frontmatter has {string} set to {string}',
-	function (this: HuginWorld, key: string, value: string) {
+	function (this: BarkWorld, key: string, value: string) {
 		assert.equal(this.readEntryFile(this.lastFile!).data[key], value);
 	}
 );
 
 Then(
 	'the file {string} still has {string} set to {string}',
-	function (this: HuginWorld, relative: string, key: string, value: string) {
+	function (this: BarkWorld, relative: string, key: string, value: string) {
 		assert.equal(this.readEntryFile(relative).data[key], value);
 	}
 );
 
-Then('its body is {string}', function (this: HuginWorld, body: string) {
+Then('its body is {string}', function (this: BarkWorld, body: string) {
 	assert.equal(this.readEntryFile(this.lastFile!).body.trim(), body);
 });
 
-Then('the entry is saved as {string}', function (this: HuginWorld, slug: string) {
+Then('the entry is saved as {string}', function (this: BarkWorld, slug: string) {
 	assert.ok(this.lastSave?.ok, `save failed: ${JSON.stringify(this.lastSave)}`);
 	assert.equal(this.lastSave.slug, slug);
 });
 
-Then('the form shows the error {string}', function (this: HuginWorld, message: string) {
+Then('the form shows the error {string}', function (this: BarkWorld, message: string) {
 	assert.ok(this.lastSave && !this.lastSave.ok, 'save should have failed');
 	assert.ok(
 		Object.values(this.lastSave.errors).includes(message),
@@ -91,10 +91,10 @@ Then('the form shows the error {string}', function (this: HuginWorld, message: s
 	);
 });
 
-Then('the {string} folder is empty', function (this: HuginWorld, folder: string) {
+Then('the {string} folder is empty', function (this: BarkWorld, folder: string) {
 	assert.deepEqual(this.listDir(folder), []);
 });
 
-Then('the request is refused as not found', function (this: HuginWorld) {
+Then('the request is refused as not found', function (this: BarkWorld) {
 	assert.ok(this.notFound);
 });

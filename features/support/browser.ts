@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { After, AfterAll, Before, setDefaultTimeout } from '@cucumber/cucumber';
 import { chromium, type Browser } from 'playwright-core';
-import { FAKE_GITHUB_PORT, type HuginWorld } from './world';
+import { FAKE_GITHUB_PORT, type BarkWorld } from './world';
 import { fakeGitHub } from './fake-github';
 
 /**
@@ -15,13 +15,13 @@ import { fakeGitHub } from './fake-github';
  *
  * Uses your installed Chrome. Set CHROME_PATH to use another Chromium binary.
  */
-const UI_ROOT = join(tmpdir(), 'hugin-ui-content');
+const UI_ROOT = join(tmpdir(), 'bark-ui-content');
 
 /** Same normalisation as vite.config.ts: "admin", "/admin/" → "/admin"; unset → "". */
-export const BASE_PATH = (process.env.HUGIN_BASE_PATH ?? '').replace(/^\/*|\/*$/g, '').replace(/^(.+)$/, '/$1');
+export const BASE_PATH = (process.env.BARK_BASE_PATH ?? '').replace(/^\/*|\/*$/g, '').replace(/^(.+)$/, '/$1');
 
 const SERVERS = {
-	local: { port: 4319, env: { HUGIN_ROOT: UI_ROOT } },
+	local: { port: 4319, env: { BARK_ROOT: UI_ROOT } },
 	github: {
 		port: 4320,
 		env: {
@@ -66,7 +66,7 @@ async function start(kind: Kind) {
 	);
 }
 
-Before({ tags: '@ui' }, async function (this: HuginWorld, { pickle }) {
+Before({ tags: '@ui' }, async function (this: BarkWorld, { pickle }) {
 	const kind: Kind = pickle.tags.some((t) => t.name === '@github') ? 'github' : 'local';
 	this.backendOverride = kind;
 	this.baseUrl = baseUrl(kind);
@@ -79,7 +79,7 @@ Before({ tags: '@ui' }, async function (this: HuginWorld, { pickle }) {
 	this.page = await context.newPage();
 });
 
-After({ tags: '@ui' }, async function (this: HuginWorld) {
+After({ tags: '@ui' }, async function (this: BarkWorld) {
 	await this.page?.context().close();
 });
 

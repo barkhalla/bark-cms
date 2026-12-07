@@ -63,7 +63,7 @@ Feature: Sign-in and roles on the hosted CMS
     When they fill in "Label" with "Games"
     And they press "Add collection"
     Then the page shows "Saved"
-    And the latest change to "hugin.config.yml" is 'Add collection "Games"' by "Max"
+    And the latest change to "bark.config.yml" is 'Add collection "Games"' by "Max"
 
   @US3
   Scenario: People with only Read access are turned away

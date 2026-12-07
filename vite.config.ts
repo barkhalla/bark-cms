@@ -5,13 +5,13 @@ import { defineConfig } from 'vite';
 
 // Netlify sets NETLIFY=true during its builds. Everywhere else (your laptop,
 // a Docker container, the UI tests) we build a plain Node server.
-// `hugin build --adapter …` (feature 005) chooses explicitly via HUGIN_ADAPTER.
-const useNetlify = (process.env.HUGIN_ADAPTER || (process.env.NETLIFY ? 'netlify' : 'node')) === 'netlify';
+// `bark build --adapter …` (feature 005) chooses explicitly via BARK_ADAPTER.
+const useNetlify = (process.env.BARK_ADAPTER || (process.env.NETLIFY ? 'netlify' : 'node')) === 'netlify';
 const adapter = useNetlify ? netlify({ nodeVersion: 'nodejs22.x' }) : node();
 
-// Feature 004: serve the CMS under a path of the site, e.g. HUGIN_BASE_PATH=/admin.
+// Feature 004: serve the CMS under a path of the site, e.g. BARK_BASE_PATH=/admin.
 // "admin", "/admin/" and "/admin" all mean "/admin". Unset = root.
-const base = (process.env.HUGIN_BASE_PATH ?? '').replace(/^\/*|\/*$/g, '').replace(/^(.+)$/, '/$1') as
+const base = (process.env.BARK_BASE_PATH ?? '').replace(/^\/*|\/*$/g, '').replace(/^(.+)$/, '/$1') as
 	| ''
 	| `/${string}`;
 

@@ -10,7 +10,7 @@ description: "Task list for Schema Editor"
 
 ## Phase 1: Foundational
 
-- [x] T101 Extend `validateConfig` in `src/lib/server/cms/config.ts`: reserved name `settings`, unique field names, field name format; update `specs/001-content-collections/contracts/hugin-config.md`
+- [x] T101 Extend `validateConfig` in `src/lib/server/cms/config.ts`: reserved name `settings`, unique field names, field name format; update `specs/001-content-collections/contracts/bark-config.md`
 - [x] T102 `SchemaEditor` skeleton with version check + validate + write pipeline in `src/lib/server/cms/schema.ts`
 - [x] T103 Settings link in the navigation (`src/routes/+layout.svelte`)
 

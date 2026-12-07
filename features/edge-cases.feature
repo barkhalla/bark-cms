@@ -4,7 +4,7 @@ Feature: Edge cases
 
   Scenario: Entry identifiers cannot escape the collection folder
     Given the default blog configuration
-    When the editor opens the entry "../hugin.config" in "posts"
+    When the editor opens the entry "../bark.config" in "posts"
     Then the request is refused as not found
 
   Scenario: A title without letters or digits is saved as "untitled"

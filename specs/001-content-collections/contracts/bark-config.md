@@ -1,6 +1,6 @@
-# Contract: `hugin.config.yml`
+# Contract: `bark.config.yml`
 
-Located in the content root (`HUGIN_ROOT`).
+Located in the content root (`BARK_ROOT`).
 
 ```yaml
 collections:

@@ -3,7 +3,7 @@
 ```bash
 npm install
 npm run dev                    # http://localhost:5173, edits ./site
-HUGIN_ROOT=../my-blog npm run dev   # point it at any folder with a hugin.config.yml
+BARK_ROOT=../my-blog npm run dev   # point it at any folder with a bark.config.yml
 
 npm run test:acceptance        # all Cucumber scenarios except @ui (fast)
 npm run test:ui                # builds the app and runs the @ui scenarios in Chrome

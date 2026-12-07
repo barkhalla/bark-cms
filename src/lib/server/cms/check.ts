@@ -5,7 +5,7 @@ import { parseMarkdown } from './frontmatter';
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 
 /**
- * `hugin check` (feature 005): validate the config and every entry, the way
+ * `bark check` (feature 005): validate the config and every entry, the way
  * the editor forms would, and report every problem with its file.
  */
 export async function checkContent(files: Files) {
@@ -14,7 +14,7 @@ export async function checkContent(files: Files) {
 	try {
 		config = await loadConfig(files);
 	} catch (e) {
-		if (e instanceof ConfigError) return { collections: 0, entries: 0, errors: [`hugin.config.yml: ${e.message}`] };
+		if (e instanceof ConfigError) return { collections: 0, entries: 0, errors: [`bark.config.yml: ${e.message}`] };
 		throw e;
 	}
 

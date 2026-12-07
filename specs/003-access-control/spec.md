@@ -6,7 +6,7 @@
 
 **Status**: Ready for planning
 
-**Input**: User description: "Hugin will be hosted on Netlify and the content lives in a GitHub repository. Not everybody may edit: some people may add, edit and delete entries of the collections, and only a few may change the collections and fields (Settings). Find the best way to sign people in and give them the right permissions."
+**Input**: User description: "Bark will be hosted on Netlify and the content lives in a GitHub repository. Not everybody may edit: some people may add, edit and delete entries of the collections, and only a few may change the collections and fields (Settings). Find the best way to sign people in and give them the right permissions."
 
 ## Clarifications
 
@@ -14,7 +14,7 @@
 
 - Q1: How do people sign in? → A: With their GitHub account. Roles follow their permission on the content repository: **Write** → Editor; **Maintain** or **Admin** → Admin; anything else → no access. Every save is a commit authored by that person.
 - Q2: Are editors' changes reviewed? → A: No, for v1 they go live directly (commit to the configured branch). A review workflow is a possible later feature.
-- Q3: Sign-in in local mode? → A: No. Running against a local folder means a single trusted user with the Admin role; sign-in is only used when Hugin is connected to a GitHub repository.
+- Q3: Sign-in in local mode? → A: No. Running against a local folder means a single trusted user with the Admin role; sign-in is only used when Bark is connected to a GitHub repository.
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -75,11 +75,11 @@ Every saved change (entry or configuration) is recorded with the name of the per
 
 ### User Story 5 - Local mode keeps working (Priority: P2)
 
-A developer running Hugin on their own computer against a local folder (features 001 and 002) keeps working without signing in, with full Admin rights.
+A developer running Bark on their own computer against a local folder (features 001 and 002) keeps working without signing in, with full Admin rights.
 
 **Acceptance Scenarios**:
 
-1. **Given** Hugin runs against a local folder, **When** the developer opens `/settings`, **Then** the Settings page opens without a sign-in.
+1. **Given** Bark runs against a local folder, **When** the developer opens `/settings`, **Then** the Settings page opens without a sign-in.
 
 ---
 
@@ -98,12 +98,12 @@ A developer running Hugin on their own computer against a local folder (features
 - **FR-202**: System MUST know two roles: **Editor** (entries) and **Admin** (entries + Settings).
 - **FR-203**: People MUST sign in with their GitHub account. Write permission on the content repository grants Editor; Maintain or Admin grants Admin; anything else grants no access.
 - **FR-209**: Saves MUST be committed directly to the configured branch (no review step in v1).
-- **FR-210**: When Hugin runs against a local folder, there is no sign-in and the single user is Admin.
+- **FR-210**: When Bark runs against a local folder, there is no sign-in and the single user is Admin.
 - **FR-204**: Permission checks MUST happen on the server for every request; hiding buttons is only a convenience.
 - **FR-205**: Every saved change MUST be attributed to the person who made it (US4).
 - **FR-206**: Saving an entry MUST NOT overwrite a newer version of that entry saved by someone else.
 - **FR-207**: A person's role MUST be checked again on every save, so revoking access takes effect without waiting for them to sign out.
-- **FR-208**: Content and configuration MUST keep living as files in the GitHub repository (Constitution I); Hugin keeps no separate copy that could drift.
+- **FR-208**: Content and configuration MUST keep living as files in the GitHub repository (Constitution I); Bark keeps no separate copy that could drift.
 
 ### Key Entities
 
@@ -119,11 +119,11 @@ A developer running Hugin on their own computer against a local folder (features
 - **SC-201**: 0 pages or actions are reachable without signing in (verified by automated scenarios for every route).
 - **SC-202**: An admin can give a new person editor access in under 2 minutes, without a deploy (by adding them as a collaborator with Write permission on GitHub).
 - **SC-203**: Removing a person's access takes effect on their next save.
-- **SC-204**: For any entry, the team can see who changed it and when, for 100% of changes made through Hugin.
+- **SC-204**: For any entry, the team can see who changed it and when, for 100% of changes made through Bark.
 
 ## Assumptions
 
-- Hugin runs on Netlify; the site's content and `hugin.config.yml` live in one GitHub repository.
+- Bark runs on Netlify; the site's content and `bark.config.yml` live in one GitHub repository.
 - A small team (up to about 20 people).
 - Saving a change may trigger a rebuild of the public site; how fast the public site updates is outside this feature.
 - Fine-grained permissions (per collection, per entry) are out of scope for v1.

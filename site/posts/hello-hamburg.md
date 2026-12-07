@@ -6,4 +6,4 @@ draft: false
 seo_image: /img/elbe.jpg
 ---
 Moin! This file has a `seo_image` key that is **not** in the config.
-Edit the post in Hugin and check with `git diff` that it survives.
+Edit the post in Bark and check with `git diff` that it survives.

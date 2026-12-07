@@ -1,6 +1,8 @@
-# Hugin CMS
+# Bark CMS
 
-A tiny file-based CMS in the spirit of Pages CMS and Sveltia CMS. Collections are declared in `hugin.config.yml`, and entries are Markdown files with frontmatter, so your content stays in git.
+<img src="static/brand/bark-mark.svg" alt="" width="56">
+
+A tiny file-based CMS in the spirit of Pages CMS and Sveltia CMS. Collections are declared in `bark.config.yml`, and entries are Markdown files with frontmatter, so your content stays in git.
 
 Collections and fields can be managed in the app under **Settings** (feature 002) or by editing the YAML file directly. Hosted on Netlify, people sign in with GitHub, and their role on the content repository decides what they can do (feature 003).
 
@@ -11,12 +13,12 @@ SvelteKit 3 · Svelte 5 · TypeScript · Lora · black on white.
 ```bash
 npm install
 npm run dev                  # http://localhost:5173 — edits ./site
-HUGIN_ROOT=../my-blog npm run dev
+BARK_ROOT=../my-blog npm run dev
 
 npm run test:acceptance      # Cucumber, domain layer, content on disk (~0.2 s)
 npm run test:github          # the SAME scenarios, content in a fake GitHub repo
 npm run test:ui              # build + Cucumber @ui scenarios in Chrome, JS disabled
-npm run test:cli             # the hugin command in temporary projects
+npm run test:cli             # the bark command in temporary projects
 npm test                     # all of the above
 npm run check                # svelte-check
 ```
@@ -88,7 +90,7 @@ You can see a scenario catch a bug yourself. In `src/lib/server/cms/store.ts`, c
 2. `/speckit-clarify` turned them into questions. The answers are recorded under **Clarifications** in the spec and became concrete scenarios, for example *"Renaming a key rewrites existing entries"* and *"Moving into a folder that has files is refused"*.
 3. `git log` shows the whole sequence: `specify` → `clarify` → `plan` → `tasks` → features → code.
 
-The `SchemaEditor` (`src/lib/server/cms/schema.ts`) edits `hugin.config.yml` as a YAML *document*, so comments survive a save. Every change is validated before anything is written.
+The `SchemaEditor` (`src/lib/server/cms/schema.ts`) edits `bark.config.yml` as a YAML *document*, so comments survive a save. Every change is validated before anything is written.
 
 Run only this feature's scenarios:
 
@@ -98,12 +100,12 @@ NODE_OPTIONS='--import tsx' npx cucumber-js --tags "@F002 and not @ui"
 
 ## Feature 003: sign-in and roles (GitHub + Netlify)
 
-Hugin has two modes:
+Bark has two modes:
 
 | | Local mode | GitHub mode |
 |---|---|---|
 | When | `GITHUB_REPO` not set | `GITHUB_REPO=owner/name` |
-| Content | files in `HUGIN_ROOT` | files in the GitHub repo, read and written through the GitHub API |
+| Content | files in `BARK_ROOT` | files in the GitHub repo, read and written through the GitHub API |
 | Sign-in | none, you're Admin | "Sign in with GitHub" |
 | Who can do what | everything | **Write** → Editor (entries) · **Maintain/Admin** → Admin (+ Settings) · less → no access |
 | A save is | a file write | a commit by the signed-in person |
@@ -120,45 +122,45 @@ The role is checked with GitHub on **every request**. If you remove someone from
    - Repository permissions: **Contents: Read and write** (Metadata: Read-only is added automatically)
    - Create it, then **generate a client secret**. Note the **Client ID**.
 2. **Install the app** on the content repository only (the app's page → Install App → Only select repositories).
-3. **Connect the Hugin repository to Netlify.** `netlify.toml` is already set up, and the build switches to `@sveltejs/adapter-netlify` automatically because Netlify sets `NETLIFY=true`.
+3. **Connect the Bark repository to Netlify.** `netlify.toml` is already set up, and the build switches to `@sveltejs/adapter-netlify` automatically because Netlify sets `NETLIFY=true`.
 4. **Set environment variables** in Netlify (Site configuration → Environment variables):
 
    | Variable | Value |
    |---|---|
    | `GITHUB_REPO` | `owner/name` of the content repo |
    | `GITHUB_BRANCH` | branch to edit, default `main` |
-   | `GITHUB_CONTENT_DIR` | folder with `hugin.config.yml` inside that repo, e.g. `src/content` (default: repo root) |
+   | `GITHUB_CONTENT_DIR` | folder with `bark.config.yml` inside that repo, e.g. `src/content` (default: repo root) |
    | `GITHUB_CLIENT_ID` | from step 1 |
    | `GITHUB_CLIENT_SECRET` | from step 1 |
    | `SESSION_SECRET` | a long random string, e.g. `openssl rand -base64 32` |
 
-5. **Give people access** by adding them to the content repo on GitHub: **Write** for editors, **Maintain** for admins. Hugin has no user list of its own.
+5. **Give people access** by adding them to the content repo on GitHub: **Write** for editors, **Maintain** for admins. Bark has no user list of its own.
 
-If the public site is also built from the content repo, every save in Hugin is a commit, so Netlify rebuilds the site automatically.
+If the public site is also built from the content repo, every save in Bark is a commit, so Netlify rebuilds the site automatically.
 
 ## Feature 004: one domain, CMS at `/admin` (or any path)
 
-Set `HUGIN_BASE_PATH` at build time and Hugin lives under that path: every link, form, redirect, cookie and the GitHub callback included.
+Set `BARK_BASE_PATH` at build time and Bark lives under that path: every link, form, redirect, cookie and the GitHub callback included.
 
 ```bash
-HUGIN_BASE_PATH=/admin npm run build     # or /studio, /cms, …
-HUGIN_BASE_PATH=/admin npm run test:ui   # the whole browser suite under /admin
+BARK_BASE_PATH=/admin npm run build     # or /studio, /cms, …
+BARK_BASE_PATH=/admin npm run test:ui   # the whole browser suite under /admin
 ```
 
 ### One domain: site + CMS at `/admin`
 
 Feature 005 made this a one-liner in the site's own build: see the next section.
 
-## Feature 005: using Hugin in your projects
+## Feature 005: using Bark in your projects
 
-Hugin is a **package with a `hugin` command** (currently **0.1.0**). You keep improving it in this repository, and each project picks the version it wants.
+Bark is a **package with a `bark` command** (currently **0.2.0**). You keep improving it in this repository, and each project picks the version it wants.
 
 ```
 ┌─────────────────┐   writes files     ┌──────────────────────────┐   reads files    ┌──────────────────┐
-│ Hugin (this     │ ──(git commits)──▶ │ your project's repo      │ ◀──(at build)─── │ your project's   │
+│ Bark (this     │ ──(git commits)──▶ │ your project's repo      │ ◀──(at build)─── │ your project's   │
 │ repo, a package)│                    │  src/content/            │                  │ site / game      │
-│                 │                    │   hugin.config.yml       │                  │ (knows nothing   │
-│ forms, sign-in, │                    │   posts/*.md             │                  │  about Hugin)    │
+│                 │                    │   bark.config.yml       │                  │ (knows nothing   │
+│ forms, sign-in, │                    │   posts/*.md             │                  │  about Bark)    │
 │ Settings        │                    │   characters/*.md        │                  │                  │
 └─────────────────┘                    └──────────────────────────┘                  └──────────────────┘
 ```
@@ -166,27 +168,27 @@ Hugin is a **package with a `hugin` command** (currently **0.1.0**). You keep im
 **In a project:**
 
 ```bash
-npm i -D github:barkhalla/hugin-cms#v0.1.0     # pin a tagged version
+npm i -D github:barkhalla/bark-cms#v0.2.0     # pin a tagged version
 
-npx hugin dev   --content src/content               # edit locally, no sign-in
-npx hugin check --content src/content               # validate content (CI)
-npx hugin build --base /admin --out dist/admin      # add the CMS to the site's build
+npx bark dev   --content src/content               # edit locally, no sign-in
+npx bark check --content src/content               # validate content (CI)
+npx bark build --base /admin --out dist/admin      # add the CMS to the site's build
 ```
 
-The project's build becomes `"build": "<your site's build> && hugin build --base /admin --out dist/admin"`. Run the site's build first, so it can't clean away the CMS. On Netlify, `hugin build` writes the static files to `dist/admin` and a function `hugin-render.mjs` that only answers `/admin` and `/admin/*`, so `site.com/` stays your site. Use `--adapter node` for a self-hosted Node server.
+The project's build becomes `"build": "<your site's build> && bark build --base /admin --out dist/admin"`. Run the site's build first, so it can't clean away the CMS. On Netlify, `bark build` writes the static files to `dist/admin` and a function `bark-render.mjs` that only answers `/admin` and `/admin/*`, so `site.com/` stays your site. Use `--adapter node` for a self-hosted Node server.
 
-`examples/site/` is a complete example: `build.mjs` reads `src/content` with 30 lines of code and no Hugin import, then `hugin build` adds the CMS.
+`examples/site/` is a complete example: `build.mjs` reads `src/content` with 30 lines of code and no Bark import, then `bark build` adds the CMS.
 
-**Versions = the file format contract.** Hugin follows semver for `hugin.config.yml` + Markdown (`specs/001-content-collections/contracts/hugin-config.md`). While it's **0.x**, the format may still change:
+**Versions = the file format contract.** Bark follows semver for `bark.config.yml` + Markdown (`specs/001-content-collections/contracts/bark-config.md`). While it's **0.x**, the format may still change:
 - `0.1.x` patch releases: fixes and UI changes, content stays compatible. Sites can update freely.
 - `0.2.0`, `0.3.0` …: may change the file format. Read the release notes before updating a site.
 - `1.0.0`: the format is declared stable. From then on only a major release may break sites.
 
 Releasing: `npm version minor && git push --follow-tags`, then projects update their `#v0.x.y`.
 
-**Where it's published:** just the GitHub repository, `barkhalla/hugin-cms`. npm installs straight from a git tag, so no npm account or registry is needed. If the repo is public, anyone can install it. If it's private, only people (and CI tokens) with access to the repo can.
+**Where it's published:** just the GitHub repository, `barkhalla/bark-cms`. npm installs straight from a git tag, so no npm account or registry is needed. If the repo is public, anyone can install it. If it's private, only people (and CI tokens) with access to the repo can.
 
-**Tests:** `npm run test:cli` installs Hugin into temporary projects and runs the real command: check, build (Netlify and Node), dev, and the example site.
+**Tests:** `npm run test:cli` installs Bark into temporary projects and runs the real command: check, build (Netlify and Node), dev, and the example site.
 
 ## Feature 006: a collection menu for many collections
 
@@ -220,9 +222,9 @@ src/lib/server/auth.ts mode, encrypted session cookie, can(role, action)
 src/routes/            pages + form actions; settings/ = schema editor; auth/ = sign-in
 src/hooks.server.ts    sign-in + role check on every request; readable config errors
 netlify.toml           Netlify build settings
-bin/hugin.mjs          the hugin command (dev, build, check)
-scripts/               Netlify function scoping (used by hugin build)
-examples/site/         a project that uses Hugin as a dependency
-src/env.ts             SvelteKit 3 env declarations (HUGIN_ROOT, GITHUB_*, SESSION_SECRET)
+bin/bark.mjs          the bark command (dev, build, check)
+scripts/               Netlify function scoping (used by bark build)
+examples/site/         a project that uses Bark as a dependency
+src/env.ts             SvelteKit 3 env declarations (BARK_ROOT, GITHUB_*, SESSION_SECRET)
 site/                  example content root
 ```

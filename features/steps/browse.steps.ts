@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import { Then, When, type DataTable } from '@cucumber/cucumber';
 import { ConfigError } from '../../src/lib/server/cms/index';
-import type { HuginWorld } from '../support/world';
+import type { BarkWorld } from '../support/world';
 
-When('the editor opens the CMS', async function (this: HuginWorld) {
+When('the editor opens the CMS', async function (this: BarkWorld) {
 	try {
 		this.collections = (await this.store.config()).collections.map((c) => c.label);
 	} catch (e) {
@@ -12,49 +12,49 @@ When('the editor opens the CMS', async function (this: HuginWorld) {
 	}
 });
 
-When('the editor opens the {string} collection', async function (this: HuginWorld, name: string) {
+When('the editor opens the {string} collection', async function (this: BarkWorld, name: string) {
 	this.entries = await this.store.list(name);
 });
 
-Then('they see the collections:', function (this: HuginWorld, table: DataTable) {
+Then('they see the collections:', function (this: BarkWorld, table: DataTable) {
 	assert.deepEqual(this.collections, table.raw().flat());
 });
 
-Then('they see the entries in this order:', function (this: HuginWorld, table: DataTable) {
+Then('they see the entries in this order:', function (this: BarkWorld, table: DataTable) {
 	assert.deepEqual(
 		this.entries.map((e) => e.title),
 		table.raw().flat()
 	);
 });
 
-Then('they see no entries', function (this: HuginWorld) {
+Then('they see no entries', function (this: BarkWorld) {
 	assert.equal(this.entries.length, 0);
 });
 
-Then('they are invited to create the first entry', function (this: HuginWorld) {
+Then('they are invited to create the first entry', function (this: BarkWorld) {
 	// The list page renders its empty state when entries.length === 0.
 	// The @ui suite checks the actual wording; here we only check the condition.
 	assert.equal(this.entries.length, 0);
 });
 
-Then('they see {int} entries', function (this: HuginWorld, count: number) {
+Then('they see {int} entries', function (this: BarkWorld, count: number) {
 	assert.equal(this.entries.length, count);
 });
 
-Then('the entry {string} is marked as unreadable', function (this: HuginWorld, slug: string) {
+Then('the entry {string} is marked as unreadable', function (this: BarkWorld, slug: string) {
 	const entry = this.entries.find((e) => e.slug === slug);
 	assert.ok(entry, `entry ${slug} should be listed`);
 	assert.ok(entry.error, `entry ${slug} should carry an error`);
 });
 
 // Regex instead of {string}: the messages themselves contain double quotes.
-Then(/^they see the configuration error "(.*)"$/, function (this: HuginWorld, message: string) {
+Then(/^they see the configuration error "(.*)"$/, function (this: BarkWorld, message: string) {
 	assert.equal(this.configError, message);
 });
 
 Then(
 	'opening the {string} collection shows only {string}',
-	async function (this: HuginWorld, name: string, title: string) {
+	async function (this: BarkWorld, name: string, title: string) {
 		assert.deepEqual(
 			(await this.store.list(name)).map((e) => e.title),
 			[title]

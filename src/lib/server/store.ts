@@ -1,5 +1,5 @@
 import { resolve } from 'node:path';
-import { HUGIN_ROOT } from '$app/env/private';
+import { BARK_ROOT } from '$app/env/private';
 import { ContentStore, GitHubFiles, LocalFiles, SchemaEditor, type Files } from './cms/index.ts';
 import { githubRepo } from './auth.ts';
 
@@ -9,7 +9,7 @@ import { githubRepo } from './auth.ts';
  */
 export function filesFor(locals: App.Locals): Files {
 	const repo = githubRepo();
-	if (!repo) return new LocalFiles(resolve(HUGIN_ROOT));
+	if (!repo) return new LocalFiles(resolve(BARK_ROOT));
 	if (!locals.user?.token) throw new Error('Not signed in');
 	return new GitHubFiles(repo, locals.user.token);
 }

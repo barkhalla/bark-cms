@@ -1,11 +1,11 @@
 #!/usr/bin/env node
-// The `hugin` command (feature 005). Used from any project that installed Hugin:
+// The `bark` command (feature 005). Used from any project that installed Bark:
 //
-//   hugin dev   --content src/content [--port 5173]
-//   hugin build --base /admin --out dist/admin [--adapter netlify|node]
-//   hugin check --content src/content
+//   bark dev   --content src/content [--port 5173]
+//   bark build --base /admin --out dist/admin [--adapter netlify|node]
+//   bark check --content src/content
 //
-// Hugin builds and runs inside its OWN package folder (both SvelteKit adapters
+// Bark builds and runs inside its OWN package folder (both SvelteKit adapters
 // delete their output folders relative to the working directory) and then
 // copies only its output into the project.
 import { spawn } from 'node:child_process';
@@ -17,16 +17,16 @@ const PKG = resolve(dirname(realpathSync(fileURLToPath(import.meta.url))), '..')
 const PROJECT = process.cwd();
 const VITE = join(dirname(fileURLToPath(import.meta.resolve('vite/package.json'))), 'bin', 'vite.js');
 
-const USAGE = `Hugin ${JSON.parse(readFileSync(join(PKG, 'package.json'), 'utf8')).version}
+const USAGE = `Bark ${JSON.parse(readFileSync(join(PKG, 'package.json'), 'utf8')).version}
 
 Usage:
-  hugin dev   --content <dir> [--port <n>]
-  hugin build --base <path> --out <dir> [--adapter netlify|node]
-  hugin check --content <dir>
+  bark dev   --content <dir> [--port <n>]
+  bark build --base <path> --out <dir> [--adapter netlify|node]
+  bark check --content <dir>
 
   dev     edit the content in <dir> locally (no sign-in)
   build   build the CMS for a deploy; files go to <dir>, the CMS answers under <path>
-  check   validate hugin.config.yml and every entry (for CI)
+  check   validate bark.config.yml and every entry (for CI)
 
   --adapter defaults to netlify when NETLIFY is set, otherwise node.`;
 
@@ -58,7 +58,7 @@ function run(args, env) {
 			env: { ...process.env, ...env },
 			stdio: 'inherit'
 		});
-		// Stopping `hugin` (Ctrl+C, kill) must stop Vite too, or the port stays taken.
+		// Stopping `bark` (Ctrl+C, kill) must stop Vite too, or the port stays taken.
 		for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP']) {
 			process.on(signal, () => {
 				child.kill(signal);
@@ -74,13 +74,13 @@ function run(args, env) {
 async function dev({ content, port = '5173' }) {
 	if (!content) throw new UsageError('--content is required, e.g. --content src/content');
 	const root = resolve(PROJECT, content);
-	if (!existsSync(join(root, 'hugin.config.yml'))) {
-		throw new UsageError(`No hugin.config.yml in ${root}`);
+	if (!existsSync(join(root, 'bark.config.yml'))) {
+		throw new UsageError(`No bark.config.yml in ${root}`);
 	}
-	console.log(`[hugin] editing ${root}`);
+	console.log(`[bark] editing ${root}`);
 	await run(['dev', '--port', port, '--strictPort'], {
-		HUGIN_ROOT: root,
-		HUGIN_BASE_PATH: '',
+		BARK_ROOT: root,
+		BARK_BASE_PATH: '',
 		GITHUB_REPO: '' // local mode, even if the shell has GitHub settings
 	});
 }
@@ -97,15 +97,15 @@ async function build({ base, out, adapter }) {
 		throw new UsageError(`--out must end with the base path (${base}), e.g. dist${base}`);
 	}
 
-	console.log(`[hugin] building for ${adapter} under ${base || '/'}`);
-	await run(['build'], { HUGIN_BASE_PATH: base, HUGIN_ADAPTER: adapter, NETLIFY: adapter === 'netlify' ? 'true' : '' });
+	console.log(`[bark] building for ${adapter} under ${base || '/'}`);
+	await run(['build'], { BARK_BASE_PATH: base, BARK_ADAPTER: adapter, NETLIFY: adapter === 'netlify' ? 'true' : '' });
 
 	rmSync(target, { recursive: true, force: true });
 	mkdirSync(target, { recursive: true });
 
 	if (adapter === 'node') {
 		cpSync(join(PKG, 'build'), target, { recursive: true });
-		console.log(`[hugin] Node server in ${out} — start it with: node ${out}`);
+		console.log(`[bark] Node server in ${out} — start it with: node ${out}`);
 		return;
 	}
 
@@ -115,23 +115,23 @@ async function build({ base, out, adapter }) {
 	// …and the function, renamed so it can't clash with a SvelteKit site's own function.
 	const from = join(PKG, '.netlify', 'v1');
 	const to = join(PROJECT, '.netlify', 'v1');
-	rmSync(join(to, 'hugin'), { recursive: true, force: true });
-	cpSync(join(from, 'sveltekit'), join(to, 'hugin'), { recursive: true });
+	rmSync(join(to, 'bark'), { recursive: true, force: true });
+	cpSync(join(from, 'sveltekit'), join(to, 'bark'), { recursive: true });
 	// The server code is ES modules; say so even if the project isn't "type": "module".
-	writeFileSync(join(to, 'hugin', 'package.json'), '{ "type": "module" }\n');
+	writeFileSync(join(to, 'bark', 'package.json'), '{ "type": "module" }\n');
 	mkdirSync(join(to, 'functions'), { recursive: true });
 	const fn = readFileSync(join(from, 'functions', 'sveltekit-render.mjs'), 'utf8')
-		.replaceAll('../sveltekit/', '../hugin/')
-		.replace('"name": "SvelteKit server"', '"name": "Hugin CMS"');
-	const fnFile = join(to, 'functions', 'hugin-render.mjs');
+		.replaceAll('../sveltekit/', '../bark/')
+		.replace('"name": "SvelteKit server"', '"name": "Bark CMS"');
+	const fnFile = join(to, 'functions', 'bark-render.mjs');
 	writeFileSync(fnFile, fn);
 	await import(join(PKG, 'scripts', 'scope-netlify-function.mjs')).then((m) => m.scope(fnFile, base));
 	mergeNetlifyConfig(join(from, 'config.json'), join(to, 'config.json'));
 
-	console.log(`[hugin] CMS files in ${out}, Netlify function in .netlify/v1/functions/hugin-render.mjs`);
+	console.log(`[bark] CMS files in ${out}, Netlify function in .netlify/v1/functions/bark-render.mjs`);
 }
 
-/** Keep the project's own Netlify settings and add Hugin's cache headers. */
+/** Keep the project's own Netlify settings and add Bark's cache headers. */
 function mergeNetlifyConfig(fromFile, toFile) {
 	if (!existsSync(fromFile)) return;
 	const ours = JSON.parse(readFileSync(fromFile, 'utf8'));
@@ -166,9 +166,9 @@ try {
 	else throw new UsageError(command ? `Unknown command: ${command}` : 'No command given');
 } catch (e) {
 	if (e instanceof UsageError) {
-		console.error(`hugin: ${e.message}\n\n${USAGE}`);
+		console.error(`bark: ${e.message}\n\n${USAGE}`);
 		process.exit(2);
 	}
-	console.error(`hugin: ${e.message}`);
+	console.error(`bark: ${e.message}`);
 	process.exit(1);
 }

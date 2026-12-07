@@ -6,7 +6,7 @@
 
 **Status**: Ready for planning
 
-**Input**: User description: "Editors can manage collections and their fields from a settings screen in the app instead of editing hugin.config.yml by hand: add, rename and remove collections; add, reorder, rename and remove fields; changes are validated and saved to hugin.config.yml without losing comments. Existing content must never be lost when the schema changes."
+**Input**: User description: "Editors can manage collections and their fields from a settings screen in the app instead of editing bark.config.yml by hand: add, rename and remove collections; add, reorder, rename and remove fields; changes are validated and saved to bark.config.yml without losing comments. Existing content must never be lost when the schema changes."
 
 ## Clarifications
 
@@ -104,10 +104,10 @@ Power users can open the configuration as text in Settings, edit it and save. Th
 
 ### Edge Cases
 
-- **Comments in the config**: Comments and blank lines in `hugin.config.yml` that are not on a changed line survive every save.
+- **Comments in the config**: Comments and blank lines in `bark.config.yml` that are not on a changed line survive every save.
 - **Invalid changes**: Any change that would make the config invalid (empty label, duplicate field name, unknown type, folder outside the content root) is rejected with the same message the config loader would show, and the file is not written.
 - **Last collection / last field**: Removing the last collection or a collection's last field is refused with an explanation.
-- **Config edited by hand meanwhile**: If `hugin.config.yml` changed on disk after the Settings page was opened, saving shows "The configuration was changed elsewhere — reload to see the latest version" instead of overwriting.
+- **Config edited by hand meanwhile**: If `bark.config.yml` changed on disk after the Settings page was opened, saving shows "The configuration was changed elsewhere — reload to see the latest version" instead of overwriting.
 - **Reserved names**: A collection may not be named `settings` (it would clash with the Settings URL).
 
 ## Requirements *(mandatory)*
@@ -124,7 +124,7 @@ Power users can open the configuration as text in Settings, edit it and save. Th
 - **FR-108**: Changing a collection's folder MUST move its files to the new folder, and MUST be refused if the new folder already contains files.
 - **FR-113**: Settings MUST offer the configuration as editable text, validated before saving (US6).
 - **FR-109**: Every change MUST be validated with the same rules as loading the config; invalid changes are not written.
-- **FR-110**: Saving MUST preserve comments and formatting of unchanged parts of `hugin.config.yml`.
+- **FR-110**: Saving MUST preserve comments and formatting of unchanged parts of `bark.config.yml`.
 - **FR-111**: Saving MUST NOT overwrite a configuration that changed on disk since it was loaded.
 - **FR-112**: All Settings flows MUST work without client-side JavaScript (as FR-012).
 
@@ -147,4 +147,4 @@ Power users can open the configuration as text in Settings, edit it and save. Th
 - Same trust model as feature 001: a single, trusted editor; no login or roles. Anyone who can open the CMS can change the schema.
 - Field types stay the five from feature 001; new types are a separate feature.
 - Changing a field's type does not convert existing values; entries whose value no longer fits are shown as they are and validated on the next save.
-- Changes are written to `hugin.config.yml` immediately; there is no draft/publish step for the schema.
+- Changes are written to `bark.config.yml` immediately; there is no draft/publish step for the schema.

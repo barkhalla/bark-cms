@@ -4,6 +4,7 @@
 	import favicon from '#lib/assets/favicon.svg';
 	import { page } from '$app/state';
 	import CollectionMenu from '#lib/components/CollectionMenu.svelte';
+	import Logo from '#lib/components/Logo.svelte';
 	import type { LayoutProps } from './$types';
 
 	let { data, children }: LayoutProps = $props();
@@ -14,12 +15,12 @@
 
 <svelte:head>
 	<link rel="icon" href={favicon} />
-	<title>Hugin</title>
+	<title>Bark CMS</title>
 </svelte:head>
 
 <div class="shell">
 	<header>
-		<a class="brand" href={resolve('/')}>Hugin</a>
+		<a class="brand" href={resolve('/')} aria-label="Bark CMS, all collections"><Logo /></a>
 		<nav aria-label="Collections">
 			{#if data.collections.length >= MENU_FROM}
 				<CollectionMenu collections={data.collections} />
@@ -54,7 +55,7 @@
 			<h1>Configuration problem</h1>
 			<p class="notice" role="alert">{data.configError}</p>
 			<p class="muted">
-				Fix <code>hugin.config.yml</code> in your editor, or <a href={resolve('/settings/raw')}>edit it here as text</a>.
+				Fix <code>bark.config.yml</code> in your editor, or <a href={resolve('/settings/raw')}>edit it here as text</a>.
 			</p>
 		{:else}
 			{@render children()}
@@ -103,9 +104,7 @@
 	}
 
 	.brand {
-		font-weight: 600;
-		font-style: italic;
-		font-size: 1.25rem;
+		display: inline-flex;
 		text-decoration: none;
 	}
 

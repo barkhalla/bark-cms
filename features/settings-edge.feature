@@ -5,7 +5,7 @@ Feature: Schema editor edge cases
   Scenario: Comments in the config survive a save
     Given the example site configuration
     When the editor adds a "boolean" field labelled "Featured" to "posts"
-    Then the configuration file still contains "# Hugin configuration"
+    Then the configuration file still contains "# Bark configuration"
 
   Scenario: A config changed by hand in the meantime is not overwritten
     Given the default blog configuration

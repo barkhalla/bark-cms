@@ -4,7 +4,7 @@ import * as env from '$app/env/private';
 import { resolve } from '$app/paths';
 import type { GitHubRepo, Role } from './cms/index.ts';
 
-export const SESSION_COOKIE = 'hugin_session';
+export const SESSION_COOKIE = 'bark_session';
 
 /** The CMS base path (feature 004), "" at the root. */
 export const BASE = resolve('/').replace(/\/$/, '');

@@ -31,4 +31,4 @@ Feature: Know who changed what
       """
     When the editor renames the field "summary" of "posts" to "excerpt"
     Then the latest change to "posts/hello-hamburg.md" is 'Update field "summary" in "posts"' by "Manuel"
-    And the latest change to "hugin.config.yml" is 'Update field "summary" in "posts"' by "Manuel"
+    And the latest change to "bark.config.yml" is 'Update field "summary" in "posts"' by "Manuel"

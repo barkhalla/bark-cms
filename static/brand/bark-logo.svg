@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 230 70">
+	<!-- Mark + "bark" in Lora SemiBold Italic. Text needs Lora; use bark-mark.svg where fonts can't load. -->
+	<g transform="translate(0 6) scale(1.17)"><path d="M16 10c9 0 13 7 13 16 0 12-6 24-13 28-4 2-6-1-5-5 2-7 3-13 1-20-2-6-6-8-6-12 0-4 4-7 10-7z" transform="translate(-6 -10)"/><path d="M42 10c9 0 13 7 13 16 0 12-6 24-13 28-4 2-6-1-5-5 2-7 3-13 1-20-2-6-6-8-6-12 0-4 4-7 10-7z" transform="translate(-6 -10)"/></g>
+	<text x="70" y="54" font-family="Lora, Georgia, serif" font-weight="600" font-style="italic" font-size="58">bark</text>
+</svg>

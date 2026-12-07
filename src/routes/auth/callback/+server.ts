@@ -10,8 +10,8 @@ export const GET: RequestHandler = async ({ url, cookies }) => {
 	const repo = githubRepo();
 	if (!repo || !GITHUB_CLIENT_ID || !GITHUB_CLIENT_SECRET) error(500, 'GitHub sign-in is not configured');
 
-	const saved = JSON.parse(cookies.get('hugin_oauth') ?? '{}') as { state?: string; next?: string };
-	cookies.delete('hugin_oauth', { path: resolve('/auth/callback') });
+	const saved = JSON.parse(cookies.get('bark_oauth') ?? '{}') as { state?: string; next?: string };
+	cookies.delete('bark_oauth', { path: resolve('/auth/callback') });
 	if (!saved.state || saved.state !== url.searchParams.get('state')) {
 		error(400, 'Sign-in expired or was started in another tab. Please try again.');
 	}

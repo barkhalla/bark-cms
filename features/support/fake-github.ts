@@ -3,11 +3,11 @@ import { createServer, type IncomingMessage, type Server, type ServerResponse } 
 import { gitBlobSha } from '../../src/lib/server/cms/index';
 
 /**
- * A tiny, in-memory stand-in for the parts of GitHub that Hugin uses:
+ * A tiny, in-memory stand-in for the parts of GitHub that Bark uses:
  * OAuth sign-in, /user, repo permissions, contents, the Git Data API,
  * the GraphQL folder query and commit history. One repo, one branch.
  *
- * Good enough to test Hugin's contract with GitHub offline. It is NOT a
+ * Good enough to test Bark's contract with GitHub offline. It is NOT a
  * full emulation (no rate limits, no large files, no pagination).
  */
 export interface FakeUser {

@@ -22,7 +22,7 @@ export interface Config {
 	collections: Collection[];
 }
 
-export const CONFIG_FILE = 'hugin.config.yml';
+export const CONFIG_FILE = 'bark.config.yml';
 
 /** An error meant to be shown to the editor as-is (Constitution IV). */
 export class ConfigError extends Error {}

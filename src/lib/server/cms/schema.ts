@@ -35,7 +35,7 @@ export function fieldKey(label: string): string {
 type SideEffect = () => Promise<{ changes: Change[]; expect: Expect }>;
 
 /**
- * Edits hugin.config.yml as a YAML *document*, so comments and formatting of
+ * Edits bark.config.yml as a YAML *document*, so comments and formatting of
  * untouched lines survive (FR-110). Every change runs through `apply`:
  * version check → change → validate → content changes → ONE commit.
  */

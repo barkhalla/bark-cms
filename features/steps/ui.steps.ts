@@ -2,48 +2,48 @@ import assert from 'node:assert/strict';
 import { Given, Then, When } from '@cucumber/cucumber';
 import { BASE_PATH } from '../support/browser';
 import { fakeGitHub } from '../support/fake-github';
-import type { HuginWorld } from '../support/world';
+import type { BarkWorld } from '../support/world';
 
 // These steps talk to the page like a person would: by visible text and labels,
 // never by CSS selectors. That keeps them as readable as the feature file.
 
 Given(
 	'the editor is on the {string} page in the browser',
-	async function (this: HuginWorld, label: string) {
+	async function (this: BarkWorld, label: string) {
 		await this.page!.goto(this.baseUrl);
 		await this.page!.getByRole('link', { name: label }).first().click();
 	}
 );
 
-When('they click {string}', async function (this: HuginWorld, text: string) {
+When('they click {string}', async function (this: BarkWorld, text: string) {
 	// The same link can be in the nav and in the list; any of them will do.
 	await this.page!.getByRole('link', { name: text }).first().click();
 });
 
 When(
 	'they fill in {string} with {string}',
-	async function (this: HuginWorld, label: string, value: string) {
+	async function (this: BarkWorld, label: string, value: string) {
 		await this.page!.getByLabel(label, { exact: false }).first().fill(value);
 	}
 );
 
-When('they press {string}', async function (this: HuginWorld, text: string) {
+When('they press {string}', async function (this: BarkWorld, text: string) {
 	await this.page!.getByRole('button', { name: text, exact: true }).click();
 	await this.page!.waitForLoadState();
 });
 
-Then('the page shows {string}', async function (this: HuginWorld, text: string) {
+Then('the page shows {string}', async function (this: BarkWorld, text: string) {
 	const body = await this.page!.locator('main').innerText();
 	assert.ok(body.includes(text), `"${text}" not found in:\n${body}`);
 });
 
-Given('the editor opens {string} in the browser', async function (this: HuginWorld, path: string) {
+Given('the editor opens {string} in the browser', async function (this: BarkWorld, path: string) {
 	await this.page!.goto(this.baseUrl + path);
 });
 
 When(
 	'they fill in {string} with {string} in the {string} form',
-	async function (this: HuginWorld, label: string, value: string, heading: string) {
+	async function (this: BarkWorld, label: string, value: string, heading: string) {
 		const form = this.page!.locator('form').filter({
 			has: this.page!.getByRole('heading', { name: heading })
 		});
@@ -51,7 +51,7 @@ When(
 	}
 );
 
-Then('the page lists the field {string}', async function (this: HuginWorld, label: string) {
+Then('the page lists the field {string}', async function (this: BarkWorld, label: string) {
 	// Field labels are editable, so they live in input values, not in the page text.
 	const inputs = this.page!.getByRole('listitem').getByLabel('Label', { exact: true });
 	const values = await inputs.evaluateAll((els) => els.map((el) => (el as HTMLInputElement).value));
@@ -60,7 +60,7 @@ Then('the page lists the field {string}', async function (this: HuginWorld, labe
 
 Given(
 	'{string} signs in with GitHub',
-	async function (this: HuginWorld, login: string) {
+	async function (this: BarkWorld, login: string) {
 		fakeGitHub.browserUser = login;
 		await this.page!.goto(this.baseUrl + '/');
 		await this.page!.getByRole('link', { name: 'Sign in with GitHub' }).click();
@@ -68,28 +68,28 @@ Given(
 	}
 );
 
-When('they sign out', async function (this: HuginWorld) {
+When('they sign out', async function (this: BarkWorld) {
 	await this.page!.getByRole('button', { name: 'Sign out' }).click();
 	await this.page!.waitForLoadState();
 });
 
-Then('they are on the sign-in page', async function (this: HuginWorld) {
+Then('they are on the sign-in page', async function (this: BarkWorld) {
 	assert.ok(this.page!.url().startsWith(this.baseUrl + '/auth/signin'), this.page!.url());
 	assert.ok(await this.page!.getByRole('link', { name: 'Sign in with GitHub' }).isVisible());
 });
 
-Then('the page does not show {string}', async function (this: HuginWorld, text: string) {
+Then('the page does not show {string}', async function (this: BarkWorld, text: string) {
 	const body = await this.page!.locator('body').innerText();
 	assert.ok(!body.includes(text), `"${text}" should not be on the page`);
 });
 
-Then('there is no {string} link', async function (this: HuginWorld, name: string) {
+Then('there is no {string} link', async function (this: BarkWorld, name: string) {
 	assert.equal(await this.page!.getByRole('link', { name, exact: true }).count(), 0);
 });
 
 When(
 	'they send an {string} request to {string} without the UI',
-	async function (this: HuginWorld, action: string, path: string) {
+	async function (this: BarkWorld, action: string, path: string) {
 		// Reuse the browser's cookies, but post directly like a script would.
 		const response = await this.page!.request.post(this.baseUrl + path + '?/' + action, {
 			form: { label: 'Hacked', version: '' },
@@ -101,17 +101,17 @@ When(
 	}
 );
 
-Then('the request is refused with {int}', function (this: HuginWorld, status: number) {
+Then('the request is refused with {int}', function (this: BarkWorld, status: number) {
 	assert.equal(this.lastStatus, status);
 });
 
-Then('the response says {string}', function (this: HuginWorld, text: string) {
+Then('the response says {string}', function (this: BarkWorld, text: string) {
 	assert.ok(this.lastBody?.includes(text), this.lastBody);
 });
 
 // --- feature 004 ---------------------------------------------------------------
 
-Then('every link and form on the page stays inside the CMS', async function (this: HuginWorld) {
+Then('every link and form on the page stays inside the CMS', async function (this: BarkWorld) {
 	const targets = await this.page!.evaluate(() => [
 		...[...document.querySelectorAll('a[href]')].map((a) => (a as HTMLAnchorElement).href),
 		...[...document.querySelectorAll('form')].map((f) => (f as HTMLFormElement).action)
@@ -121,7 +121,7 @@ Then('every link and form on the page stays inside the CMS', async function (thi
 	assert.deepEqual(outside, [], `links leaving ${this.baseUrl}`);
 });
 
-Then('the CMS does not answer {string}', async function (this: HuginWorld, path: string) {
+Then('the CMS does not answer {string}', async function (this: BarkWorld, path: string) {
 	if (!BASE_PATH) return 'skipped'; // at the root every path is the CMS
 	const response = await this.page!.request.get(this.origin + path, { maxRedirects: 0 });
 	assert.equal(response.status(), 404);

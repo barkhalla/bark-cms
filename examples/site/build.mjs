@@ -1,5 +1,5 @@
 // The example site's whole "framework": read Markdown, write HTML.
-// Note what's NOT here: no import from Hugin. The site only knows the files.
+// Note what's NOT here: no import from Bark. The site only knows the files.
 import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { parse } from 'yaml';
@@ -34,7 +34,7 @@ const html = `<!doctype html>
 <ul>${posts.map((p) => `<li>${esc(p.date)} — ${esc(p.title)}</li>`).join('')}</ul>
 <h2>Characters</h2>
 <ul>${characters.map((c) => `<li><strong>${esc(c.title)}</strong> — ${esc(c.role)}</li>`).join('')}</ul>
-<p><a href="/admin">Edit in Hugin</a></p>
+<p><a href="/admin">Edit in Bark</a></p>
 </body>
 </html>
 `;

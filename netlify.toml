@@ -1,4 +1,4 @@
-# Hugin deployed on its own Netlify site. Set the environment variables listed
+# Bark deployed on its own Netlify site. Set the environment variables listed
 # in README.md ("Deploying to Netlify") in the Netlify UI, never in this file.
 #
 # Sharing ONE Netlify site with your public site (e.g. CMS at /admin)?

@@ -6,7 +6,7 @@
 </script>
 
 <p class="crumb"><a href={resolve('/settings')}>← Settings</a></p>
-<h1>hugin.config.yml</h1>
+<h1>bark.config.yml</h1>
 
 {#if form?.error}
 	<p class="notice" role="alert">{form.error}</p>

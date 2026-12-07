@@ -17,7 +17,7 @@ Netlify serves the SvelteKit app as functions (`@sveltejs/adapter-netlify`). Fun
 
 **Storage**: `Files` interface → `LocalFiles` (disk) | `GitHubFiles` (REST Git Data API for atomic multi-file commits, GraphQL to read a folder with all file contents in one request)
 
-**Testing**: Cucumber. A **fake GitHub** (in-process HTTP server, `features/support/fake-github.ts`) implements the handful of endpoints Hugin uses. The same domain scenarios run against both backends (`npm run test:acceptance`, `npm run test:github`). `@ui @github` scenarios sign in through the fake OAuth flow in Chrome.
+**Testing**: Cucumber. A **fake GitHub** (in-process HTTP server, `features/support/fake-github.ts`) implements the handful of endpoints Bark uses. The same domain scenarios run against both backends (`npm run test:acceptance`, `npm run test:github`). `@ui @github` scenarios sign in through the fake OAuth flow in Chrome.
 
 **Constraints**: permission checks on the server for every request (FR-204); no tokens in the browser except inside an encrypted, HTTP-only session cookie.
 

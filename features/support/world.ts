@@ -28,7 +28,7 @@ export type Backend = 'local' | 'github';
  * - github: the fake GitHub repo, accessed with a signed-in user's token
  * Steps only use the helpers below, so the same scenarios run on both.
  */
-export class HuginWorld extends World<{ backend?: Backend }> {
+export class BarkWorld extends World<{ backend?: Backend }> {
 	root: string;
 	/** GitHub user whose token the domain steps use. */
 	actor = 'manuel';
@@ -53,7 +53,7 @@ export class HuginWorld extends World<{ backend?: Backend }> {
 
 	constructor(options: IWorldOptions) {
 		super(options);
-		this.root = mkdtempSync(join(tmpdir(), 'hugin-'));
+		this.root = mkdtempSync(join(tmpdir(), 'bark-'));
 	}
 
 	/** Set by @ui hooks; otherwise the profile's worldParameters decide. */
@@ -89,7 +89,7 @@ export class HuginWorld extends World<{ backend?: Backend }> {
 		this.root = root;
 	}
 
-	// --- raw file access for Given/Then (bypasses Hugin) -------------------------
+	// --- raw file access for Given/Then (bypasses Bark) -------------------------
 
 	writeFile(relative: string, content: string) {
 		if (this.backend === 'github') return fakeGitHub.setFile(relative, content);
@@ -152,7 +152,7 @@ export class HuginWorld extends World<{ backend?: Backend }> {
 	}
 }
 
-setWorldConstructor(HuginWorld);
+setWorldConstructor(BarkWorld);
 
 // The fake GitHub runs for the whole test run (cheap; @ui servers need a fixed port).
 BeforeAll(async function () {
@@ -163,13 +163,13 @@ AfterAll(async function () {
 	await fakeGitHub.stop();
 });
 
-Before(function (this: HuginWorld) {
+Before(function (this: BarkWorld) {
 	fakeGitHub.reset();
 	fakeGitHub.addUser({ login: 'manuel', name: 'Manuel', role: 'admin' });
 });
 
-After(function (this: HuginWorld) {
-	if (this.backend === 'local' && this.root.includes('hugin-') && !this.root.endsWith('ui-content')) {
+After(function (this: BarkWorld) {
+	if (this.backend === 'local' && this.root.includes('bark-') && !this.root.endsWith('ui-content')) {
 		rmSync(this.root, { recursive: true, force: true });
 	}
 });

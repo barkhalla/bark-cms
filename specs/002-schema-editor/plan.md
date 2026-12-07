@@ -4,7 +4,7 @@
 
 ## Summary
 
-A `SchemaEditor` in the domain layer edits `hugin.config.yml` as a **YAML document** (the `yaml` package's `parseDocument`), which keeps comments and formatting of untouched lines (FR-110). Every operation follows the same pipeline: check version → change the document → validate with the existing `validateConfig` → run content side effects (key rename, folder move) → write. Settings pages under `/settings` are plain forms with named actions, like feature 001.
+A `SchemaEditor` in the domain layer edits `bark.config.yml` as a **YAML document** (the `yaml` package's `parseDocument`), which keeps comments and formatting of untouched lines (FR-110). Every operation follows the same pipeline: check version → change the document → validate with the existing `validateConfig` → run content side effects (key rename, folder move) → write. Settings pages under `/settings` are plain forms with named actions, like feature 001.
 
 ## Technical Context
 
@@ -12,7 +12,7 @@ A `SchemaEditor` in the domain layer edits `hugin.config.yml` as a **YAML docume
 
 **Primary Dependencies**: SvelteKit 3, Svelte 5, `yaml` (Document API) — no new dependencies
 
-**Storage**: `hugin.config.yml` + content files
+**Storage**: `bark.config.yml` + content files
 
 **Testing**: Cucumber, domain-level (`SchemaEditor`) + one `@ui` scenario
 
@@ -22,13 +22,13 @@ A `SchemaEditor` in the domain layer edits `hugin.config.yml` as a **YAML docume
 
 | Principle | How the design satisfies it | Status |
 |---|---|---|
-| I. Files are the database | The schema stays in `hugin.config.yml`; no settings database | ✅ |
+| I. Files are the database | The schema stays in `bark.config.yml`; no settings database | ✅ |
 | II. Never lose data | Remove = config only; rename refuses on key clash; move refuses on non-empty target; version check prevents overwriting hand edits | ✅ |
 | III. Spec → Scenario → Code | `features/settings-*.feature` tagged `@F002 @US1`… written before `schema.ts` | ✅ |
 | IV. Configuration over code | The editor *writes* the same config the app reads; validation is shared (`validateConfig`) | ✅ |
 | V. Simple, progressive, accessible | One form per action, confirm checkboxes, labelled inputs; up/down buttons instead of drag & drop | ✅ |
 
-Post-design re-check: ✅. One amendment to the 001 contract: `settings` becomes a reserved collection name, and field names must be unique and use `[A-Za-z0-9_-]` (documented in `contracts/hugin-config.md`, constitution PATCH not needed: it's a contract change, not a principle change).
+Post-design re-check: ✅. One amendment to the 001 contract: `settings` becomes a reserved collection name, and field names must be unique and use `[A-Za-z0-9_-]` (documented in `contracts/bark-config.md`, constitution PATCH not needed: it's a contract change, not a principle change).
 
 ## Design
 

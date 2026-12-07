@@ -1,4 +1,4 @@
-# Specification Quality Checklist: Hugin as a Package
+# Specification Quality Checklist: Bark as a Package
 
 **Created**: 2026-12-07 · **Feature**: [spec.md](../spec.md)
 

@@ -1,7 +1,7 @@
 @F004 @ui
 Feature: The CMS lives under a path of the site
   Spec: specs/004-base-path/spec.md
-  Run the whole UI suite under a path with: HUGIN_BASE_PATH=/admin npm run test:ui
+  Run the whole UI suite under a path with: BARK_BASE_PATH=/admin npm run test:ui
 
   Background:
     Given the default blog configuration

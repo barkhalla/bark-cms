@@ -1,4 +1,4 @@
-# Hugin configuration — see specs/001-content-collections/contracts/hugin-config.md
+# Bark configuration — see specs/001-content-collections/contracts/bark-config.md
 collections:
   - name: posts
     label: Blog posts

@@ -20,7 +20,7 @@ description: "Task list for Content Collections"
 - [x] T001 Scaffold SvelteKit 3 + TypeScript project, switch to `@sveltejs/adapter-node` in `vite.config.ts`
 - [x] T002 Install `yaml`, `@fontsource/lora`, dev: `@cucumber/cucumber`, `tsx`, `playwright-core`
 - [x] T003 [P] Add `cucumber.mjs` profiles (`default` excludes `@ui`, `ui` only `@ui`) and npm scripts `test:acceptance`, `test:ui`
-- [x] T004 [P] Create example content root `site/` with `hugin.config.yml`, `site/posts/`, `site/pages/`
+- [x] T004 [P] Create example content root `site/` with `bark.config.yml`, `site/posts/`, `site/pages/`
 
 ## Phase 2: Foundational
 
@@ -28,7 +28,7 @@ description: "Task list for Content Collections"
 - [x] T006 Shared steps: config/entry setup in `features/steps/given.steps.ts`
 - [x] T007 [P] Frontmatter parse/serialize in `src/lib/server/cms/frontmatter.ts`
 - [x] T008 [P] Slug + safety check in `src/lib/server/cms/slug.ts`
-- [x] T009 Config loader + validation in `src/lib/server/cms/config.ts` (contract: contracts/hugin-config.md)
+- [x] T009 Config loader + validation in `src/lib/server/cms/config.ts` (contract: contracts/bark-config.md)
 - [x] T010 Base layout, Lora + black-and-white styles in `src/routes/+layout.svelte`, `src/app.css`
 
 **Checkpoint**: foundation ready

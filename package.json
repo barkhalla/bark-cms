@@ -1,21 +1,21 @@
 {
-	"name": "hugin-cms",
-	"version": "0.1.0",
-	"description": "A small git-based CMS: collections in hugin.config.yml, content as Markdown files. Built spec-first.",
+	"name": "bark-cms",
+	"version": "0.2.0",
+	"description": "A small git-based CMS: collections in bark.config.yml, content as Markdown files. Built spec-first.",
 	"repository": {
 		"type": "git",
-		"url": "git+https://github.com/barkhalla/hugin-cms.git"
+		"url": "git+https://github.com/barkhalla/bark-cms.git"
 	},
-	"homepage": "https://github.com/barkhalla/hugin-cms#readme",
+	"homepage": "https://github.com/barkhalla/bark-cms#readme",
 	"bugs": {
-		"url": "https://github.com/barkhalla/hugin-cms/issues"
+		"url": "https://github.com/barkhalla/bark-cms/issues"
 	},
 	"type": "module",
 	"engines": {
 		"node": ">=22"
 	},
 	"bin": {
-		"hugin": "bin/hugin.mjs"
+		"bark": "bin/bark.mjs"
 	},
 	"files": [
 		"bin",

@@ -5,8 +5,8 @@ const optional = (value: string | undefined) => value || undefined;
 // SvelteKit 3: environment variables are declared here and imported from
 // $app/env/private (server-only). See README "Deploying to Netlify".
 export const variables = defineEnvVars({
-	HUGIN_ROOT: {
-		description: 'Local mode: folder that contains hugin.config.yml and the content',
+	BARK_ROOT: {
+		description: 'Local mode: folder that contains bark.config.yml and the content',
 		schema: (value) => value || 'site'
 	},
 	GITHUB_REPO: {
@@ -14,11 +14,11 @@ export const variables = defineEnvVars({
 		schema: optional
 	},
 	GITHUB_BRANCH: {
-		description: 'Branch Hugin reads and commits to',
+		description: 'Branch Bark reads and commits to',
 		schema: (value) => value || 'main'
 	},
 	GITHUB_CONTENT_DIR: {
-		description: 'Folder inside the repository that holds hugin.config.yml ("" = root)',
+		description: 'Folder inside the repository that holds bark.config.yml ("" = root)',
 		schema: (value) => (value ?? '').replace(/^\/+|\/+$/g, '')
 	},
 	GITHUB_CLIENT_ID: { description: 'GitHub App client ID', schema: optional },

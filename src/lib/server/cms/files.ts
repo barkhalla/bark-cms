@@ -25,7 +25,7 @@ export class ConflictError extends Error {
 }
 
 /**
- * Storage seen by Hugin. Paths are relative to the content root and use "/".
+ * Storage seen by Bark. Paths are relative to the content root and use "/".
  * `commit` applies all changes together (one git commit on GitHub).
  */
 export interface Files {

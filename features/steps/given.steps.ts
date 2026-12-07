@@ -1,5 +1,5 @@
 import { Given, type DataTable } from '@cucumber/cucumber';
-import type { HuginWorld } from '../support/world';
+import type { BarkWorld } from '../support/world';
 
 export const DEFAULT_CONFIG = `collections:
   - name: posts
@@ -18,17 +18,17 @@ export const DEFAULT_CONFIG = `collections:
       - { name: body, label: Body, type: markdown }
 `;
 
-Given('the default blog configuration', function (this: HuginWorld) {
-	this.writeFile('hugin.config.yml', DEFAULT_CONFIG);
+Given('the default blog configuration', function (this: BarkWorld) {
+	this.writeFile('bark.config.yml', DEFAULT_CONFIG);
 });
 
-Given('the configuration file contains:', function (this: HuginWorld, yaml: string) {
-	this.writeFile('hugin.config.yml', yaml);
+Given('the configuration file contains:', function (this: BarkWorld, yaml: string) {
+	this.writeFile('bark.config.yml', yaml);
 });
 
 Given(
 	'the {string} collection contains:',
-	async function (this: HuginWorld, collection: string, table: DataTable) {
+	async function (this: BarkWorld, collection: string, table: DataTable) {
 		const folder = (await this.store.collection(collection))!.folder;
 		for (const { slug, ...data } of table.hashes()) {
 			this.writeEntry(folder, slug, data, 'Some text.\n');
@@ -38,14 +38,14 @@ Given(
 
 Given(
 	'the file {string} contains malformed frontmatter',
-	function (this: HuginWorld, relative: string) {
+	function (this: BarkWorld, relative: string) {
 		this.writeFile(relative, '---\ntitle: [unclosed\n---\nbody\n');
 	}
 );
 
 Given(
 	'the entry {string} also has {string} set to {string}',
-	async function (this: HuginWorld, path: string, key: string, value: string) {
+	async function (this: BarkWorld, path: string, key: string, value: string) {
 		const [collection, slug] = path.split('/');
 		const entry = (await this.store.get(collection, slug))!;
 		const folder = (await this.store.collection(collection))!.folder;

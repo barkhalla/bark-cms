@@ -13,7 +13,7 @@
 ### Session 2026-12-07
 
 - Q: Native `<select>` or a custom menu? → A: A menu that looks like a select (current collection + chevron) but is made of links. A native `<select>` can only switch pages with JavaScript, and Constitution V requires that everything works without it. Decided without asking, because the constitution settles it.
-- Q: From how many collections? → A: Up to 3 collections stay as links in the header, as today; from 4 on, the menu replaces them. Three short labels still fit next to "Hugin" and "Settings" on a laptop; five don't.
+- Q: From how many collections? → A: Up to 3 collections stay as links in the header, as today; from 4 on, the menu replaces them. Three short labels still fit next to "Bark" and "Settings" on a laptop; five don't.
 
 ## User Scenarios & Testing *(mandatory)*
 
