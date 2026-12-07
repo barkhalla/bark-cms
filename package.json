@@ -1,6 +1,6 @@
 {
 	"name": "hugin-cms",
-	"version": "1.0.0",
+	"version": "0.1.0",
 	"description": "A small git-based CMS: collections in hugin.config.yml, content as Markdown files. Built spec-first.",
 	"repository": {
 		"type": "git",

@@ -19,7 +19,7 @@ Running the build inside the package folder matters: both adapters delete their 
 
 - Everything needed to **build** moves from `devDependencies` to `dependencies` (Kit, Vite, Svelte, adapters, `yaml`, Lora, `tsx`). Test tools stay dev-only.
 - `"bin": { "hugin": "bin/hugin.mjs" }` and a `files` whitelist (no tests, specs or example in the package).
-- `"private": true` is removed and the version becomes `1.0.0`: the file format is considered stable (FR-405).
+- `"private": true` is removed and the version becomes `0.1.0`: the first release; the format is declared stable at 1.0.0 (FR-405).
 
 ## Constitution Check (v1.1.0)
 

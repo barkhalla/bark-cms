@@ -12,7 +12,7 @@
 
 ### Session 2026-12-07
 
-- Q: How do projects get Hugin? → A: As a dev dependency installed from the Hugin git repository at a tag (`github:<owner>/hugin-cms#v1.0.0`). Publishing to the npm registry stays possible later, and the command is the same either way. (Reasonable default, not asked: it needs no account and keeps Hugin private.)
+- Q: How do projects get Hugin? → A: As a dev dependency installed from the Hugin git repository at a tag (`github:<owner>/hugin-cms#v0.1.0`). Publishing to the npm registry stays possible later, and the command is the same either way. (Reasonable default, not asked: it needs no account and keeps Hugin private.)
 - Q: What does a version number promise? → A: Semantic versioning of **the file format** (`hugin.config.yml` + Markdown with frontmatter). A major version is the only kind of release that may require changes in content or in sites.
 
 ## User Scenarios & Testing *(mandatory)*
@@ -75,7 +75,7 @@ An example site in the Hugin repository shows the whole loop: its own build read
 - **FR-402**: `hugin build` MUST write only into `--out` and the hosting function folder; it MUST NOT delete or change other files of the project.
 - **FR-403**: `hugin build` MUST support Netlify (function scoped to the base path) and a plain Node server.
 - **FR-404**: `hugin check` MUST exit non-zero for any invalid configuration or entry, naming each problem.
-- **FR-405**: Versions follow semantic versioning of the file format; the file format contract is `specs/001-content-collections/contracts/hugin-config.md`.
+- **FR-405**: Versions follow semantic versioning of the file format, starting at 0.1.0 (0.x: a minor release may change the format; 1.0.0 declares it stable). The file format contract is `specs/001-content-collections/contracts/hugin-config.md`.
 
 ## Success Criteria *(mandatory)*
 

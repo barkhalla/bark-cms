@@ -151,7 +151,7 @@ Feature 005 made this a one-liner in the site's own build: see the next section.
 
 ## Feature 005: using Hugin in your projects
 
-Hugin is now a **package with a `hugin` command**. You keep improving it in this repository, and each project picks the version it wants.
+Hugin is a **package with a `hugin` command** (currently **0.1.0**). You keep improving it in this repository, and each project picks the version it wants.
 
 ```
 ┌─────────────────┐   writes files     ┌──────────────────────────┐   reads files    ┌──────────────────┐
@@ -166,7 +166,7 @@ Hugin is now a **package with a `hugin` command**. You keep improving it in this
 **In a project:**
 
 ```bash
-npm i -D github:barkhalla/hugin-cms#v1.0.0     # pin a tagged version
+npm i -D github:barkhalla/hugin-cms#v0.1.0     # pin a tagged version
 
 npx hugin dev   --content src/content               # edit locally, no sign-in
 npx hugin check --content src/content               # validate content (CI)
@@ -177,11 +177,12 @@ The project's build becomes `"build": "<your site's build> && hugin build --base
 
 `examples/site/` is a complete example: `build.mjs` reads `src/content` with 30 lines of code and no Hugin import, then `hugin build` adds the CMS.
 
-**Versions = the file format contract.** Hugin follows semver for `hugin.config.yml` + Markdown (`specs/001-content-collections/contracts/hugin-config.md`):
-- patch/minor (`1.0.1`, `1.1.0`): fixes, new UI, new optional field types. Sites keep working.
-- major (`2.0.0`): only when the file format changes in a way sites must adapt to.
+**Versions = the file format contract.** Hugin follows semver for `hugin.config.yml` + Markdown (`specs/001-content-collections/contracts/hugin-config.md`). While it's **0.x**, the format may still change:
+- `0.1.x` patch releases: fixes and UI changes, content stays compatible. Sites can update freely.
+- `0.2.0`, `0.3.0` …: may change the file format. Read the release notes before updating a site.
+- `1.0.0`: the format is declared stable. From then on only a major release may break sites.
 
-Releasing: `npm version minor && git push --follow-tags`, then projects update their `#v1.x.y`.
+Releasing: `npm version minor && git push --follow-tags`, then projects update their `#v0.x.y`.
 
 **Where it's published:** just the GitHub repository, `barkhalla/hugin-cms`. npm installs straight from a git tag, so no npm account or registry is needed. If the repo is public, anyone can install it. If it's private, only people (and CI tokens) with access to the repo can.
 
