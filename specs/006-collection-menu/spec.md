@@ -13,13 +13,13 @@
 ### Session 2026-12-07
 
 - Q: Native `<select>` or a custom menu? → A: A menu that looks like a select (current collection + chevron) but is made of links. A native `<select>` can only switch pages with JavaScript, and Constitution V requires that everything works without it. Decided without asking, because the constitution settles it.
-- Q: From how many collections? → A: Up to 3 collections stay as links in the header, as today; from 4 on, the menu replaces them. Three short labels still fit next to "Bark" and "Settings" on a laptop; five don't.
+- Q: From how many collections? → A: ~~Up to 3 stay as links, from 4 on the menu.~~ **Amended 2026-12-07:** always the menu, however many collections. One control in the same place is calmer than a header that changes shape when a collection is added.
 
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - Switch between many collections (Priority: P1)
 
-With 4 or more collections, the header shows one compact control with the current collection's name, like a select. Opening it lists every collection; choosing one opens it.
+The header always shows one compact control with the current collection's name, like a select. Opening it lists every collection; choosing one opens it.
 
 **Why this priority**: With 5+ links the header wraps and gets noisy. Switching collections is the most common navigation in the CMS.
 
@@ -31,7 +31,7 @@ With 4 or more collections, the header shows one compact control with the curren
 2. **Given** 5 collections, **When** the editor opens the menu, **Then** it lists all 5 collections, with "Blog posts" marked as the current one.
 3. **Given** the menu is open, **When** the editor chooses "Characters", **Then** the "Characters" list opens and the menu now reads "Characters".
 4. **Given** 5 collections, **When** the editor is on the overview or in Settings, **Then** the menu reads "Collections".
-5. **Given** 3 collections, **When** the editor opens the CMS, **Then** the header shows the 3 collections as links, as before.
+5. **Given** 2 collections, **When** the editor opens "Blog posts", **Then** the header shows the collection menu too, not links.
 
 ---
 
@@ -50,7 +50,7 @@ With 4 or more collections, the header shows one compact control with the curren
 
 ## Requirements *(mandatory)*
 
-- **FR-501**: With 4 or more collections, the header MUST show a single collection menu instead of one link per collection.
+- **FR-501**: The header MUST always show a single collection menu instead of one link per collection, whatever the number of collections (amended 2026-12-07; it was "4 or more").
 - **FR-502**: The closed menu MUST show the current collection's label, or "Collections" outside a collection.
 - **FR-503**: The menu MUST work without JavaScript; with JavaScript, Escape and outside clicks close it.
 - **FR-504**: The menu MUST follow the black-and-white, Lora-only style of the app.

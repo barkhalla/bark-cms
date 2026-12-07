@@ -8,9 +8,6 @@
 	import type { LayoutProps } from './$types';
 
 	let { data, children }: LayoutProps = $props();
-
-	/** From this many collections on, the header shows a menu instead of links (feature 006). */
-	const MENU_FROM = 4;
 </script>
 
 <svelte:head>
@@ -22,17 +19,9 @@
 	<header>
 		<a class="brand" href={resolve('/')} aria-label="Bark CMS, all collections"><Logo /></a>
 		<nav aria-label="Collections">
-			{#if data.collections.length >= MENU_FROM}
+			<!-- Always the menu, however many collections (feature 006, FR-501 as amended) -->
+			{#if data.collections.length > 0}
 				<CollectionMenu collections={data.collections} />
-			{:else}
-				{#each data.collections as collection (collection.name)}
-					<a
-						href={resolve('/[collection]', { collection: collection.name })}
-						aria-current={page.params.collection === collection.name ? 'page' : undefined}
-					>
-						{collection.label}
-					</a>
-				{/each}
 			{/if}
 		</nav>
 		{#if data.user?.role === 'admin'}

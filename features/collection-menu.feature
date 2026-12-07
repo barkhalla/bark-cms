@@ -1,5 +1,5 @@
 @F006 @ui
-Feature: A collection menu when there are many collections
+Feature: A collection menu in the header, however many collections
   Spec: specs/006-collection-menu/spec.md
 
   Background:
@@ -48,12 +48,11 @@ Feature: A collection menu when there are many collections
     Then the collection menu is closed
 
   @US1
-  Scenario: Three collections stay as links
+  Scenario: Two collections also get the menu
     Given a configuration with the collections:
-      | name       | label      |
-      | posts      | Blog posts |
-      | pages      | Pages      |
-      | characters | Characters |
-    And the editor opens "/" in the browser
-    Then the header has no collection menu
-    And there is a "Characters" link in the header
+      | name  | label      |
+      | posts | Blog posts |
+      | pages | Pages      |
+    And the editor opens "/posts" in the browser
+    Then the header shows the collection menu "Blog posts"
+    And the header has no "Pages" link outside the menu

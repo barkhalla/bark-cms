@@ -213,7 +213,7 @@ Open this folder in Claude Code and run the loop yourself:
 
 Before `/speckit-implement`, copy the new acceptance scenarios into `features/search.feature`, run the tests and watch them fail. Then implement until they pass.
 
-Other good next features: a `select` field type with options, a `list` field (tags), image uploads, or a review workflow where editors open pull requests (deferred in 003's clarification Q2).
+What comes after that is in [ROADMAP.md](ROADMAP.md): `select` fields and shared lists, media in the repo, and external storage (S3/R2) for big files like videos and game builds.
 
 ## Project layout
 
