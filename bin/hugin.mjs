@@ -1,0 +1,174 @@
+#!/usr/bin/env node
+// The `hugin` command (feature 005). Used from any project that installed Hugin:
+//
+//   hugin dev   --content src/content [--port 5173]
+//   hugin build --base /admin --out dist/admin [--adapter netlify|node]
+//   hugin check --content src/content
+//
+// Hugin builds and runs inside its OWN package folder (both SvelteKit adapters
+// delete their output folders relative to the working directory) and then
+// copies only its output into the project.
+import { spawn } from 'node:child_process';
+import { cpSync, existsSync, mkdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { dirname, join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const PKG = resolve(dirname(realpathSync(fileURLToPath(import.meta.url))), '..');
+const PROJECT = process.cwd();
+const VITE = join(dirname(fileURLToPath(import.meta.resolve('vite/package.json'))), 'bin', 'vite.js');
+
+const USAGE = `Hugin ${JSON.parse(readFileSync(join(PKG, 'package.json'), 'utf8')).version}
+
+Usage:
+  hugin dev   --content <dir> [--port <n>]
+  hugin build --base <path> --out <dir> [--adapter netlify|node]
+  hugin check --content <dir>
+
+  dev     edit the content in <dir> locally (no sign-in)
+  build   build the CMS for a deploy; files go to <dir>, the CMS answers under <path>
+  check   validate hugin.config.yml and every entry (for CI)
+
+  --adapter defaults to netlify when NETLIFY is set, otherwise node.`;
+
+class UsageError extends Error {}
+
+function parse(argv) {
+	const [command, ...rest] = argv;
+	const flags = {};
+	for (let i = 0; i < rest.length; i++) {
+		const arg = rest[i];
+		if (!arg.startsWith('--')) throw new UsageError(`Unexpected argument: ${arg}`);
+		const [key, inline] = arg.slice(2).split('=');
+		if (!['content', 'port', 'base', 'out', 'adapter'].includes(key)) {
+			throw new UsageError(`Unknown flag: --${key}`);
+		}
+		flags[key] = inline ?? rest[++i];
+		if (flags[key] === undefined) throw new UsageError(`--${key} needs a value`);
+	}
+	return { command, flags };
+}
+
+/** "admin", "/admin/" → "/admin" (same rule as vite.config.ts) */
+const normalizeBase = (base) => base.replace(/^\/*|\/*$/g, '').replace(/^(.+)$/, '/$1');
+
+function run(args, env) {
+	return new Promise((done, fail) => {
+		const child = spawn(process.execPath, [VITE, ...args], {
+			cwd: PKG,
+			env: { ...process.env, ...env },
+			stdio: 'inherit'
+		});
+		// Stopping `hugin` (Ctrl+C, kill) must stop Vite too, or the port stays taken.
+		for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP']) {
+			process.on(signal, () => {
+				child.kill(signal);
+				process.exit(130);
+			});
+		}
+		child.on('exit', (code) => (code === 0 ? done() : fail(new Error(`vite ${args[0]} failed (${code})`))));
+	});
+}
+
+// --- commands -------------------------------------------------------------------
+
+async function dev({ content, port = '5173' }) {
+	if (!content) throw new UsageError('--content is required, e.g. --content src/content');
+	const root = resolve(PROJECT, content);
+	if (!existsSync(join(root, 'hugin.config.yml'))) {
+		throw new UsageError(`No hugin.config.yml in ${root}`);
+	}
+	console.log(`[hugin] editing ${root}`);
+	await run(['dev', '--port', port, '--strictPort'], {
+		HUGIN_ROOT: root,
+		HUGIN_BASE_PATH: '',
+		GITHUB_REPO: '' // local mode, even if the shell has GitHub settings
+	});
+}
+
+async function build({ base, out, adapter }) {
+	if (!base) throw new UsageError('--base is required, e.g. --base /admin');
+	if (!out) throw new UsageError('--out is required, e.g. --out dist/admin');
+	base = normalizeBase(base);
+	adapter ??= process.env.NETLIFY ? 'netlify' : 'node';
+	if (!['netlify', 'node'].includes(adapter)) throw new UsageError(`Unknown adapter: ${adapter}`);
+
+	const target = resolve(PROJECT, out);
+	if (adapter === 'netlify' && base && !target.replace(/\/+$/, '').endsWith(base)) {
+		throw new UsageError(`--out must end with the base path (${base}), e.g. dist${base}`);
+	}
+
+	console.log(`[hugin] building for ${adapter} under ${base || '/'}`);
+	await run(['build'], { HUGIN_BASE_PATH: base, HUGIN_ADAPTER: adapter, NETLIFY: adapter === 'netlify' ? 'true' : '' });
+
+	rmSync(target, { recursive: true, force: true });
+	mkdirSync(target, { recursive: true });
+
+	if (adapter === 'node') {
+		cpSync(join(PKG, 'build'), target, { recursive: true });
+		console.log(`[hugin] Node server in ${out} — start it with: node ${out}`);
+		return;
+	}
+
+	// Netlify: static files under the base path…
+	cpSync(join(PKG, 'build', base), target, { recursive: true });
+
+	// …and the function, renamed so it can't clash with a SvelteKit site's own function.
+	const from = join(PKG, '.netlify', 'v1');
+	const to = join(PROJECT, '.netlify', 'v1');
+	rmSync(join(to, 'hugin'), { recursive: true, force: true });
+	cpSync(join(from, 'sveltekit'), join(to, 'hugin'), { recursive: true });
+	// The server code is ES modules; say so even if the project isn't "type": "module".
+	writeFileSync(join(to, 'hugin', 'package.json'), '{ "type": "module" }\n');
+	mkdirSync(join(to, 'functions'), { recursive: true });
+	const fn = readFileSync(join(from, 'functions', 'sveltekit-render.mjs'), 'utf8')
+		.replaceAll('../sveltekit/', '../hugin/')
+		.replace('"name": "SvelteKit server"', '"name": "Hugin CMS"');
+	const fnFile = join(to, 'functions', 'hugin-render.mjs');
+	writeFileSync(fnFile, fn);
+	await import(join(PKG, 'scripts', 'scope-netlify-function.mjs')).then((m) => m.scope(fnFile, base));
+	mergeNetlifyConfig(join(from, 'config.json'), join(to, 'config.json'));
+
+	console.log(`[hugin] CMS files in ${out}, Netlify function in .netlify/v1/functions/hugin-render.mjs`);
+}
+
+/** Keep the project's own Netlify settings and add Hugin's cache headers. */
+function mergeNetlifyConfig(fromFile, toFile) {
+	if (!existsSync(fromFile)) return;
+	const ours = JSON.parse(readFileSync(fromFile, 'utf8'));
+	const theirs = existsSync(toFile) ? JSON.parse(readFileSync(toFile, 'utf8')) : {};
+	const headers = [...(theirs.headers ?? [])];
+	for (const h of ours.headers ?? []) {
+		if (!headers.some((x) => x.for === h.for)) headers.push(h);
+	}
+	writeFileSync(toFile, JSON.stringify({ ...theirs, headers }, null, '\t'));
+}
+
+async function check({ content }) {
+	if (!content) throw new UsageError('--content is required, e.g. --content src/content');
+	const { tsImport } = await import('tsx/esm/api');
+	const cms = await tsImport(join(PKG, 'src/lib/server/cms/index.ts'), import.meta.url);
+	const problems = await cms.checkContent(new cms.LocalFiles(resolve(PROJECT, content)));
+	if (problems.errors.length) {
+		for (const e of problems.errors) console.error(`✗ ${e}`);
+		console.error(`\n${problems.errors.length} problem(s) in ${content}`);
+		process.exit(1);
+	}
+	console.log(`✓ ${problems.collections} collections, ${problems.entries} entries`);
+}
+
+// --- main -----------------------------------------------------------------------
+
+try {
+	const { command, flags } = parse(process.argv.slice(2));
+	if (command === 'dev') await dev(flags);
+	else if (command === 'build') await build(flags);
+	else if (command === 'check') await check(flags);
+	else throw new UsageError(command ? `Unknown command: ${command}` : 'No command given');
+} catch (e) {
+	if (e instanceof UsageError) {
+		console.error(`hugin: ${e.message}\n\n${USAGE}`);
+		process.exit(2);
+	}
+	console.error(`hugin: ${e.message}`);
+	process.exit(1);
+}

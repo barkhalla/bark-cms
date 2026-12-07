@@ -41,3 +41,4 @@ export {
 	type FieldValues,
 	type SaveResult
 } from './store';
+export { checkContent } from './check';

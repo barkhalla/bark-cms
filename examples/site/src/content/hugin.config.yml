@@ -1,0 +1,18 @@
+# The contract between this site and Hugin. Edit here or in Hugin → Settings.
+collections:
+  - name: posts
+    label: News
+    folder: posts
+    fields:
+      - { name: title, label: Title, type: string, required: true }
+      - { name: date, label: Date, type: date, required: true }
+      - { name: draft, label: Draft, type: boolean }
+      - { name: body, label: Body, type: markdown }
+
+  - name: characters
+    label: Characters
+    folder: characters
+    fields:
+      - { name: title, label: Name, type: string, required: true }
+      - { name: role, label: Role, type: string }
+      - { name: body, label: Story, type: markdown }

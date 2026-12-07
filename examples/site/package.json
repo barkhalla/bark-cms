@@ -1,0 +1,16 @@
+{
+	"name": "example-site",
+	"private": true,
+	"type": "module",
+	"scripts": {
+		"build": "node build.mjs && hugin build --base /admin --out dist/admin",
+		"cms": "hugin dev --content src/content",
+		"check": "hugin check --content src/content"
+	},
+	"dependencies": {
+		"yaml": "^2.9.1"
+	},
+	"devDependencies": {
+		"hugin-cms": "file:../.."
+	}
+}

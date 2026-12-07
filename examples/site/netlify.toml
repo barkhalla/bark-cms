@@ -1,0 +1,8 @@
+# In its own repository this file sits at the root, so Base directory is empty.
+[build]
+  command = "npm run build"
+  publish = "dist"
+
+[build.environment]
+  NODE_VERSION = "22"
+  HUGIN_BASE_PATH = "/admin"

@@ -5,7 +5,9 @@ import { defineConfig } from 'vite';
 
 // Netlify sets NETLIFY=true during its builds. Everywhere else (your laptop,
 // a Docker container, the UI tests) we build a plain Node server.
-const adapter = process.env.NETLIFY ? netlify({ nodeVersion: 'nodejs22.x' }) : node();
+// `hugin build --adapter …` (feature 005) chooses explicitly via HUGIN_ADAPTER.
+const useNetlify = (process.env.HUGIN_ADAPTER || (process.env.NETLIFY ? 'netlify' : 'node')) === 'netlify';
+const adapter = useNetlify ? netlify({ nodeVersion: 'nodejs22.x' }) : node();
 
 // Feature 004: serve the CMS under a path of the site, e.g. HUGIN_BASE_PATH=/admin.
 // "admin", "/admin/" and "/admin" all mean "/admin". Unset = root.

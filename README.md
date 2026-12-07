@@ -16,6 +16,7 @@ HUGIN_ROOT=../my-blog npm run dev
 npm run test:acceptance      # Cucumber, domain layer, content on disk (~0.2 s)
 npm run test:github          # the SAME scenarios, content in a fake GitHub repo
 npm run test:ui              # build + Cucumber @ui scenarios in Chrome, JS disabled
+npm run test:cli             # the hugin command in temporary projects
 npm test                     # all of the above
 npm run check                # svelte-check
 ```
@@ -146,39 +147,45 @@ HUGIN_BASE_PATH=/admin npm run test:ui   # the whole browser suite under /admin
 
 ### One domain: site + CMS at `/admin`
 
-Repository layout (the monorepo from our conversation):
+Feature 005 made this a one-liner in the site's own build: see the next section.
+
+## Feature 005: using Hugin in your projects
+
+Hugin is now a **package with a `hugin` command**. You keep improving it in this repository, and each project picks the version it wants.
 
 ```
-barkhalla-site/
-├── site/                 public site (any generator), content in site/src/content
-└── cms/                  Hugin
+┌─────────────────┐   writes files     ┌──────────────────────────┐   reads files    ┌──────────────────┐
+│ Hugin (this     │ ──(git commits)──▶ │ your project's repo      │ ◀──(at build)─── │ your project's   │
+│ repo, a package)│                    │  src/content/            │                  │ site / game      │
+│                 │                    │   hugin.config.yml       │                  │ (knows nothing   │
+│ forms, sign-in, │                    │   posts/*.md             │                  │  about Hugin)    │
+│ Settings        │                    │   characters/*.md        │                  │                  │
+└─────────────────┘                    └──────────────────────────┘                  └──────────────────┘
 ```
 
-**One** Netlify site for both:
+**In a project:**
 
-| Setting | Value |
-|---|---|
-| Base directory | `cms` |
-| Build command | `bash scripts/build-with-site.sh` |
-| Publish directory | `build` |
-| Env | `HUGIN_BASE_PATH=/admin`, `SITE_DIR=../site`, `SITE_BUILD=npm run build`, `SITE_OUTPUT=dist`, plus the GitHub variables from 003 with `GITHUB_CONTENT_DIR=site/src/content` |
+```bash
+npm i -D github:manuelsanchez2/hugin-cms#v1.0.0     # pin a tagged version
 
-`build-with-site.sh` builds Hugin, limits its Netlify Function to `/admin` and `/admin/*` (`scripts/scope-netlify-function.mjs`), builds the site and copies it into the same publish folder. The result is `barkhalla.com/` for the site and `barkhalla.com/admin` for Hugin, on the same origin. That means no CORS, and the session cookie is scoped to `/admin`, so the public site never sees it.
-
-Because the base directory is `cms`, also tell Netlify to rebuild when content changes. In `cms/netlify.toml`:
-
-```toml
-[build]
-  command = "bash scripts/build-with-site.sh"
-  publish = "build"
-  ignore  = "git diff --quiet $CACHED_COMMIT_REF $COMMIT_REF -- . ../site"
+npx hugin dev   --content src/content               # edit locally, no sign-in
+npx hugin check --content src/content               # validate content (CI)
+npx hugin build --base /admin --out dist/admin      # add the CMS to the site's build
 ```
 
-The GitHub App's callback URL becomes `https://barkhalla.com/admin/auth/callback`.
+The project's build becomes `"build": "<your site's build> && hugin build --base /admin --out dist/admin"`. Run the site's build first, so it can't clean away the CMS. On Netlify, `hugin build` writes the static files to `dist/admin` and a function `hugin-render.mjs` that only answers `/admin` and `/admin/*`, so `site.com/` stays your site. Use `--adapter node` for a self-hosted Node server.
 
-*Alternative:* keep Hugin as its own Netlify site and proxy `/admin/*` to it from the public site (`/admin/* https://hugin-xyz.netlify.app/admin/:splat 200`). It works, but then Hugin sees a different origin than the browser, which needs extra CSRF and callback configuration. The single-site setup avoids that.
+`examples/site/` is a complete example: `build.mjs` reads `src/content` with 30 lines of code and no Hugin import, then `hugin build` adds the CMS.
 
-## Your turn: feature 005
+**Versions = the file format contract.** Hugin follows semver for `hugin.config.yml` + Markdown (`specs/001-content-collections/contracts/hugin-config.md`):
+- patch/minor (`1.0.1`, `1.1.0`): fixes, new UI, new optional field types. Sites keep working.
+- major (`2.0.0`): only when the file format changes in a way sites must adapt to.
+
+Releasing: `npm version minor && git push --follow-tags`, then projects update their `#v1.x.y`.
+
+**Tests:** `npm run test:cli` installs Hugin into temporary projects and runs the real command: check, build (Netlify and Node), dev, and the example site.
+
+## Your turn: feature 006
 
 Open this folder in Claude Code and run the loop yourself:
 
@@ -198,7 +205,7 @@ Other good next features: a `select` field type with options, a `list` field (ta
 ```
 .specify/              Spec Kit: constitution, templates, scripts
 .claude/skills/        Spec Kit commands for Claude Code (/speckit-*)
-specs/001-…004-…/      spec, plan, research, data model, contract, tasks
+specs/001-…005-…/      spec, plan, research, data model, contract, tasks
 features/              Cucumber: .feature files, steps, support (World, browser hooks, fake GitHub)
 src/lib/server/cms/    config, frontmatter, slug, store, forms, schema,
                        files (Files interface + LocalFiles), github (GitHubFiles, roles)
@@ -206,7 +213,9 @@ src/lib/server/auth.ts mode, encrypted session cookie, can(role, action)
 src/routes/            pages + form actions; settings/ = schema editor; auth/ = sign-in
 src/hooks.server.ts    sign-in + role check on every request; readable config errors
 netlify.toml           Netlify build settings
-scripts/               Netlify helpers: combined site + CMS build, function scoping
+bin/hugin.mjs          the hugin command (dev, build, check)
+scripts/               Netlify function scoping (used by hugin build)
+examples/site/         a project that uses Hugin as a dependency
 src/env.ts             SvelteKit 3 env declarations (HUGIN_ROOT, GITHUB_*, SESSION_SECRET)
 site/                  example content root
 ```
