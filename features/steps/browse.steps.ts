@@ -3,17 +3,17 @@ import { Then, When, type DataTable } from '@cucumber/cucumber';
 import { ConfigError } from '../../src/lib/server/cms/index';
 import type { HuginWorld } from '../support/world';
 
-When('the editor opens the CMS', function (this: HuginWorld) {
+When('the editor opens the CMS', async function (this: HuginWorld) {
 	try {
-		this.collections = this.store.config().collections.map((c) => c.label);
+		this.collections = (await this.store.config()).collections.map((c) => c.label);
 	} catch (e) {
 		if (!(e instanceof ConfigError)) throw e;
 		this.configError = e.message;
 	}
 });
 
-When('the editor opens the {string} collection', function (this: HuginWorld, name: string) {
-	this.entries = this.store.list(name);
+When('the editor opens the {string} collection', async function (this: HuginWorld, name: string) {
+	this.entries = await this.store.list(name);
 });
 
 Then('they see the collections:', function (this: HuginWorld, table: DataTable) {
@@ -54,9 +54,9 @@ Then(/^they see the configuration error "(.*)"$/, function (this: HuginWorld, me
 
 Then(
 	'opening the {string} collection shows only {string}',
-	function (this: HuginWorld, name: string, title: string) {
+	async function (this: HuginWorld, name: string, title: string) {
 		assert.deepEqual(
-			this.store.list(name).map((e) => e.title),
+			(await this.store.list(name)).map((e) => e.title),
 			[title]
 		);
 	}

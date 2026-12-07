@@ -1,0 +1,244 @@
+import { createHash, randomBytes } from 'node:crypto';
+import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
+import { gitBlobSha } from '../../src/lib/server/cms/index';
+
+/**
+ * A tiny, in-memory stand-in for the parts of GitHub that Hugin uses:
+ * OAuth sign-in, /user, repo permissions, contents, the Git Data API,
+ * the GraphQL folder query and commit history. One repo, one branch.
+ *
+ * Good enough to test Hugin's contract with GitHub offline. It is NOT a
+ * full emulation (no rate limits, no large files, no pagination).
+ */
+export interface FakeUser {
+	login: string;
+	name: string;
+	/** GitHub repository role */
+	role: 'admin' | 'maintain' | 'write' | 'triage' | 'read' | 'none';
+}
+
+interface Commit {
+	sha: string;
+	parent: string | null;
+	files: Map<string, string>;
+	message: string;
+	author: string;
+	date: string;
+}
+
+export class FakeGitHub {
+	readonly owner = 'barkhalla';
+	readonly name = 'site';
+	readonly branch = 'main';
+	users = new Map<string, FakeUser>(); // token → user
+	/** Who "is logged in on github.com" for the OAuth authorize step. */
+	browserUser?: string;
+	private codes = new Map<string, string>(); // code → token
+	private commits = new Map<string, Commit>();
+	private trees = new Map<string, Map<string, string>>();
+	private head!: string;
+	private server?: Server;
+	port = 0;
+
+	constructor() {
+		this.reset();
+	}
+
+	get repo() {
+		return `${this.owner}/${this.name}`;
+	}
+
+	get url() {
+		return `http://localhost:${this.port}`;
+	}
+
+	reset() {
+		this.users.clear();
+		this.codes.clear();
+		this.commits.clear();
+		this.trees.clear();
+		this.browserUser = undefined;
+		this.head = this.addCommit(null, new Map(), 'Initial commit', 'GitHub');
+	}
+
+	/** Returns the user's API token. */
+	addUser(user: FakeUser): string {
+		const token = `tok_${user.login}_${randomBytes(4).toString('hex')}`;
+		this.users.set(token, user);
+		return token;
+	}
+
+	tokenOf(login: string): string {
+		for (const [token, user] of this.users) if (user.login === login) return token;
+		throw new Error(`no fake user ${login}`);
+	}
+
+	// Direct access for Given/Then steps ------------------------------------------
+
+	files(): Map<string, string> {
+		return this.commits.get(this.head)!.files;
+	}
+
+	setFile(path: string, text: string, author = 'setup') {
+		const files = new Map(this.files());
+		files.set(path, text);
+		this.head = this.addCommit(this.head, files, `Set ${path}`, author);
+	}
+
+	history(path: string) {
+		const out: Commit[] = [];
+		for (let c = this.commits.get(this.head); c; c = c.parent ? this.commits.get(c.parent) : undefined) {
+			const parent = c.parent ? this.commits.get(c.parent)!.files : new Map();
+			if (c.files.get(path) !== parent.get(path)) out.push(c);
+		}
+		return out;
+	}
+
+	// Server -----------------------------------------------------------------------
+
+	async start(port = 0) {
+		this.server = createServer((req, res) => this.handle(req, res).catch((e) => send(res, 500, { message: String(e) })));
+		await new Promise<void>((resolve) => this.server!.listen(port, resolve));
+		this.port = (this.server.address() as { port: number }).port;
+	}
+
+	async stop() {
+		await new Promise((r) => this.server?.close(r));
+	}
+
+	private addCommit(parent: string | null, files: Map<string, string>, message: string, author: string) {
+		const sha = createHash('sha1').update(randomBytes(16)).digest('hex');
+		this.commits.set(sha, { sha, parent, files, message, author, date: new Date().toISOString() });
+		return sha;
+	}
+
+	private async handle(req: IncomingMessage, res: ServerResponse) {
+		const url = new URL(req.url!, this.url);
+		const body = await readBody(req);
+		const p = url.pathname;
+		const repoBase = `/repos/${this.repo}`;
+
+		// --- OAuth (github.com) ---
+		if (p === '/login/oauth/authorize') {
+			const login = this.browserUser;
+			if (!login) return send(res, 400, { message: 'no browser user' });
+			const code = randomBytes(8).toString('hex');
+			this.codes.set(code, this.tokenOf(login));
+			const back = new URL(url.searchParams.get('redirect_uri')!);
+			back.searchParams.set('code', code);
+			back.searchParams.set('state', url.searchParams.get('state') ?? '');
+			res.writeHead(302, { Location: back.toString() }).end();
+			return;
+		}
+		if (p === '/login/oauth/access_token') {
+			const token = this.codes.get(body.code);
+			this.codes.delete(body.code);
+			return send(res, 200, token ? { access_token: token, token_type: 'bearer' } : { error: 'bad_verification_code', error_description: 'The code is invalid' });
+		}
+
+		// --- API (api.github.com) ---
+		const token = (req.headers.authorization ?? '').replace(/^Bearer /, '');
+		const user = this.users.get(token);
+		if (!user) return send(res, 401, { message: 'Bad credentials' });
+		const canRead = user.role !== 'none';
+		const canWrite = ['admin', 'maintain', 'write'].includes(user.role);
+
+		if (p === '/user') return send(res, 200, { login: user.login, name: user.name });
+
+		if (p === repoBase && req.method === 'GET') {
+			if (!canRead) return send(res, 404, { message: 'Not Found' });
+			return send(res, 200, {
+				full_name: this.repo,
+				permissions: {
+					admin: user.role === 'admin',
+					maintain: ['admin', 'maintain'].includes(user.role),
+					push: canWrite,
+					triage: canWrite || user.role === 'triage',
+					pull: true
+				}
+			});
+		}
+		if (!canRead) return send(res, 404, { message: 'Not Found' });
+
+		if (p === '/graphql') {
+			const [ref, dir] = String(body.variables.expression).split(':');
+			const files = this.commits.get(ref === this.branch ? this.head : ref)!.files;
+			const prefix = dir ? `${dir.replace(/\/$/, '')}/` : '';
+			const entries = [...files.entries()]
+				.filter(([path]) => path.startsWith(prefix) && !path.slice(prefix.length).includes('/'))
+				.map(([path, text]) => ({ name: path.slice(prefix.length), type: 'blob', object: { oid: gitBlobSha(text), text } }));
+			return send(res, 200, { data: { repository: { object: entries.length ? { entries } : null } } });
+		}
+
+		if (p.startsWith(`${repoBase}/contents/`) && req.method === 'GET') {
+			const path = decodeURIComponent(p.slice(`${repoBase}/contents/`.length));
+			const ref = url.searchParams.get('ref') ?? this.branch;
+			const commit = this.commits.get(ref === this.branch ? this.head : ref);
+			const text = commit?.files.get(path);
+			if (text === undefined) return send(res, 404, { message: 'Not Found' });
+			return send(res, 200, { type: 'file', path, sha: gitBlobSha(text), content: Buffer.from(text).toString('base64') });
+		}
+
+		if (p === `${repoBase}/git/ref/heads/${this.branch}`) return send(res, 200, { object: { sha: this.head } });
+
+		if (p.startsWith(`${repoBase}/git/commits/`) && req.method === 'GET') {
+			const sha = p.split('/').pop()!;
+			if (!this.commits.has(sha)) return send(res, 404, { message: 'Not Found' });
+			this.trees.set(`tree-${sha}`, this.commits.get(sha)!.files);
+			return send(res, 200, { sha, tree: { sha: `tree-${sha}` } });
+		}
+
+		if (!canWrite && req.method !== 'GET') return send(res, 403, { message: 'Resource not accessible by integration' });
+
+		if (p === `${repoBase}/git/trees` && req.method === 'POST') {
+			const files = new Map(this.trees.get(body.base_tree) ?? new Map());
+			for (const item of body.tree) {
+				if (item.sha === null) files.delete(item.path);
+				else files.set(item.path, item.content);
+			}
+			const sha = `tree-${randomBytes(6).toString('hex')}`;
+			this.trees.set(sha, files);
+			return send(res, 201, { sha });
+		}
+
+		if (p === `${repoBase}/git/commits` && req.method === 'POST') {
+			const sha = this.addCommit(body.parents[0], this.trees.get(body.tree)!, body.message, user.name);
+			return send(res, 201, { sha });
+		}
+
+		if (p === `${repoBase}/git/refs/heads/${this.branch}` && req.method === 'PATCH') {
+			const commit = this.commits.get(body.sha)!;
+			if (!body.force && commit.parent !== this.head) {
+				return send(res, 422, { message: 'Update is not a fast forward' });
+			}
+			this.head = body.sha;
+			return send(res, 200, { object: { sha: this.head } });
+		}
+
+		if (p === `${repoBase}/commits` && req.method === 'GET') {
+			const path = url.searchParams.get('path')!;
+			return send(res, 200, this.history(path).map((c) => ({ sha: c.sha, commit: { message: c.message, author: { name: c.author, date: c.date } } })));
+		}
+
+		return send(res, 404, { message: `Fake GitHub has no route for ${req.method} ${p}` });
+	}
+}
+
+function send(res: ServerResponse, status: number, data: unknown) {
+	res.writeHead(status, { 'Content-Type': 'application/json' }).end(JSON.stringify(data));
+}
+
+async function readBody(req: IncomingMessage) {
+	const chunks: Buffer[] = [];
+	for await (const chunk of req) chunks.push(chunk as Buffer);
+	const text = Buffer.concat(chunks).toString('utf8');
+	if (!text) return {};
+	try {
+		return JSON.parse(text);
+	} catch {
+		return Object.fromEntries(new URLSearchParams(text));
+	}
+}
+
+/** One fake GitHub per test run, shared by domain and @ui scenarios. */
+export const fakeGitHub = new FakeGitHub();

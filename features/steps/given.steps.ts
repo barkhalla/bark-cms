@@ -28,8 +28,8 @@ Given('the configuration file contains:', function (this: HuginWorld, yaml: stri
 
 Given(
 	'the {string} collection contains:',
-	function (this: HuginWorld, collection: string, table: DataTable) {
-		const folder = this.store.collection(collection)!.folder;
+	async function (this: HuginWorld, collection: string, table: DataTable) {
+		const folder = (await this.store.collection(collection))!.folder;
 		for (const { slug, ...data } of table.hashes()) {
 			this.writeEntry(folder, slug, data, 'Some text.\n');
 		}
@@ -45,10 +45,10 @@ Given(
 
 Given(
 	'the entry {string} also has {string} set to {string}',
-	function (this: HuginWorld, path: string, key: string, value: string) {
+	async function (this: HuginWorld, path: string, key: string, value: string) {
 		const [collection, slug] = path.split('/');
-		const entry = this.store.get(collection, slug)!;
-		const folder = this.store.collection(collection)!.folder;
+		const entry = (await this.store.get(collection, slug))!;
+		const folder = (await this.store.collection(collection))!.folder;
 		this.writeEntry(folder, slug, { ...entry.data, [key]: value }, entry.body);
 	}
 );

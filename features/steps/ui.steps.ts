@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { Given, Then, When } from '@cucumber/cucumber';
-import { BASE_URL } from '../support/browser';
+import { fakeGitHub } from '../support/fake-github';
 import type { HuginWorld } from '../support/world';
 
 // These steps talk to the page like a person would: by visible text and labels,
@@ -9,7 +9,7 @@ import type { HuginWorld } from '../support/world';
 Given(
 	'the editor is on the {string} page in the browser',
 	async function (this: HuginWorld, label: string) {
-		await this.page!.goto(BASE_URL);
+		await this.page!.goto(this.baseUrl);
 		await this.page!.getByRole('link', { name: label }).first().click();
 	}
 );
@@ -36,7 +36,7 @@ Then('the page shows {string}', async function (this: HuginWorld, text: string) 
 });
 
 Given('the editor opens {string} in the browser', async function (this: HuginWorld, path: string) {
-	await this.page!.goto(BASE_URL + path);
+	await this.page!.goto(this.baseUrl + path);
 });
 
 When(
@@ -54,4 +54,55 @@ Then('the page lists the field {string}', async function (this: HuginWorld, labe
 	const inputs = this.page!.getByRole('listitem').getByLabel('Label', { exact: true });
 	const values = await inputs.evaluateAll((els) => els.map((el) => (el as HTMLInputElement).value));
 	assert.ok(values.includes(label), `"${label}" not in ${values.join(', ')}`);
+});
+
+Given(
+	'{string} signs in with GitHub',
+	async function (this: HuginWorld, login: string) {
+		fakeGitHub.browserUser = login;
+		await this.page!.goto(this.baseUrl + '/');
+		await this.page!.getByRole('link', { name: 'Sign in with GitHub' }).click();
+		await this.page!.waitForLoadState();
+	}
+);
+
+When('they sign out', async function (this: HuginWorld) {
+	await this.page!.getByRole('button', { name: 'Sign out' }).click();
+	await this.page!.waitForLoadState();
+});
+
+Then('they are on the sign-in page', async function (this: HuginWorld) {
+	assert.match(new URL(this.page!.url()).pathname, /^\/auth\/signin/);
+	assert.ok(await this.page!.getByRole('link', { name: 'Sign in with GitHub' }).isVisible());
+});
+
+Then('the page does not show {string}', async function (this: HuginWorld, text: string) {
+	const body = await this.page!.locator('body').innerText();
+	assert.ok(!body.includes(text), `"${text}" should not be on the page`);
+});
+
+Then('there is no {string} link', async function (this: HuginWorld, name: string) {
+	assert.equal(await this.page!.getByRole('link', { name, exact: true }).count(), 0);
+});
+
+When(
+	'they send an {string} request to {string} without the UI',
+	async function (this: HuginWorld, action: string, path: string) {
+		// Reuse the browser's cookies, but post directly like a script would.
+		const response = await this.page!.request.post(this.baseUrl + path + '?/' + action, {
+			form: { label: 'Hacked', version: '' },
+			headers: { Origin: this.baseUrl, Accept: 'text/html' }, // like a plain HTML form
+			maxRedirects: 0
+		});
+		this.lastStatus = response.status();
+		this.lastBody = await response.text();
+	}
+);
+
+Then('the request is refused with {int}', function (this: HuginWorld, status: number) {
+	assert.equal(this.lastStatus, status);
+});
+
+Then('the response says {string}', function (this: HuginWorld, text: string) {
+	assert.ok(this.lastBody?.includes(text), this.lastBody);
 });

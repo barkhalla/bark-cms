@@ -7,12 +7,23 @@ const common = {
 	formatOptions: { snippetInterface: 'async-await' }
 };
 
+/** Domain scenarios against a temp folder on disk (local mode). */
 export default {
 	...common,
-	tags: 'not @ui'
+	tags: 'not @ui and not @github-only',
+	worldParameters: { backend: 'local' }
 };
 
+/** The SAME domain scenarios against the fake GitHub (hosted mode). */
+export const github = {
+	...common,
+	tags: 'not @ui and not @local-only',
+	worldParameters: { backend: 'github' }
+};
+
+/** Real browser against the built app. */
 export const ui = {
 	...common,
-	tags: '@ui'
+	tags: '@ui',
+	worldParameters: { backend: 'local' }
 };

@@ -1,24 +1,37 @@
-import { mkdirSync, mkdtempSync, readFileSync, existsSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
-import { setWorldConstructor, World, type IWorldOptions } from '@cucumber/cucumber';
+import { After, AfterAll, Before, BeforeAll, setWorldConstructor, World, type IWorldOptions } from '@cucumber/cucumber';
 import type { Page } from 'playwright-core';
 import {
 	ContentStore,
+	GitHubFiles,
+	LocalFiles,
 	parseMarkdown,
+	SchemaEditor,
 	serializeMarkdown,
 	type EntrySummary,
+	type Files,
+	type GitHubRepo,
 	type SaveResult,
 	type SchemaResult
 } from '../../src/lib/server/cms/index';
+import { fakeGitHub } from './fake-github';
+
+export const FAKE_GITHUB_PORT = 4400;
+
+export type Backend = 'local' | 'github';
 
 /**
- * One World per scenario. Each scenario gets its own empty content root,
- * so scenarios never see each other's files.
+ * One World per scenario. The backend decides where content lives:
+ * - local:  a fresh temp folder (features 001/002)
+ * - github: the fake GitHub repo, accessed with a signed-in user's token
+ * Steps only use the helpers below, so the same scenarios run on both.
  */
-export class HuginWorld extends World {
+export class HuginWorld extends World<{ backend?: Backend }> {
 	root: string;
-	store: ContentStore;
+	/** GitHub user whose token the domain steps use. */
+	actor = 'manuel';
 
 	// Things a step remembers for the next step ("Then …")
 	collections: string[] = [];
@@ -29,34 +42,82 @@ export class HuginWorld extends World {
 	notFound = false;
 	schemaResult?: SchemaResult;
 	settingsVersion?: string;
+	loadedSha: Record<string, string> = {};
 
 	page?: Page; // only set in @ui scenarios
+	baseUrl = '';
+	lastStatus?: number;
+	lastBody?: string;
 
 	constructor(options: IWorldOptions) {
 		super(options);
 		this.root = mkdtempSync(join(tmpdir(), 'hugin-'));
-		this.store = new ContentStore(this.root);
+	}
+
+	/** Set by @ui hooks; otherwise the profile's worldParameters decide. */
+	backendOverride?: Backend;
+
+	get backend(): Backend {
+		return this.backendOverride ?? this.parameters.backend ?? 'local';
+	}
+
+	get githubRepo(): GitHubRepo {
+		return { repo: fakeGitHub.repo, branch: fakeGitHub.branch, dir: '', api: fakeGitHub.url };
+	}
+
+	/** Storage as the current actor sees it. */
+	files(): Files {
+		return this.backend === 'github'
+			? new GitHubFiles(this.githubRepo, fakeGitHub.tokenOf(this.actor))
+			: new LocalFiles(this.root);
+	}
+
+	/** A fresh store per call, like one per request in the app. */
+	get store(): ContentStore {
+		return new ContentStore(this.files());
+	}
+
+	schema(): SchemaEditor {
+		return new SchemaEditor(this.files());
 	}
 
 	useRoot(root: string) {
 		rmSync(root, { recursive: true, force: true });
 		mkdirSync(root, { recursive: true });
 		this.root = root;
-		this.store = new ContentStore(root);
 	}
 
+	// --- raw file access for Given/Then (bypasses Hugin) -------------------------
+
 	writeFile(relative: string, content: string) {
+		if (this.backend === 'github') return fakeGitHub.setFile(relative, content);
 		const path = join(this.root, relative);
 		mkdirSync(dirname(path), { recursive: true });
 		writeFileSync(path, content);
 	}
 
-	readEntryFile(relative: string) {
-		return parseMarkdown(readFileSync(join(this.root, relative), 'utf8'));
+	readText(relative: string): string | undefined {
+		if (this.backend === 'github') return fakeGitHub.files().get(relative);
+		const path = join(this.root, relative);
+		return existsSync(path) ? readFileSync(path, 'utf8') : undefined;
 	}
 
 	fileExists(relative: string) {
-		return existsSync(join(this.root, relative));
+		return this.readText(relative) !== undefined;
+	}
+
+	listDir(dir: string): string[] {
+		if (this.backend === 'github') {
+			return [...fakeGitHub.files().keys()].filter((p) => p.startsWith(`${dir}/`));
+		}
+		const path = join(this.root, dir);
+		return existsSync(path) ? readdirSync(path) : [];
+	}
+
+	readEntryFile(relative: string) {
+		const text = this.readText(relative);
+		if (text === undefined) throw new Error(`${relative} does not exist`);
+		return parseMarkdown(text);
 	}
 
 	writeEntry(folder: string, slug: string, data: Record<string, unknown>, body = '') {
@@ -67,9 +128,10 @@ export class HuginWorld extends World {
 	 * Build the FormData a browser would submit for this collection: every
 	 * field present, pre-filled from the existing entry, then overridden.
 	 */
-	formFor(collectionName: string, overrides: Record<string, string>, slug?: string): FormData {
-		const collection = this.store.collection(collectionName)!;
-		const existing = slug ? this.store.get(collectionName, slug) : null;
+	async formFor(collectionName: string, overrides: Record<string, string>, slug?: string) {
+		const store = this.store;
+		const collection = (await store.collection(collectionName))!;
+		const existing = slug ? await store.get(collectionName, slug) : null;
 		const form = new FormData();
 		for (const field of collection.fields) {
 			const value =
@@ -89,3 +151,23 @@ export class HuginWorld extends World {
 }
 
 setWorldConstructor(HuginWorld);
+
+// The fake GitHub runs for the whole test run (cheap; @ui servers need a fixed port).
+BeforeAll(async function () {
+	await fakeGitHub.start(FAKE_GITHUB_PORT);
+});
+
+AfterAll(async function () {
+	await fakeGitHub.stop();
+});
+
+Before(function (this: HuginWorld) {
+	fakeGitHub.reset();
+	fakeGitHub.addUser({ login: 'manuel', name: 'Manuel', role: 'admin' });
+});
+
+After(function (this: HuginWorld) {
+	if (this.backend === 'local' && this.root.includes('hugin-') && !this.root.endsWith('ui-content')) {
+		rmSync(this.root, { recursive: true, force: true });
+	}
+});

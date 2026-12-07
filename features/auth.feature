@@ -1,0 +1,72 @@
+@F003 @ui @github
+Feature: Sign-in and roles on the hosted CMS
+  Spec: specs/003-access-control/spec.md — User Stories 1, 2 and 3
+  Runs the real app in GitHub mode against the fake GitHub, in Chrome without JavaScript.
+
+  Background:
+    Given the default blog configuration
+    And the "posts" collection contains:
+      | slug          | title         | date       |
+      | hello-hamburg | Hello Hamburg | 2026-11-01 |
+    And the GitHub user "ana" named "Ana" has the "write" role
+    And the GitHub user "max" named "Max" has the "maintain" role
+    And the GitHub user "rita" named "Rita" has the "read" role
+
+  @US1
+  Scenario: Visitors must sign in first
+    Given the editor opens "/posts" in the browser
+    Then they are on the sign-in page
+    And the page does not show "Hello Hamburg"
+
+  @US1
+  Scenario: Writing without a session is refused
+    When they send an "default" request to "/posts/new" without the UI
+    Then the request is refused with 303
+    And the "posts" folder has 1 file
+
+  @US1 @js
+  Scenario: Signing in also works with JavaScript on
+    Given "ana" signs in with GitHub
+    And the editor opens "/posts" in the browser
+    Then the page shows "Hello Hamburg"
+
+  @US1
+  Scenario: Signing out
+    Given "ana" signs in with GitHub
+    When they sign out
+    And the editor opens "/posts" in the browser
+    Then they are on the sign-in page
+
+  @US2
+  Scenario: Editors can create entries
+    Given "ana" signs in with GitHub
+    And the editor opens "/posts/new" in the browser
+    When they fill in "Title" with "Moin"
+    And they fill in "Date" with "2026-12-07"
+    And they press "Save"
+    Then the page shows "Saved"
+    And the latest change to "posts/moin.md" is "Create posts/moin.md" by "Ana"
+
+  @US2
+  Scenario: Editors don't see or reach Settings
+    Given "ana" signs in with GitHub
+    Then there is no "Settings" link
+    When they send an "addCollection" request to "/settings" without the UI
+    Then the request is refused with 403
+    And the response says "You don't have permission to change the configuration"
+    And the configuration has no collection "hacked"
+
+  @US3
+  Scenario: Admins can use Settings
+    Given "max" signs in with GitHub
+    And the editor opens "/settings" in the browser
+    When they fill in "Label" with "Games"
+    And they press "Add collection"
+    Then the page shows "Saved"
+    And the latest change to "hugin.config.yml" is 'Add collection "Games"' by "Max"
+
+  @US3
+  Scenario: People with only Read access are turned away
+    Given "rita" signs in with GitHub
+    Then the page shows "You don't have access to this CMS"
+    And the page does not show "Hello Hamburg"

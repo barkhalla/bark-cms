@@ -26,3 +26,8 @@ Feature: The real UI works without JavaScript
     And they press "Save"
     Then the file "posts/hello-hamburg.md" exists
     And its frontmatter has "title" set to "Moin Hamburg"
+
+  @F003 @US5
+  Scenario: Local mode needs no sign-in
+    Given the editor opens "/settings" in the browser
+    Then the page shows "Add a collection"

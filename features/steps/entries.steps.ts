@@ -1,6 +1,4 @@
 import assert from 'node:assert/strict';
-import { readdirSync, existsSync } from 'node:fs';
-import { join } from 'node:path';
 import { Then, When, type DataTable } from '@cucumber/cucumber';
 import { formToValues, isDeleteConfirmed } from '../../src/lib/server/cms/index';
 import type { HuginWorld } from '../support/world';
@@ -9,36 +7,41 @@ import type { HuginWorld } from '../support/world';
 
 When(
 	'the editor creates a {string} entry with:',
-	function (this: HuginWorld, name: string, table: DataTable) {
-		const collection = this.store.collection(name)!;
-		const form = this.formFor(name, table.rowsHash());
-		this.lastSave = this.store.create(name, formToValues(collection, form));
+	async function (this: HuginWorld, name: string, table: DataTable) {
+		const collection = (await this.store.collection(name))!;
+		const form = await this.formFor(name, table.rowsHash());
+		this.lastSave = await this.store.create(name, formToValues(collection, form));
 		if (this.lastSave.ok) this.lastFile = `${collection.folder}/${this.lastSave.slug}.md`;
 	}
 );
 
 When(
 	'the editor changes {string} in {string} to:',
-	function (this: HuginWorld, slug: string, name: string, table: DataTable) {
-		const collection = this.store.collection(name)!;
-		const form = this.formFor(name, table.rowsHash(), slug);
-		this.lastSave = this.store.update(name, slug, formToValues(collection, form));
+	async function (this: HuginWorld, slug: string, name: string, table: DataTable) {
+		const collection = (await this.store.collection(name))!;
+		const form = await this.formFor(name, table.rowsHash(), slug);
+		this.lastSave = await this.store.update(
+			name,
+			slug,
+			formToValues(collection, form),
+			this.loadedSha[`${name}/${slug}`] // set when the editor "opened" the entry earlier
+		);
 	}
 );
 
 When(
 	/^the editor deletes "([^"]+)" from "([^"]+)" (and confirms|without confirming)$/,
-	function (this: HuginWorld, slug: string, name: string, how: string) {
+	async function (this: HuginWorld, slug: string, name: string, how: string) {
 		const form = new FormData();
 		if (how === 'and confirms') form.set('confirm', 'yes');
-		if (isDeleteConfirmed(form)) this.store.remove(name, slug);
+		if (isDeleteConfirmed(form)) await this.store.remove(name, slug);
 	}
 );
 
 When(
 	'the editor opens the entry {string} in {string}',
-	function (this: HuginWorld, slug: string, name: string) {
-		this.notFound = this.store.get(name, slug) === null;
+	async function (this: HuginWorld, slug: string, name: string) {
+		this.notFound = (await this.store.get(name, slug)) === null;
 	}
 );
 
@@ -89,8 +92,7 @@ Then('the form shows the error {string}', function (this: HuginWorld, message: s
 });
 
 Then('the {string} folder is empty', function (this: HuginWorld, folder: string) {
-	const dir = join(this.root, folder);
-	assert.equal(existsSync(dir) ? readdirSync(dir).length : 0, 0);
+	assert.deepEqual(this.listDir(folder), []);
 });
 
 Then('the request is refused as not found', function (this: HuginWorld) {

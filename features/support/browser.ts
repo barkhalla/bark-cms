@@ -3,41 +3,70 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { After, AfterAll, Before, setDefaultTimeout } from '@cucumber/cucumber';
 import { chromium, type Browser } from 'playwright-core';
-import type { HuginWorld } from './world';
+import { FAKE_GITHUB_PORT, type HuginWorld } from './world';
+import { fakeGitHub } from './fake-github';
 
 /**
- * Hooks for @ui scenarios only. They start the production build (`node build`)
- * once, pointed at a shared content root that is wiped before every scenario,
+ * Hooks for @ui scenarios. They start the production build (`node build`)
  * and open Chrome with JavaScript disabled to prove FR-012.
+ *
+ * - @ui            → local mode, content in a shared temp folder
+ * - @ui @github    → GitHub mode against the fake GitHub, with sign-in
  *
  * Uses your installed Chrome. Set CHROME_PATH to use another Chromium binary.
  */
-const PORT = 4319;
-export const BASE_URL = `http://localhost:${PORT}`;
 const UI_ROOT = join(tmpdir(), 'hugin-ui-content');
 
-let server: ChildProcess | undefined;
+const SERVERS = {
+	local: { port: 4319, env: { HUGIN_ROOT: UI_ROOT } },
+	github: {
+		port: 4320,
+		env: {
+			GITHUB_REPO: fakeGitHub.repo,
+			GITHUB_API_URL: `http://localhost:${FAKE_GITHUB_PORT}`,
+			GITHUB_WEB_URL: `http://localhost:${FAKE_GITHUB_PORT}`,
+			GITHUB_CLIENT_ID: 'test-client',
+			GITHUB_CLIENT_SECRET: 'test-secret',
+			SESSION_SECRET: 'test-session-secret-that-is-long-enough'
+		}
+	}
+} as const;
+
+type Kind = keyof typeof SERVERS;
+const servers = new Map<Kind, ChildProcess>();
 let browser: Browser | undefined;
 
 setDefaultTimeout(20_000);
 
+export function baseUrl(kind: Kind) {
+	return `http://localhost:${SERVERS[kind].port}`;
+}
+
 // BeforeAll has no tag filter in Cucumber, so start lazily from the first @ui scenario.
-async function startOnce() {
-	if (browser) return;
-	server = spawn('node', ['build'], {
-		env: { ...process.env, PORT: String(PORT), ORIGIN: BASE_URL, HUGIN_ROOT: UI_ROOT },
-		stdio: 'inherit'
-	});
-	await waitForServer();
-	browser = await chromium.launch(
+async function start(kind: Kind) {
+	if (!servers.has(kind)) {
+		const { port, env } = SERVERS[kind];
+		const server = spawn('node', ['build'], {
+			env: { ...process.env, ...env, PORT: String(port), ORIGIN: baseUrl(kind) },
+			stdio: ['ignore', 'ignore', 'inherit']
+		});
+		servers.set(kind, server);
+		await waitFor(baseUrl(kind));
+	}
+	browser ??= await chromium.launch(
 		process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : { channel: 'chrome' }
 	);
 }
 
-Before({ tags: '@ui' }, async function (this: HuginWorld) {
-	await startOnce();
-	this.useRoot(UI_ROOT);
-	const context = await browser!.newContext({ javaScriptEnabled: false });
+Before({ tags: '@ui' }, async function (this: HuginWorld, { pickle }) {
+	const kind: Kind = pickle.tags.some((t) => t.name === '@github') ? 'github' : 'local';
+	this.backendOverride = kind;
+	this.baseUrl = baseUrl(kind);
+	await start(kind);
+	if (kind === 'local') this.useRoot(UI_ROOT);
+	// FR-012: JavaScript off by default; @js scenarios check the enhanced app too.
+	const js = pickle.tags.some((t) => t.name === '@js');
+	const context = await browser!.newContext({ javaScriptEnabled: js });
 	this.page = await context.newPage();
 });
 
@@ -47,17 +76,17 @@ After({ tags: '@ui' }, async function (this: HuginWorld) {
 
 AfterAll(async function () {
 	await browser?.close();
-	server?.kill();
+	for (const server of servers.values()) server.kill();
 });
 
-async function waitForServer() {
+async function waitFor(url: string) {
 	for (let i = 0; i < 50; i++) {
 		try {
-			await fetch(BASE_URL);
+			await fetch(url, { redirect: 'manual' });
 			return;
 		} catch {
 			await new Promise((r) => setTimeout(r, 200));
 		}
 	}
-	throw new Error(`Server did not start on ${BASE_URL} — did you run "vite build"?`);
+	throw new Error(`Server did not start on ${url} — did you run "vite build"?`);
 }
