@@ -88,6 +88,18 @@ input[type='checkbox'] {
 	vertical-align: -0.1rem;
 }
 
+/* Selects: our own thin chevron, with room on the right */
+select {
+	appearance: none;
+	-webkit-appearance: none;
+	padding-right: 2.4rem;
+	background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%23000' stroke-width='1.5'/%3E%3C/svg%3E");
+	background-repeat: no-repeat;
+	background-position: right 0.9rem center;
+	background-size: 0.7rem;
+	cursor: pointer;
+}
+
 button,
 .button {
 	display: inline-block;

@@ -252,9 +252,14 @@
 		font: inherit;
 		font-size: 1rem;
 		color: var(--ink);
-		background: var(--paper);
+		background-color: var(--paper);
 		border: 1px solid #9a9a9a;
 		border-radius: 0;
+	}
+
+	/* room for the chevron (drawn in app.css) */
+	.f select {
+		padding-right: 2.4rem;
 	}
 
 	.f input[type='text']:focus,
@@ -359,13 +364,17 @@
 	}
 
 	summary.row:hover {
-		background: #f3f3f3;
+		background: #f4f4f4;
 	}
 
+	/* The open row: light grey and bold, so black stays for the main action */
 	details[open] > summary.row {
-		background: var(--ink);
-		color: var(--paper);
-		border-bottom-color: var(--ink);
+		background: #e6e6e6;
+		border-bottom-color: #e6e6e6;
+	}
+
+	details[open] > summary.row [data-cell='label'] {
+		font-weight: 600;
 	}
 
 	.key {
@@ -388,9 +397,10 @@
 	/* The open row: a light panel hanging from the black row */
 	.editor {
 		padding: 1.4rem 1.25rem 1.1rem;
-		background: #f4f4f4;
-		border: 1px solid var(--ink);
+		background: #f6f6f6;
+		border: 1px solid #e6e6e6;
 		border-top: 0;
+		border-bottom: 1px solid var(--rule);
 		margin-bottom: 0.75rem;
 	}
 
