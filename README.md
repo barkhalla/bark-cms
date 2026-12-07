@@ -2,7 +2,7 @@
 
 A tiny file-based CMS in the spirit of Pages CMS and Sveltia CMS. Collections are declared in `hugin.config.yml`, and entries are Markdown files with frontmatter, so your content stays in git.
 
-Collections and fields can be managed in the app under **Settings** (feature 002) or by editing the YAML file directly.
+Collections and fields can be managed in the app under **Settings** (feature 002) or by editing the YAML file directly. Hosted on Netlify, people sign in with GitHub, and their role on the content repository decides what they can do (feature 003).
 
 The project is built **spec-first** with **GitHub Spec Kit** for planning and **Cucumber** for acceptance tests. It's meant to be read as a worked example.
 
@@ -13,8 +13,10 @@ npm install
 npm run dev                  # http://localhost:5173 — edits ./site
 HUGIN_ROOT=../my-blog npm run dev
 
-npm run test:acceptance      # Cucumber, domain layer (~0.1 s)
+npm run test:acceptance      # Cucumber, domain layer, content on disk (~0.2 s)
+npm run test:github          # the SAME scenarios, content in a fake GitHub repo
 npm run test:ui              # build + Cucumber @ui scenarios in Chrome, JS disabled
+npm test                     # all of the above
 npm run check                # svelte-check
 ```
 
@@ -93,7 +95,47 @@ Run only this feature's scenarios:
 NODE_OPTIONS='--import tsx' npx cucumber-js --tags "@F002 and not @ui"
 ```
 
-## Your turn: feature 003
+## Feature 003: sign-in and roles (GitHub + Netlify)
+
+Hugin has two modes:
+
+| | Local mode | GitHub mode |
+|---|---|---|
+| When | `GITHUB_REPO` not set | `GITHUB_REPO=owner/name` |
+| Content | files in `HUGIN_ROOT` | files in the GitHub repo, read and written through the GitHub API |
+| Sign-in | none, you're Admin | "Sign in with GitHub" |
+| Who can do what | everything | **Write** → Editor (entries) · **Maintain/Admin** → Admin (+ Settings) · less → no access |
+| A save is | a file write | a commit by the signed-in person |
+
+The role is checked with GitHub on **every request**. If you remove someone from the repo, their next click is refused. Two people saving the same entry can't overwrite each other: every form carries the file's version (its git blob SHA), and a newer version wins.
+
+**How it's tested without GitHub.** `features/support/fake-github.ts` is a ~250-line in-memory GitHub that covers sign-in, permissions, contents, the Git Data API, the GraphQL folder query and commit history. `npm run test:github` runs every 001/002 scenario against it, and `features/auth.feature` signs in Chrome through its OAuth flow as Ana (Write), Max (Maintain) and Rita (Read).
+
+### Deploying to Netlify
+
+1. **Create a GitHub App** (GitHub → Settings → Developer settings → GitHub Apps → New):
+   - Callback URL: `https://YOUR-SITE.netlify.app/auth/callback`
+   - Webhook: untick "Active"
+   - Repository permissions: **Contents: Read and write** (Metadata: Read-only is added automatically)
+   - Create it, then **generate a client secret**. Note the **Client ID**.
+2. **Install the app** on the content repository only (the app's page → Install App → Only select repositories).
+3. **Connect the Hugin repository to Netlify.** `netlify.toml` is already set up, and the build switches to `@sveltejs/adapter-netlify` automatically because Netlify sets `NETLIFY=true`.
+4. **Set environment variables** in Netlify (Site configuration → Environment variables):
+
+   | Variable | Value |
+   |---|---|
+   | `GITHUB_REPO` | `owner/name` of the content repo |
+   | `GITHUB_BRANCH` | branch to edit, default `main` |
+   | `GITHUB_CONTENT_DIR` | folder with `hugin.config.yml` inside that repo, e.g. `src/content` (default: repo root) |
+   | `GITHUB_CLIENT_ID` | from step 1 |
+   | `GITHUB_CLIENT_SECRET` | from step 1 |
+   | `SESSION_SECRET` | a long random string, e.g. `openssl rand -base64 32` |
+
+5. **Give people access** by adding them to the content repo on GitHub: **Write** for editors, **Maintain** for admins. Hugin has no user list of its own.
+
+If the public site is also built from the content repo, every save in Hugin is a commit, so Netlify rebuilds the site automatically.
+
+## Your turn: feature 004
 
 Open this folder in Claude Code and run the loop yourself:
 
@@ -106,18 +148,21 @@ Open this folder in Claude Code and run the loop yourself:
 
 Before `/speckit-implement`, copy the new acceptance scenarios into `features/search.feature`, run the tests and watch them fail. Then implement until they pass.
 
-Other good next features: a `select` field type with options, a `list` field (tags), image uploads, or committing to git from the UI.
+Other good next features: a `select` field type with options, a `list` field (tags), image uploads, or a review workflow where editors open pull requests (deferred in 003's clarification Q2).
 
 ## Project layout
 
 ```
 .specify/              Spec Kit: constitution, templates, scripts
 .claude/skills/        Spec Kit commands for Claude Code (/speckit-*)
-specs/001-…, 002-…/    spec, plan, research, data model, contract, tasks
-features/              Cucumber: .feature files, steps, support (World, browser hooks)
-src/lib/server/cms/    config, frontmatter, slug, store, forms, schema (no SvelteKit imports)
-src/routes/            pages + form actions; settings/ = schema editor
-src/hooks.server.ts    config errors shown as readable messages
-src/env.ts             SvelteKit 3 env declaration (HUGIN_ROOT)
+specs/001-…003-…/      spec, plan, research, data model, contract, tasks
+features/              Cucumber: .feature files, steps, support (World, browser hooks, fake GitHub)
+src/lib/server/cms/    config, frontmatter, slug, store, forms, schema,
+                       files (Files interface + LocalFiles), github (GitHubFiles, roles)
+src/lib/server/auth.ts mode, encrypted session cookie, can(role, action)
+src/routes/            pages + form actions; settings/ = schema editor; auth/ = sign-in
+src/hooks.server.ts    sign-in + role check on every request; readable config errors
+netlify.toml           Netlify build settings
+src/env.ts             SvelteKit 3 env declarations (HUGIN_ROOT, GITHUB_*, SESSION_SECRET)
 site/                  example content root
 ```

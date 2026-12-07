@@ -34,3 +34,4 @@ description: "Task list for Access Control"
 ## Phase 5: Polish
 
 - [x] T212 Run check, acceptance (local + github), ui; README "Deploying to Netlify"
+- [x] T213 Found while checking screenshots: the sign-in link 404s with JavaScript on (client router). Added an `@js` scenario (red), fixed with `data-sveltekit-reload` (green)

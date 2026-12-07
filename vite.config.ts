@@ -1,6 +1,11 @@
-import adapter from '@sveltejs/adapter-node';
+import netlify from '@sveltejs/adapter-netlify';
+import node from '@sveltejs/adapter-node';
 import { sveltekit } from '@sveltejs/kit/vite';
 import { defineConfig } from 'vite';
+
+// Netlify sets NETLIFY=true during its builds. Everywhere else (your laptop,
+// a Docker container, the UI tests) we build a plain Node server.
+const adapter = process.env.NETLIFY ? netlify({ nodeVersion: 'nodejs22.x' }) : node();
 
 export default defineConfig({
 	plugins: [
@@ -10,7 +15,7 @@ export default defineConfig({
 				runes: ({ filename }) =>
 					filename.split(/[/\\]/).includes('node_modules') ? undefined : true
 			},
-			adapter: adapter()
+			adapter
 		})
 	]
 });

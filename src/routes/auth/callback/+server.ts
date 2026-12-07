@@ -1,0 +1,34 @@
+import { error, redirect } from '@sveltejs/kit';
+import { GITHUB_CLIENT_ID, GITHUB_CLIENT_SECRET, GITHUB_WEB_URL } from '$app/env/private';
+import { githubRepo, writeSession } from '#lib/server/auth.ts';
+import { exchangeCode, fetchRole, fetchUser } from '#lib/server/cms/index.ts';
+import type { RequestHandler } from './$types';
+
+/** Step 2: GitHub sends the person back with a code; swap it for their token. */
+export const GET: RequestHandler = async ({ url, cookies }) => {
+	const repo = githubRepo();
+	if (!repo || !GITHUB_CLIENT_ID || !GITHUB_CLIENT_SECRET) error(500, 'GitHub sign-in is not configured');
+
+	const saved = JSON.parse(cookies.get('hugin_oauth') ?? '{}') as { state?: string; next?: string };
+	cookies.delete('hugin_oauth', { path: '/auth' });
+	if (!saved.state || saved.state !== url.searchParams.get('state')) {
+		error(400, 'Sign-in expired or was started in another tab. Please try again.');
+	}
+
+	const token = await exchangeCode({
+		web: GITHUB_WEB_URL,
+		clientId: GITHUB_CLIENT_ID,
+		clientSecret: GITHUB_CLIENT_SECRET,
+		code: url.searchParams.get('code') ?? '',
+		redirectUri: `${url.origin}/auth/callback`
+	});
+
+	if (!(await fetchRole(repo, token))) redirect(303, '/auth/signin?error=no-access');
+
+	const user = await fetchUser(repo.api, token);
+	writeSession(cookies, { ...user, token }, url.protocol === 'https:');
+
+	// Only allow local paths as the return target
+	const next = saved.next?.startsWith('/') && !saved.next.startsWith('//') ? saved.next : '/';
+	redirect(303, next);
+};

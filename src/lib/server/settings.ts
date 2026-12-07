@@ -1,11 +1,7 @@
-import { resolve } from 'node:path';
 import { fail, redirect } from '@sveltejs/kit';
-import { HUGIN_ROOT } from '$app/env/private';
-import { SchemaEditor, type SchemaResult } from './cms/index.ts';
+import type { SchemaResult } from './cms/index.ts';
 
-export function getSchemaEditor(): SchemaEditor {
-	return new SchemaEditor(resolve(HUGIN_ROOT));
-}
+export { getSchemaEditor } from './store.ts';
 
 /** Read the fields every settings form sends. */
 export async function readForm(request: Request) {

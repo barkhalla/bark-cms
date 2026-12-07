@@ -25,7 +25,19 @@
 				</a>
 			{/each}
 		</nav>
-		<a class="settings" href="/settings" aria-current={page.url.pathname.startsWith('/settings') ? 'page' : undefined}>Settings</a>
+		{#if data.user?.role === 'admin'}
+			<a
+				class="settings"
+				href="/settings"
+				aria-current={page.url.pathname.startsWith('/settings') ? 'page' : undefined}>Settings</a
+			>
+		{/if}
+		{#if data.user && !data.user.local}
+			<form method="POST" action="/auth/signout" class="who">
+				<span class="muted">{data.user.name} · {data.user.role === 'admin' ? 'Admin' : 'Editor'}</span>
+				<button type="submit" class="link">Sign out</button>
+			</form>
+		{/if}
 	</header>
 
 	<main>
@@ -56,6 +68,22 @@
 		padding-bottom: 1rem;
 		margin-bottom: 3.5rem;
 		border-bottom: 1px solid var(--rule);
+	}
+
+	.who {
+		display: flex;
+		gap: 0.75rem;
+		align-items: baseline;
+		font-size: 0.9rem;
+	}
+
+	.who .link {
+		background: none;
+		border: 0;
+		padding: 0;
+		color: var(--ink);
+		text-decoration: underline;
+		text-underline-offset: 0.2em;
 	}
 
 	.brand {

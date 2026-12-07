@@ -2,10 +2,10 @@ import { finish, getSchemaEditor, readForm } from '#lib/server/settings.ts';
 import { getStore } from '#lib/server/store.ts';
 import type { Actions, PageServerLoad } from './$types';
 
-export const load: PageServerLoad = ({ url }) => {
-	const { collections } = getStore().config();
+export const load: PageServerLoad = async ({ url, locals }) => {
+	const { collections } = await getStore(locals).config();
 	return {
-		version: getSchemaEditor().version(),
+		version: await getSchemaEditor(locals).version(),
 		collections: collections.map((c) => ({
 			name: c.name,
 			label: c.label,
@@ -17,9 +17,9 @@ export const load: PageServerLoad = ({ url }) => {
 };
 
 export const actions: Actions = {
-	addCollection: async ({ request }) => {
+	addCollection: async ({ request, locals }) => {
 		const { get, opts } = await readForm(request);
-		const result = getSchemaEditor().addCollection(
+		const result = await getSchemaEditor(locals).addCollection(
 			{ label: get('label') ?? '', name: get('name'), folder: get('folder') },
 			opts
 		);

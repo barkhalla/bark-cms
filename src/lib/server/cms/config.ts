@@ -1,6 +1,5 @@
-import { existsSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
 import { parse } from 'yaml';
+import type { Files } from './files';
 
 export const FIELD_TYPES = ['string', 'text', 'date', 'boolean', 'markdown'] as const;
 export type FieldType = (typeof FIELD_TYPES)[number];
@@ -28,13 +27,13 @@ export const CONFIG_FILE = 'hugin.config.yml';
 /** An error meant to be shown to the editor as-is (Constitution IV). */
 export class ConfigError extends Error {}
 
-export function loadConfig(root: string): Config {
-	const path = join(root, CONFIG_FILE);
-	if (!existsSync(path)) throw new ConfigError(`Config file not found: ${path}`);
+export async function loadConfig(files: Files): Promise<Config> {
+	const file = await files.read(CONFIG_FILE);
+	if (!file) throw new ConfigError(`Config file not found: ${CONFIG_FILE}`);
 
 	let raw: unknown;
 	try {
-		raw = parse(readFileSync(path, 'utf8'));
+		raw = parse(file.text);
 	} catch (e) {
 		throw new ConfigError(`Config is not valid YAML: ${(e as Error).message}`);
 	}
@@ -53,7 +52,9 @@ export function validateConfig(raw: unknown): Config {
 		if (!/^[a-z0-9-]+$/.test(name)) {
 			throw new ConfigError(`Collection name "${name}" may only use a-z, 0-9 and "-"`);
 		}
-		if (name === 'settings') throw new ConfigError('The collection name "settings" is reserved');
+		if (name === 'settings' || name === 'auth') {
+			throw new ConfigError(`The collection name "${name}" is reserved`);
+		}
 		if (names.has(name)) throw new ConfigError(`Collection "${name}" is defined twice`);
 		names.add(name);
 

@@ -4,13 +4,13 @@ import { finish, getSchemaEditor, readForm } from '#lib/server/settings.ts';
 import { getStore } from '#lib/server/store.ts';
 import type { Actions, PageServerLoad } from './$types';
 
-export const load: PageServerLoad = ({ params, url }) => {
-	const collection = getStore().collection(params.collection);
+export const load: PageServerLoad = async ({ params, url, locals }) => {
+	const collection = await getStore(locals).collection(params.collection);
 	if (!collection) error(404, 'Collection not found');
 	return {
 		collection,
 		types: FIELD_TYPES,
-		version: getSchemaEditor().version(),
+		version: await getSchemaEditor(locals).version(),
 		saved: url.searchParams.has('saved')
 	};
 };
@@ -19,9 +19,9 @@ const type = (value: string | undefined) =>
 	FIELD_TYPES.includes(value as FieldType) ? (value as FieldType) : undefined;
 
 export const actions: Actions = {
-	updateCollection: async ({ params, request }) => {
+	updateCollection: async ({ params, request, locals }) => {
 		const { get, opts } = await readForm(request);
-		const result = getSchemaEditor().updateCollection(
+		const result = await getSchemaEditor(locals).updateCollection(
 			params.collection,
 			{ label: get('label'), folder: get('folder') },
 			opts
@@ -29,15 +29,15 @@ export const actions: Actions = {
 		return finish(result, `/settings/${params.collection}?saved=1`, 'updateCollection');
 	},
 
-	removeCollection: async ({ params, request }) => {
+	removeCollection: async ({ params, request, locals }) => {
 		const { opts } = await readForm(request);
-		const result = getSchemaEditor().removeCollection(params.collection, opts);
+		const result = await getSchemaEditor(locals).removeCollection(params.collection, opts);
 		return finish(result, `/settings?removed=${params.collection}`, 'removeCollection');
 	},
 
-	addField: async ({ params, request }) => {
+	addField: async ({ params, request, locals }) => {
 		const { get, form, opts } = await readForm(request);
-		const result = getSchemaEditor().addField(
+		const result = await getSchemaEditor(locals).addField(
 			params.collection,
 			{
 				label: get('label'),
@@ -50,9 +50,9 @@ export const actions: Actions = {
 		return finish(result, `/settings/${params.collection}?saved=1`, 'addField');
 	},
 
-	updateField: async ({ params, request }) => {
+	updateField: async ({ params, request, locals }) => {
 		const { get, form, opts } = await readForm(request);
-		const result = getSchemaEditor().updateField(
+		const result = await getSchemaEditor(locals).updateField(
 			params.collection,
 			get('field') ?? '',
 			{
@@ -66,9 +66,9 @@ export const actions: Actions = {
 		return finish(result, `/settings/${params.collection}?saved=1`, `field:${get('field')}`);
 	},
 
-	moveField: async ({ params, request }) => {
+	moveField: async ({ params, request, locals }) => {
 		const { get, opts } = await readForm(request);
-		const result = getSchemaEditor().moveField(
+		const result = await getSchemaEditor(locals).moveField(
 			params.collection,
 			get('field') ?? '',
 			get('direction') === 'up' ? 'up' : 'down',
@@ -77,9 +77,9 @@ export const actions: Actions = {
 		return finish(result, `/settings/${params.collection}`, `field:${get('field')}`);
 	},
 
-	removeField: async ({ params, request }) => {
+	removeField: async ({ params, request, locals }) => {
 		const { get, opts } = await readForm(request);
-		const result = getSchemaEditor().removeField(params.collection, get('field') ?? '', opts);
+		const result = await getSchemaEditor(locals).removeField(params.collection, get('field') ?? '', opts);
 		return finish(result, `/settings/${params.collection}?saved=1`, `field:${get('field')}`);
 	}
 };

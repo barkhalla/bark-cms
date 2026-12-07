@@ -7,14 +7,17 @@
 		values: Record<string, string | boolean>;
 		errors?: Record<string, string>;
 		action?: string;
+		/** Version of the entry this form was loaded with (FR-206). */
+		sha?: string;
 	}
 
-	let { fields, values, errors = {}, action = '' }: Props = $props();
+	let { fields, values, errors = {}, action = '', sha }: Props = $props();
 </script>
 
 <!-- Works as a plain HTML form; use:enhance only avoids the full page reload (FR-012). -->
 <form method="POST" {action} use:enhance novalidate>
 	{#if errors._}<p class="notice" role="alert">{errors._}</p>{/if}
+	{#if sha}<input type="hidden" name="sha" value={sha} />{/if}
 
 	{#each fields as field (field.name)}
 		{@const id = `field-${field.name}`}

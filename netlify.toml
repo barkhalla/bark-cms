@@ -1,0 +1,8 @@
+# Hugin on Netlify. Set the environment variables listed in README.md
+# ("Deploying to Netlify") in the Netlify UI, never in this file.
+[build]
+  command = "npm run build"
+  publish = "build"
+
+[build.environment]
+  NODE_VERSION = "22"

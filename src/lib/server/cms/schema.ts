@@ -1,16 +1,6 @@
-import { createHash } from 'node:crypto';
-import {
-	existsSync,
-	mkdirSync,
-	readdirSync,
-	readFileSync,
-	renameSync,
-	rmdirSync,
-	writeFileSync
-} from 'node:fs';
-import { dirname, join } from 'node:path';
 import { isMap, isSeq, parseDocument, type Document, type YAMLMap, type YAMLSeq } from 'yaml';
 import { CONFIG_FILE, ConfigError, validateConfig, type Config, type FieldType } from './config';
+import { ConflictError, joinPath, type Change, type Expect, type Files } from './files';
 import { parseMarkdown, serializeMarkdown } from './frontmatter';
 import { slugify } from './slug';
 
@@ -41,39 +31,40 @@ export function fieldKey(label: string): string {
 	return slugify(label).replace(/-/g, '_');
 }
 
+/** Content changes an operation needs besides the config (key renames, folder moves). */
+type SideEffect = () => Promise<{ changes: Change[]; expect: Expect }>;
+
 /**
  * Edits hugin.config.yml as a YAML *document*, so comments and formatting of
  * untouched lines survive (FR-110). Every change runs through `apply`:
- * version check → change → validate → content side effects → write.
+ * version check → change → validate → content changes → ONE commit.
  */
 export class SchemaEditor {
-	constructor(readonly root: string) {}
+	constructor(readonly files: Files) {}
 
-	get path() {
-		return join(this.root, CONFIG_FILE);
+	async version(): Promise<string> {
+		return (await this.read()).sha;
 	}
 
-	version(): string {
-		return createHash('sha1').update(readFileSync(this.path)).digest('hex').slice(0, 12);
-	}
-
-	text(): string {
-		return readFileSync(this.path, 'utf8');
+	async text(): Promise<string> {
+		return (await this.read()).text;
 	}
 
 	// --- Collections ---------------------------------------------------------
 
-	addCollection(
+	async addCollection(
 		input: { label: string; name?: string; folder?: string },
 		opts: SchemaOptions = {}
-	): SchemaResult {
+	): Promise<SchemaResult> {
 		let created = '';
-		const result = this.apply(opts, (doc, before) => {
+		const result = await this.apply(opts, `Add collection "${input.label}"`, (doc, before) => {
 			const label = input.label.trim();
 			if (!label) throw new Refused('Label is required');
 			const name = input.name?.trim() || slugify(label);
 			created = name;
-			if (name === 'settings') throw new Refused('The collection name "settings" is reserved');
+			if (name === 'settings' || name === 'auth') {
+				throw new Refused(`The collection name "${name}" is reserved`);
+			}
 			if (before.collections.some((c) => c.name === name)) {
 				throw new Refused(`A collection named "${name}" already exists`);
 			}
@@ -97,14 +88,15 @@ export class SchemaEditor {
 		return result.ok ? { ok: true, name: created } : result;
 	}
 
-	updateCollection(
+	async updateCollection(
 		name: string,
 		input: { label?: string; folder?: string },
 		opts: SchemaOptions = {}
-	): SchemaResult {
+	): Promise<SchemaResult> {
 		let move: { from: string; to: string } | undefined;
 		return this.apply(
 			opts,
+			`Update collection "${name}"`,
 			(doc, before) => {
 				const node = findCollection(doc, name);
 				const current = before.collections.find((c) => c.name === name)!;
@@ -118,25 +110,27 @@ export class SchemaEditor {
 					move = { from: current.folder, to: folder };
 				}
 			},
-			() => {
+			async () => {
 				// FR-108: move the files, but never into a folder that has files
-				if (!move) return;
-				const from = join(this.root, move.from);
-				const to = join(this.root, move.to);
-				if (existsSync(to) && readdirSync(to).length > 0) {
+				if (!move) return { changes: [], expect: {} };
+				if ((await this.files.readDir(move.to)).length > 0) {
 					throw new Refused(`Folder "${move.to}" already contains files`);
 				}
-				if (!existsSync(from)) return;
-				if (existsSync(to)) rmdirSync(to);
-				mkdirSync(dirname(to), { recursive: true });
-				renameSync(from, to);
+				const changes: Change[] = [];
+				const expect: Expect = {};
+				for (const file of await this.files.readDir(move.from)) {
+					const target = joinPath(move.to, file.path.split('/').pop()!);
+					changes.push({ path: target, text: file.text }, { path: file.path, delete: true });
+					expect[file.path] = file.sha;
+				}
+				return { changes, expect };
 			}
 		);
 	}
 
 	/** Removes the collection from the config only; its files stay (FR-106). */
-	removeCollection(name: string, opts: SchemaOptions = {}): SchemaResult {
-		return this.apply(opts, (doc) => {
+	removeCollection(name: string, opts: SchemaOptions = {}): Promise<SchemaResult> {
+		return this.apply(opts, `Remove collection "${name}"`, (doc) => {
 			requireConfirmation(opts);
 			const items = collections(doc).items;
 			items.splice(items.indexOf(findCollection(doc, name)), 1);
@@ -145,8 +139,8 @@ export class SchemaEditor {
 
 	// --- Fields --------------------------------------------------------------
 
-	addField(collection: string, input: FieldInput, opts: SchemaOptions = {}): SchemaResult {
-		return this.apply(opts, (doc) => {
+	addField(collection: string, input: FieldInput, opts: SchemaOptions = {}): Promise<SchemaResult> {
+		return this.apply(opts, `Add field "${input.label}" to "${collection}"`, (doc) => {
 			const label = input.label?.trim() ?? '';
 			if (!label) throw new Refused('Label is required');
 			const fields = findFields(doc, collection);
@@ -166,10 +160,11 @@ export class SchemaEditor {
 		fieldName: string,
 		input: FieldInput,
 		opts: SchemaOptions = {}
-	): SchemaResult {
+	): Promise<SchemaResult> {
 		let rename: { from: string; to: string; folder: string } | undefined;
 		return this.apply(
 			opts,
+			`Update field "${fieldName}" in "${collection}"`,
 			(doc, before) => {
 				const node = findField(doc, collection, fieldName);
 				if (input.label !== undefined) {
@@ -190,9 +185,7 @@ export class SchemaEditor {
 					if (type !== 'markdown') rename = { from: fieldName, to: newName, folder: c.folder };
 				}
 			},
-			() => {
-				if (rename) this.renameKeyInEntries(rename.folder, rename.from, rename.to);
-			}
+			async () => (rename ? this.renameKeyInEntries(rename) : { changes: [], expect: {} })
 		);
 	}
 
@@ -201,8 +194,8 @@ export class SchemaEditor {
 		fieldName: string,
 		direction: 'up' | 'down',
 		opts: SchemaOptions = {}
-	): SchemaResult {
-		return this.apply(opts, (doc) => {
+	): Promise<SchemaResult> {
+		return this.apply(opts, `Move field "${fieldName}" ${direction}`, (doc) => {
 			const items = findFields(doc, collection).items;
 			const i = items.indexOf(findField(doc, collection, fieldName));
 			const j = direction === 'up' ? i - 1 : i + 1;
@@ -212,8 +205,8 @@ export class SchemaEditor {
 	}
 
 	/** Removes the field from the config only; entries keep their values (FR-106). */
-	removeField(collection: string, fieldName: string, opts: SchemaOptions = {}): SchemaResult {
-		return this.apply(opts, (doc) => {
+	removeField(collection: string, fieldName: string, opts: SchemaOptions = {}): Promise<SchemaResult> {
+		return this.apply(opts, `Remove field "${fieldName}" from "${collection}"`, (doc) => {
 			requireConfirmation(opts);
 			const items = findFields(doc, collection).items;
 			items.splice(items.indexOf(findField(doc, collection, fieldName)), 1);
@@ -222,15 +215,20 @@ export class SchemaEditor {
 
 	// --- Raw text (US6) --------------------------------------------------------
 
-	saveRaw(text: string, opts: SchemaOptions = {}): SchemaResult {
+	async saveRaw(text: string, opts: SchemaOptions = {}): Promise<SchemaResult> {
 		try {
-			this.checkVersion(opts);
+			const current = await this.read();
+			if (opts.version && opts.version !== current.sha) throw new Refused(CONFLICT);
 			const doc = parseDocument(text);
 			if (doc.errors.length) {
 				throw new ConfigError(`Config is not valid YAML: ${doc.errors[0].message}`);
 			}
 			validateConfig(doc.toJS());
-			writeFileSync(this.path, text.endsWith('\n') ? text : text + '\n');
+			await this.files.commit(
+				[{ path: CONFIG_FILE, text: text.endsWith('\n') ? text : text + '\n' }],
+				`Update ${CONFIG_FILE}`,
+				{ [CONFIG_FILE]: current.sha }
+			);
 			return { ok: true };
 		} catch (e) {
 			return failure(e);
@@ -239,45 +237,51 @@ export class SchemaEditor {
 
 	// --- Pipeline ------------------------------------------------------------
 
-	private apply(
+	private async apply(
 		opts: SchemaOptions,
+		message: string,
 		change: (doc: Document, before: Config) => void,
-		sideEffects?: () => void
-	): SchemaResult {
+		sideEffect?: SideEffect
+	): Promise<SchemaResult> {
 		try {
-			this.checkVersion(opts);
-			const doc = parseDocument(this.text());
+			const current = await this.read();
+			if (opts.version && opts.version !== current.sha) throw new Refused(CONFLICT);
+			const doc = parseDocument(current.text);
 			const before = validateConfig(doc.toJS());
 			change(doc, before);
 			validateConfig(doc.toJS()); // FR-109: never write an invalid config
-			sideEffects?.(); // pre-checks inside throw before anything is moved
-			writeFileSync(this.path, doc.toString({ lineWidth: 0 }));
+			const extra = (await sideEffect?.()) ?? { changes: [], expect: {} };
+			await this.files.commit(
+				[{ path: CONFIG_FILE, text: doc.toString({ lineWidth: 0 }) }, ...extra.changes],
+				message,
+				{ [CONFIG_FILE]: current.sha, ...extra.expect }
+			);
 			return { ok: true };
 		} catch (e) {
 			return failure(e);
 		}
 	}
 
-	private checkVersion(opts: SchemaOptions) {
-		if (opts.version && opts.version !== this.version()) throw new Refused(CONFLICT);
+	private async read() {
+		const file = await this.files.read(CONFIG_FILE);
+		if (!file) throw new ConfigError(`Config file not found: ${CONFIG_FILE}`);
+		return file;
 	}
 
 	/** FR-107: rename a frontmatter key in every entry, keeping value and position. */
-	private renameKeyInEntries(folder: string, from: string, to: string) {
-		const dir = join(this.root, folder);
-		if (!existsSync(dir)) return;
-
-		const files = readdirSync(dir)
-			.filter((f) => f.endsWith('.md'))
-			.flatMap((file) => {
+	private async renameKeyInEntries({ folder, from, to }: { folder: string; from: string; to: string }) {
+		const files = (await this.files.readDir(folder))
+			.filter((f) => f.path.endsWith('.md'))
+			.flatMap((f) => {
 				try {
-					return [{ file, ...parseMarkdown(readFileSync(join(dir, file), 'utf8')) }];
+					return [{ ...f, ...parseMarkdown(f.text) }];
 				} catch {
 					return []; // unreadable files are left alone
 				}
 			});
 
-		const clashes = files.filter((f) => to in f.data).map((f) => f.file.slice(0, -3));
+		const slugOf = (path: string) => path.split('/').pop()!.slice(0, -3);
+		const clashes = files.filter((f) => to in f.data).map((f) => slugOf(f.path));
 		if (clashes.length) {
 			const n = clashes.length;
 			throw new Refused(
@@ -285,13 +289,17 @@ export class SchemaEditor {
 			);
 		}
 
-		for (const { file, data, body } of files) {
+		const changes: Change[] = [];
+		const expect: Expect = {};
+		for (const { path, sha, data, body } of files) {
 			if (!(from in data)) continue;
 			const renamed = Object.fromEntries(
 				Object.entries(data).map(([k, v]) => [k === from ? to : k, v])
 			);
-			writeFileSync(join(dir, file), serializeMarkdown(renamed, body));
+			changes.push({ path, text: serializeMarkdown(renamed, body) });
+			expect[path] = sha;
 		}
+		return { changes, expect };
 	}
 }
 
@@ -299,6 +307,7 @@ export class SchemaEditor {
 
 function failure(e: unknown): SchemaResult {
 	if (e instanceof Refused || e instanceof ConfigError) return { ok: false, error: e.message };
+	if (e instanceof ConflictError) return { ok: false, error: CONFLICT };
 	throw e;
 }
 

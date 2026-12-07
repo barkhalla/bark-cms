@@ -1,8 +1,23 @@
 import { resolve } from 'node:path';
 import { HUGIN_ROOT } from '$app/env/private';
-import { ContentStore } from './cms';
+import { ContentStore, GitHubFiles, LocalFiles, SchemaEditor, type Files } from './cms/index.ts';
+import { githubRepo } from './auth.ts';
 
-/** The store for the configured content root. Config is re-read per request, so edits to it apply immediately. */
-export function getStore(): ContentStore {
-	return new ContentStore(resolve(HUGIN_ROOT));
+/**
+ * Storage for this request: the local folder, or the GitHub repository
+ * accessed with the signed-in person's own token.
+ */
+export function filesFor(locals: App.Locals): Files {
+	const repo = githubRepo();
+	if (!repo) return new LocalFiles(resolve(HUGIN_ROOT));
+	if (!locals.user?.token) throw new Error('Not signed in');
+	return new GitHubFiles(repo, locals.user.token);
+}
+
+export function getStore(locals: App.Locals): ContentStore {
+	return new ContentStore(filesFor(locals));
+}
+
+export function getSchemaEditor(locals: App.Locals): SchemaEditor {
+	return new SchemaEditor(filesFor(locals));
 }

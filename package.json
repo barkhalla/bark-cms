@@ -17,10 +17,12 @@
 		"start": "node build",
 		"test:acceptance": "NODE_OPTIONS='--import tsx' cucumber-js",
 		"test:ui": "vite build && NODE_OPTIONS='--import tsx' cucumber-js --profile ui",
-		"test": "npm run test:acceptance && npm run test:ui"
+		"test": "npm run test:acceptance && npm run test:github && npm run test:ui",
+		"test:github": "NODE_OPTIONS='--import tsx' cucumber-js --profile github"
 	},
 	"devDependencies": {
 		"@cucumber/cucumber": "^13.3.0",
+		"@sveltejs/adapter-netlify": "^7.1.1",
 		"@sveltejs/adapter-node": "^6.0.6",
 		"@sveltejs/kit": "^3.2.0",
 		"@sveltejs/vite-plugin-svelte": "^7.3.1",

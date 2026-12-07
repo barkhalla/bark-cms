@@ -1,0 +1,43 @@
+<script lang="ts">
+	import type { PageProps } from './$types';
+
+	let { data }: PageProps = $props();
+</script>
+
+<h1>Sign in</h1>
+
+{#if data.noAccess}
+	<p class="notice" role="alert">
+		You don't have access to this CMS. Ask a maintainer of <code>{data.repo}</code> for Write access.
+	</p>
+{:else if data.expired}
+	<p class="notice" role="alert">
+		Your session expired, so your last change was not saved. Sign in and try again.
+	</p>
+{:else if data.signedOut}
+	<p class="notice" role="status">Signed out.</p>
+{/if}
+
+<p>
+	Hugin edits <code>{data.repo}</code>. Sign in with the GitHub account that has access to that
+	repository.
+</p>
+
+<!-- A server endpoint, not a page: let the browser load it (no client-side routing). -->
+<p>
+	<a class="button" href="/auth/github?next={encodeURIComponent(data.next)}" data-sveltekit-reload
+		>Sign in with GitHub</a
+	>
+</p>
+
+<p class="muted small">
+	Write access lets you edit entries. Maintain or Admin access also unlocks Settings.
+</p>
+
+<style>
+	.small {
+		font-size: 0.9rem;
+		font-style: italic;
+		margin-top: 2rem;
+	}
+</style>
