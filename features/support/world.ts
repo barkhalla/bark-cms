@@ -8,7 +8,8 @@ import {
 	parseMarkdown,
 	serializeMarkdown,
 	type EntrySummary,
-	type SaveResult
+	type SaveResult,
+	type SchemaResult
 } from '../../src/lib/server/cms/index';
 
 /**
@@ -26,6 +27,8 @@ export class HuginWorld extends World {
 	lastFile?: string;
 	configError?: string;
 	notFound = false;
+	schemaResult?: SchemaResult;
+	settingsVersion?: string;
 
 	page?: Page; // only set in @ui scenarios
 

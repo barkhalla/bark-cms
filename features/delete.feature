@@ -1,4 +1,4 @@
-@US4
+@F001 @US4
 Feature: Delete an entry
   Spec: specs/001-content-collections/spec.md — User Story 4
 

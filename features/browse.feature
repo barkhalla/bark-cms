@@ -1,4 +1,4 @@
-@US1
+@F001 @US1
 Feature: Browse collections and entries
   Editors see the collections from the config and the entries inside them,
   so they know what content exists.

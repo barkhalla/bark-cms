@@ -1,4 +1,4 @@
-@US2
+@F001 @US2
 Feature: Create an entry
   Editors fill in a form generated from the config and get a Markdown file.
   Spec: specs/001-content-collections/spec.md — User Story 2

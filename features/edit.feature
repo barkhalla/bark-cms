@@ -1,4 +1,4 @@
-@US3
+@F001 @US3
 Feature: Edit an entry without losing data
   Only what the editor changed is updated; everything else in the file survives.
   Spec: specs/001-content-collections/spec.md — User Story 3
