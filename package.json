@@ -1,6 +1,6 @@
 {
 	"name": "bark-cms",
-	"version": "0.2.0",
+	"version": "0.2.1",
 	"description": "A small git-based CMS: collections in bark.config.yml, content as Markdown files. Built spec-first.",
 	"repository": {
 		"type": "git",

@@ -153,7 +153,7 @@ Feature 005 made this a one-liner in the site's own build: see the next section.
 
 ## Feature 005: using Bark in your projects
 
-Bark is a **package with a `bark` command** (currently **0.2.0**). You keep improving it in this repository, and each project picks the version it wants.
+Bark is a **package with a `bark` command** (currently **0.2.1**). You keep improving it in this repository, and each project picks the version it wants.
 
 ```
 ┌─────────────────┐   writes files     ┌──────────────────────────┐   reads files    ┌──────────────────┐
@@ -168,7 +168,7 @@ Bark is a **package with a `bark` command** (currently **0.2.0**). You keep impr
 **In a project:**
 
 ```bash
-npm i -D github:barkhalla/bark-cms#v0.2.0     # pin a tagged version
+npm i -D github:barkhalla/bark-cms#v0.2.1     # pin a tagged version
 
 npx bark dev   --content src/content               # edit locally, no sign-in
 npx bark check --content src/content               # validate content (CI)
@@ -194,7 +194,13 @@ Releasing: `npm version minor && git push --follow-tags`, then projects update t
 
 Up to 3 collections show as links in the header. From 4 on, the header shows one menu that looks like a select (current collection + chevron). It's built on `<details>`, so it works without JavaScript and with the keyboard; with JavaScript, Escape and a click outside close it. Component: `src/lib/components/CollectionMenu.svelte`. The threshold is `MENU_FROM` in `src/routes/+layout.svelte`.
 
-## Your turn: feature 007
+## Feature 007: clearer settings and a confirm dialog
+
+A collection's settings page has three sections (Collection, Fields, Danger zone), each with a title and one line of explanation on the left. Fields are a table, and each row opens its own editor. A shared `<details name>` keeps one open at a time without JavaScript.
+
+Removing a field or a collection opens `ConfirmDialog.svelte`. Its open state is in the URL (`?remove=draft`), so without JavaScript the server renders it open, and with JavaScript it's a real modal: focus stays inside and Escape closes it.
+
+## Your turn: feature 008
 
 Open this folder in Claude Code and run the loop yourself:
 

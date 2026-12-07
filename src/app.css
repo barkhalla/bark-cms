@@ -107,12 +107,14 @@ button:hover,
 	background: var(--paper);
 }
 
-button.quiet {
+button.quiet,
+.button.quiet {
 	color: var(--ink);
 	background: var(--paper);
 }
 
-button.quiet:hover {
+button.quiet:hover,
+.button.quiet:hover {
 	color: var(--paper);
 	background: var(--ink);
 }

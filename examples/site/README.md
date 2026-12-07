@@ -18,7 +18,7 @@ npm run build    # dist/ = the site, dist/admin = the CMS
 In a real project, replace `"bark-cms": "file:../.."` with a pinned version:
 
 ```json
-"bark-cms": "github:barkhalla/bark-cms#v0.2.0"
+"bark-cms": "github:barkhalla/bark-cms#v0.2.1"
 ```
 
 On Netlify, also set the GitHub variables from Bark's README (`GITHUB_REPO`, `GITHUB_CONTENT_DIR=src/content`, …) so the hosted CMS edits this repository.

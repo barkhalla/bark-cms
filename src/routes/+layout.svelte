@@ -120,6 +120,7 @@
 	nav a,
 	.settings {
 		text-decoration: none;
+		white-space: nowrap;
 	}
 
 	nav a:hover,

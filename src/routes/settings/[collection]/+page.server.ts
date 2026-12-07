@@ -8,13 +8,31 @@ import type { Actions, PageServerLoad } from './$types';
 export const load: PageServerLoad = async ({ params, url, locals }) => {
 	const collection = await getStore(locals).collection(params.collection);
 	if (!collection) error(404, 'Collection not found');
+
+	// Feature 007: the confirm dialog's open state lives in the URL, so it
+	// works without JavaScript. Unknown values simply show no dialog.
+	const remove = url.searchParams.get('remove');
+	const field = collection.fields.find((f) => f.name === remove);
+	const removing =
+		remove === 'collection'
+			? { kind: 'collection' as const, name: collection.name, label: collection.label }
+			: field
+				? { kind: 'field' as const, name: field.name, label: field.label }
+				: null;
+
 	return {
 		collection,
 		types: FIELD_TYPES,
 		version: await getSchemaEditor(locals).version(),
-		saved: url.searchParams.has('saved')
+		saved: url.searchParams.has('saved'),
+		open: url.searchParams.get('open') ?? (field ? field.name : null),
+		removing
 	};
 };
+
+/** Back to this collection's settings, keeping one field row open. */
+const withOpen = (params: { collection: string }, field?: string, saved = true) =>
+	`${resolve('/settings/[collection]', params)}?${saved ? 'saved=1&' : ''}open=${encodeURIComponent(field ?? '')}`;
 
 const type = (value: string | undefined) =>
 	FIELD_TYPES.includes(value as FieldType) ? (value as FieldType) : undefined;
@@ -64,7 +82,7 @@ export const actions: Actions = {
 			},
 			opts
 		);
-		return finish(result, resolve('/settings/[collection]?saved=1', params), `field:${get('field')}`);
+		return finish(result, withOpen(params, get('name') || get('field')), `field:${get('field')}`);
 	},
 
 	moveField: async ({ params, request, locals }) => {
@@ -75,7 +93,7 @@ export const actions: Actions = {
 			get('direction') === 'up' ? 'up' : 'down',
 			opts
 		);
-		return finish(result, resolve('/settings/[collection]', params), `field:${get('field')}`);
+		return finish(result, withOpen(params, get('field'), false), `field:${get('field')}`);
 	},
 
 	removeField: async ({ params, request, locals }) => {

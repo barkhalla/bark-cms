@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
+	import ConfirmDialog from '#lib/components/ConfirmDialog.svelte';
 	import type { PageProps } from './$types';
 
 	let { data, form }: PageProps = $props();
@@ -12,6 +13,11 @@
 		boolean: 'Yes / no',
 		markdown: 'Markdown'
 	};
+
+	const here = $derived(resolve('/settings/[collection]', { collection: data.collection.name }));
+	const removeHref = (what: string) => `${here}?remove=${encodeURIComponent(what)}`;
+	// A row is open after saving it, while its removal is confirmed, or when it has an error
+	const isOpen = (name: string) => data.open === name || errorFor(`field:${name}`) !== undefined;
 </script>
 
 <p class="crumb"><a href={resolve('/settings')}>← Settings</a></p>
@@ -24,137 +30,161 @@
 	<p class="notice" role="status">Saved.</p>
 {/if}
 
-<!-- Collection -->
-<form method="POST" action="?/updateCollection" class="block">
-	<input type="hidden" name="version" value={data.version} />
-	{#if errorFor('updateCollection')}<p class="notice" role="alert">{errorFor('updateCollection')}</p>{/if}
-	<div class="grid two">
-		<div>
-			<label for="c-label">Label</label>
-			<input id="c-label" name="label" type="text" value={data.collection.label} />
+<!-- B · each section: title + one line on the left, content on the right -->
+<section>
+	<header>
+		<h2>Collection</h2>
+		<p>Its name in the menu and its folder in the repo. Changing the folder moves the files.</p>
+	</header>
+	<form method="POST" action="?/updateCollection">
+		<input type="hidden" name="version" value={data.version} />
+		{#if errorFor('updateCollection')}<p class="notice" role="alert">{errorFor('updateCollection')}</p>{/if}
+		<div class="pair">
+			<div>
+				<label for="c-label">Label</label>
+				<input id="c-label" name="label" type="text" value={data.collection.label} />
+			</div>
+			<div>
+				<label for="c-folder">Folder</label>
+				<input id="c-folder" name="folder" type="text" value={data.collection.folder} />
+			</div>
 		</div>
-		<div>
-			<label for="c-folder">Folder</label>
-			<input id="c-folder" name="folder" type="text" value={data.collection.folder} />
-		</div>
-	</div>
-	<p class="muted hint">
-		Name: <code>{data.collection.name}</code>. Changing the folder moves the files.
-	</p>
-	<button type="submit">Save collection</button>
-</form>
+		<p class="muted hint">Name <code>{data.collection.name}</code> · used in URLs, can’t change</p>
+		<button type="submit">Save collection</button>
+	</form>
+</section>
 
-<!-- Fields -->
-<h2>Fields</h2>
-<ol class="fields">
-	{#each data.collection.fields as field, i (field.name)}
-		{@const error = errorFor(`field:${field.name}`)}
-		<li>
-			<form method="POST" action="?/updateField" class="grid four">
-				<input type="hidden" name="version" value={data.version} />
-				<input type="hidden" name="field" value={field.name} />
+<section>
+	<header>
+		<h2>Fields</h2>
+		<p>The form editors fill in, top to bottom. Open a row to edit it.</p>
+	</header>
+	<div>
+		<!-- C · the field table: one <details> per row; the shared name keeps one open at a time -->
+		<div class="table">
+			<div class="row th" aria-hidden="true">
+				<span>Label</span><span>Key</span><span>Type</span><span>Required</span><span></span>
+			</div>
+			{#each data.collection.fields as field, i (field.name)}
+				{@const error = errorFor(`field:${field.name}`)}
+				<details name="field" data-field open={isOpen(field.name)}>
+					<summary class="row">
+						<span data-cell="label">{field.label}</span>
+						<span data-cell="key" class="key">{field.name}</span>
+						<span data-cell="type">{typeLabels[field.type]}</span>
+						<span>{field.required ? 'Yes' : '—'}</span>
+						<span class="chevron" aria-hidden="true"></span>
+					</summary>
+					<div class="editor" data-editor>
+						{#if error}<p class="notice" role="alert">{error}</p>{/if}
+						<form method="POST" action="?/updateField" class="grid">
+							<input type="hidden" name="version" value={data.version} />
+							<input type="hidden" name="field" value={field.name} />
+							<div>
+								<label for="f-{i}-label">Label</label>
+								<input id="f-{i}-label" name="label" type="text" value={field.label} />
+							</div>
+							<div>
+								<label for="f-{i}-name">Key</label>
+								<input id="f-{i}-name" name="name" type="text" value={field.name} />
+							</div>
+							<div>
+								<label for="f-{i}-type">Type</label>
+								<select id="f-{i}-type" name="type">
+									{#each data.types as t (t)}
+										<option value={t} selected={t === field.type}>{typeLabels[t]}</option>
+									{/each}
+								</select>
+							</div>
+							<div class="end">
+								<label class="inline">
+									<input type="checkbox" name="required" checked={field.required} /> Required
+								</label>
+								<button type="submit">Save</button>
+							</div>
+						</form>
+						<div class="tools">
+							<form method="POST" action="?/moveField">
+								<input type="hidden" name="version" value={data.version} />
+								<input type="hidden" name="field" value={field.name} />
+								<button class="link" name="direction" value="up" disabled={i === 0}>↑ Move up</button>
+								<button
+									class="link"
+									name="direction"
+									value="down"
+									disabled={i === data.collection.fields.length - 1}>↓ Move down</button
+								>
+							</form>
+							<a href={removeHref(field.name)} data-sveltekit-reset="false">Remove field…</a>
+						</div>
+					</div>
+				</details>
+			{/each}
+		</div>
+
+		<form method="POST" action="?/addField" class="add">
+			<h3>Add a field</h3>
+			{#if errorFor('addField')}<p class="notice" role="alert">{errorFor('addField')}</p>{/if}
+			<input type="hidden" name="version" value={data.version} />
+			<div class="grid">
 				<div>
-					<label for="f-{i}-label">Label</label>
-					<input id="f-{i}-label" name="label" type="text" value={field.label} />
+					<label for="n-label">Label</label>
+					<input id="n-label" name="label" type="text" placeholder="Steam link" />
 				</div>
 				<div>
-					<label for="f-{i}-name">Key</label>
-					<input id="f-{i}-name" name="name" type="text" value={field.name} />
+					<label for="n-name">Key <span class="muted">(optional)</span></label>
+					<input id="n-name" name="name" type="text" placeholder="from the label" />
 				</div>
 				<div>
-					<label for="f-{i}-type">Type</label>
-					<select id="f-{i}-type" name="type">
+					<label for="n-type">Type</label>
+					<select id="n-type" name="type">
 						{#each data.types as t (t)}
-							<option value={t} selected={t === field.type}>{typeLabels[t]}</option>
+							<option value={t}>{typeLabels[t]}</option>
 						{/each}
 					</select>
 				</div>
 				<div class="end">
-					<label class="inline">
-						<input type="checkbox" name="required" checked={field.required} /> Required
-					</label>
-					<button type="submit" class="quiet small">Save</button>
+					<label class="inline"><input type="checkbox" name="required" /> Required</label>
+					<button type="submit">Add field</button>
 				</div>
-			</form>
-
-			{#if error}<p class="notice" role="alert">{error}</p>{/if}
-
-			<div class="tools">
-				<form method="POST" action="?/moveField">
-					<input type="hidden" name="version" value={data.version} />
-					<input type="hidden" name="field" value={field.name} />
-					<button
-						class="link"
-						name="direction"
-						value="up"
-						disabled={i === 0}
-						aria-label="Move {field.label} up">↑ Up</button
-					>
-					<button
-						class="link"
-						name="direction"
-						value="down"
-						disabled={i === data.collection.fields.length - 1}
-						aria-label="Move {field.label} down">↓ Down</button
-					>
-				</form>
-				<details>
-					<summary>Remove…</summary>
-					<form method="POST" action="?/removeField">
-						<input type="hidden" name="version" value={data.version} />
-						<input type="hidden" name="field" value={field.name} />
-						<label class="inline">
-							<input type="checkbox" name="confirm" value="yes" />
-							Remove “{field.label}” from the form. Existing entries keep their values.
-						</label>
-						<button type="submit" class="quiet small">Remove field</button>
-					</form>
-				</details>
 			</div>
-		</li>
-	{/each}
-</ol>
-
-<form method="POST" action="?/addField" class="block">
-	<h2>Add a field</h2>
-	{#if errorFor('addField')}<p class="notice" role="alert">{errorFor('addField')}</p>{/if}
-	<input type="hidden" name="version" value={data.version} />
-	<div class="grid four">
-		<div>
-			<label for="n-label">Label</label>
-			<input id="n-label" name="label" type="text" placeholder="Steam link" />
-		</div>
-		<div>
-			<label for="n-name">Key <span class="muted">(optional)</span></label>
-			<input id="n-name" name="name" type="text" placeholder="from the label" />
-		</div>
-		<div>
-			<label for="n-type">Type</label>
-			<select id="n-type" name="type">
-				{#each data.types as t (t)}
-					<option value={t}>{typeLabels[t]}</option>
-				{/each}
-			</select>
-		</div>
-		<div class="end">
-			<label class="inline"><input type="checkbox" name="required" /> Required</label>
-		</div>
+		</form>
 	</div>
-	<button type="submit">Add field</button>
-</form>
+</section>
 
-<!-- Danger zone -->
-<form method="POST" action="?/removeCollection" class="block danger">
-	<h2>Remove collection</h2>
-	{#if errorFor('removeCollection')}<p class="notice" role="alert">{errorFor('removeCollection')}</p>{/if}
-	<input type="hidden" name="version" value={data.version} />
-	<label class="inline">
-		<input type="checkbox" name="confirm" value="yes" />
-		Remove “{data.collection.label}” from the configuration. The files in
-		/{data.collection.folder} stay on disk.
-	</label>
-	<button type="submit" class="quiet">Remove collection</button>
-</form>
+<section data-danger>
+	<header>
+		<h2>Danger zone</h2>
+		<p>Removes the collection from Bark. Its files stay in the repo.</p>
+	</header>
+	<div>
+		{#if errorFor('removeCollection')}<p class="notice" role="alert">{errorFor('removeCollection')}</p>{/if}
+		<a class="button quiet" href={removeHref('collection')} data-sveltekit-reset="false">Remove collection…</a>
+	</div>
+</section>
+
+{#if data.removing}
+	<ConfirmDialog title="Remove “{data.removing.label}”?" cancelHref={here}>
+		{#if data.removing.kind === 'field'}
+			<p>
+				The field disappears from the form. Existing entries keep their values in their files, so
+				you can add it back later.
+			</p>
+		{:else}
+			<p>
+				“{data.removing.label}” disappears from the menu. Its files stay in
+				<code>/{data.collection.folder}</code>, so you can add it back later.
+			</p>
+		{/if}
+		<form method="POST" action={data.removing.kind === 'field' ? '?/removeField' : '?/removeCollection'} class="actions">
+			<input type="hidden" name="version" value={data.version} />
+			<input type="hidden" name="field" value={data.removing.name} />
+			<input type="hidden" name="confirm" value="yes" />
+			<a href={here} class="button quiet">Cancel</a>
+			<button type="submit">{data.removing.kind === 'field' ? 'Remove field' : 'Remove collection'}</button>
+		</form>
+	</ConfirmDialog>
+{/if}
 
 <style>
 	.crumb {
@@ -165,112 +195,145 @@
 		display: flex;
 		justify-content: space-between;
 		align-items: baseline;
+		margin-bottom: 1rem;
 	}
 
-	h2 {
-		font-size: 1.1rem;
-		margin: 0 0 1.25rem;
-	}
-
-	.block {
-		margin-bottom: 4rem;
-	}
-
-	.block > .grid + button {
-		margin-top: 1.5rem;
-	}
-
-	.grid {
+	/* B · sections */
+	section {
 		display: grid;
-		gap: 1.25rem;
-		align-items: end;
+		grid-template-columns: 11rem minmax(0, 1fr);
+		gap: 2rem;
+		padding: 2rem 0;
+		border-top: 1px solid var(--rule);
 	}
 
-	.two {
-		grid-template-columns: 1fr 1fr;
+	section > header h2 {
+		margin: 0 0 0.4rem;
+		font-size: 1.1rem;
+		font-weight: 600;
 	}
 
-	.four {
-		grid-template-columns: 1.3fr 1fr 1fr auto;
+	section > header p {
+		margin: 0;
+		font-size: 0.85rem;
+		line-height: 1.5;
+		color: var(--muted);
 	}
 
 	@media (max-width: 40rem) {
-		.two,
-		.four {
+		section {
 			grid-template-columns: 1fr;
+			gap: 1rem;
 		}
+	}
+
+	.pair {
+		display: grid;
+		grid-template-columns: 1fr 1fr;
+		gap: 1.25rem;
+	}
+
+	.hint {
+		font-size: 0.85rem;
+		font-style: italic;
+		margin: 0.75rem 0 1rem;
+	}
+
+	/* C · field table */
+	.table {
+		border-top: 2px solid var(--ink);
+	}
+
+	.row {
+		display: grid;
+		grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.9fr) minmax(0, 1.1fr) 4.5rem 1rem;
+		gap: 0.75rem;
+		align-items: center;
+		padding: 0.6rem 0.5rem;
+		border-bottom: 1px solid var(--rule);
+	}
+
+	.th {
+		font-size: 0.72rem;
+		letter-spacing: 0.08em;
+		text-transform: uppercase;
+		padding-top: 0.4rem;
+		padding-bottom: 0.4rem;
+	}
+
+	summary.row {
+		cursor: pointer;
+		list-style: none;
+	}
+
+	summary.row::-webkit-details-marker {
+		display: none;
+	}
+
+	summary.row:hover,
+	details[open] > summary.row {
+		background: var(--ink);
+		color: var(--paper);
+	}
+
+	.key {
+		font-family: ui-monospace, 'SF Mono', Menlo, monospace;
+		font-size: 0.8rem;
+	}
+
+	.chevron {
+		width: 0.45rem;
+		height: 0.45rem;
+		border-right: 1.5px solid currentColor;
+		border-bottom: 1.5px solid currentColor;
+		transform: translateY(-0.15rem) rotate(45deg);
+	}
+
+	details[open] .chevron {
+		transform: translateY(0.1rem) rotate(225deg);
+	}
+
+	.editor {
+		padding: 1rem;
+		background: #f4f4f4;
+		border-bottom: 1px solid var(--rule);
+	}
+
+	/* editor and "add a field": Label | Key, then Type | Required + Save */
+	.grid {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: 1rem 1.25rem;
+		align-items: end;
 	}
 
 	.end {
 		display: flex;
-		gap: 1rem;
+		justify-content: flex-end;
 		align-items: center;
-		padding-bottom: 0.2rem;
-	}
-
-	.hint {
-		font-style: italic;
-		margin: 1rem 0 1.25rem;
-	}
-
-	.fields {
-		list-style: none;
-		padding: 0;
-		margin: 0 0 4rem;
-		border-top: 1px solid var(--rule);
-	}
-
-	.fields > li {
-		padding: 1.25rem 0;
-		border-bottom: 1px solid var(--rule);
-	}
-
-	.fields .notice {
-		margin: 1rem 0 0;
-	}
-
-	.tools {
-		display: flex;
-		flex-wrap: wrap;
-		gap: 0.5rem 1.5rem;
-		align-items: baseline;
-		margin-top: 0.75rem;
-		font-size: 0.9rem;
-	}
-
-	.tools form {
-		display: flex;
 		gap: 1rem;
 	}
 
-	details[open] {
-		flex-basis: 100%;
+	.end button {
+		white-space: nowrap;
 	}
 
-	details form {
-		display: block;
-		margin-top: 0.75rem;
+	.row > span {
+		overflow: hidden;
+		white-space: nowrap;
+		text-overflow: ellipsis;
 	}
 
-	summary {
-		cursor: pointer;
-		text-decoration: underline;
-		text-underline-offset: 0.2em;
+	@media (max-width: 40rem) {
+		.grid,
+		.pair {
+			grid-template-columns: 1fr;
+		}
 	}
 
-	label.inline {
-		display: inline-flex;
-		align-items: center;
-		margin: 0 0 0.75rem;
-	}
-
-	.end label.inline {
-		margin: 0;
-	}
-
-	.danger {
-		padding-top: 1.5rem;
-		border-top: 1px solid var(--rule);
+	.editor input[type='text'],
+	.editor select {
+		background: transparent;
 	}
 
 	select {
@@ -284,13 +347,28 @@
 		padding: 0.4rem 0;
 	}
 
-	button.small {
-		padding: 0.2rem 0.9rem;
+	label.inline {
+		display: inline-flex;
+		align-items: center;
+		margin: 0;
+		padding-bottom: 0.45rem;
+		white-space: nowrap;
+	}
+
+	.tools {
+		display: flex;
+		justify-content: space-between;
+		align-items: baseline;
+		margin-top: 0.9rem;
 		font-size: 0.9rem;
 	}
 
+	.tools form {
+		display: flex;
+		gap: 1.25rem;
+	}
+
 	button.link {
-		white-space: nowrap;
 		background: none;
 		border: 0;
 		padding: 0;
@@ -304,5 +382,23 @@
 		color: var(--muted);
 		text-decoration: none;
 		cursor: default;
+	}
+
+	.add {
+		margin-top: 2rem;
+	}
+
+	.add h3 {
+		margin: 0 0 0.75rem;
+		font-size: 1rem;
+		font-weight: 600;
+	}
+
+	/* the dialog's buttons */
+	.actions {
+		display: flex;
+		justify-content: flex-end;
+		gap: 0.75rem;
+		margin-top: 1.25rem;
 	}
 </style>
