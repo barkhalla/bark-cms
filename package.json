@@ -13,15 +13,27 @@
 		"preview": "vite preview",
 		"prepare": "svelte-kit sync || echo ''",
 		"check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
-		"check:watch": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json --watch"
+		"check:watch": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json --watch",
+		"start": "node build",
+		"test:acceptance": "NODE_OPTIONS='--import tsx' cucumber-js",
+		"test:ui": "vite build && NODE_OPTIONS='--import tsx' cucumber-js --profile ui",
+		"test": "npm run test:acceptance && npm run test:ui"
 	},
 	"devDependencies": {
-		"@sveltejs/adapter-auto": "^8.0.1",
+		"@cucumber/cucumber": "^13.3.0",
+		"@sveltejs/adapter-node": "^6.0.6",
 		"@sveltejs/kit": "^3.2.0",
 		"@sveltejs/vite-plugin-svelte": "^7.3.1",
+		"@types/node": "^22.20.7",
+		"playwright-core": "^1.65.2",
 		"svelte": "^5.57.3",
 		"svelte-check": "^4.7.8",
+		"tsx": "^4.23.15",
 		"typescript": "^6.0.3",
 		"vite": "^8.3.8"
+	},
+	"dependencies": {
+		"@fontsource/lora": "^5.3.1",
+		"yaml": "^2.9.1"
 	}
 }

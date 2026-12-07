@@ -1,0 +1,18 @@
+# Hugin configuration — see specs/001-content-collections/contracts/hugin-config.md
+collections:
+  - name: posts
+    label: Blog posts
+    folder: posts
+    fields:
+      - { name: title, label: Title, type: string, required: true }
+      - { name: date, label: Date, type: date, required: true }
+      - { name: summary, label: Summary, type: text }
+      - { name: draft, label: Draft, type: boolean }
+      - { name: body, label: Body, type: markdown }
+
+  - name: pages
+    label: Pages
+    folder: pages
+    fields:
+      - { name: title, label: Title, type: string, required: true }
+      - { name: body, label: Body, type: markdown }

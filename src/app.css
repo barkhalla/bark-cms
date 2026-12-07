@@ -1,0 +1,133 @@
+/* Hugin — black on white, one typeface, nothing else. */
+@import '@fontsource/lora/400.css';
+@import '@fontsource/lora/400-italic.css';
+@import '@fontsource/lora/600.css';
+
+:root {
+	--ink: #000;
+	--paper: #fff;
+	--muted: #6b6b6b;
+	--rule: #000;
+	--measure: 40rem;
+	font-family: 'Lora', Georgia, serif;
+	font-size: 18px;
+	line-height: 1.6;
+	color: var(--ink);
+	background: var(--paper);
+	-webkit-font-smoothing: antialiased;
+}
+
+*,
+*::before,
+*::after {
+	box-sizing: border-box;
+}
+
+body {
+	margin: 0;
+}
+
+a {
+	color: inherit;
+	text-decoration-thickness: 1px;
+	text-underline-offset: 0.2em;
+}
+
+a:hover {
+	text-decoration-thickness: 2px;
+}
+
+h1,
+h2 {
+	font-weight: 600;
+	line-height: 1.2;
+	letter-spacing: -0.01em;
+}
+
+h1 {
+	font-size: 2rem;
+	margin: 0 0 2rem;
+}
+
+:focus-visible {
+	outline: 2px solid var(--ink);
+	outline-offset: 3px;
+}
+
+/* Forms */
+label {
+	display: block;
+	margin-bottom: 0.35rem;
+}
+
+input[type='text'],
+input[type='date'],
+textarea {
+	width: 100%;
+	font: inherit;
+	color: inherit;
+	background: var(--paper);
+	border: 0;
+	border-bottom: 1px solid var(--ink);
+	border-radius: 0;
+	padding: 0.4rem 0;
+}
+
+textarea {
+	border: 1px solid var(--ink);
+	padding: 0.75rem;
+	min-height: 6rem;
+	resize: vertical;
+}
+
+input[type='checkbox'] {
+	accent-color: var(--ink);
+	width: 1rem;
+	height: 1rem;
+	margin: 0 0.5rem 0 0;
+	vertical-align: -0.1rem;
+}
+
+button,
+.button {
+	display: inline-block;
+	font: inherit;
+	color: var(--paper);
+	background: var(--ink);
+	border: 1px solid var(--ink);
+	border-radius: 0;
+	padding: 0.45rem 1.4rem;
+	cursor: pointer;
+	text-decoration: none;
+}
+
+button:hover,
+.button:hover {
+	color: var(--ink);
+	background: var(--paper);
+}
+
+button.quiet {
+	color: var(--ink);
+	background: var(--paper);
+}
+
+button.quiet:hover {
+	color: var(--paper);
+	background: var(--ink);
+}
+
+.muted {
+	color: var(--muted);
+}
+
+.error {
+	font-style: italic;
+}
+
+.notice {
+	border-left: 2px solid var(--ink);
+	padding: 0.1rem 0 0.1rem 1rem;
+	margin: 0 0 2rem;
+	font-style: italic;
+}

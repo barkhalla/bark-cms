@@ -1,56 +1,104 @@
-# sv
+# Hugin CMS
 
-Everything you need to build a Svelte project, powered by [`sv`](https://github.com/sveltejs/cli).
+A tiny file-based CMS in the spirit of Pages CMS and Sveltia CMS. Collections are declared in `hugin.config.yml`, and entries are Markdown files with frontmatter, so your content stays in git.
 
-## Creating a project
+The project is built **spec-first** with **GitHub Spec Kit** for planning and **Cucumber** for acceptance tests. It's meant to be read as a worked example.
 
-If you're seeing this, you've probably already done this step. Congrats!
+SvelteKit 3 · Svelte 5 · TypeScript · Lora · black on white.
 
-```sh
-# create a new project
-npx sv create my-app
+```bash
+npm install
+npm run dev                  # http://localhost:5173 — edits ./site
+HUGIN_ROOT=../my-blog npm run dev
+
+npm run test:acceptance      # Cucumber, domain layer (~0.1 s)
+npm run test:ui              # build + Cucumber @ui scenarios in Chrome, JS disabled
+npm run check                # svelte-check
 ```
 
-To recreate this project with the same configuration:
+`test:ui` uses your installed Google Chrome. You can set `CHROME_PATH` to point at another Chromium.
 
-```sh
-# recreate this project
-npx sv@1.7.1 create --template minimal --types ts --install npm hugin-cms
+---
+
+## How the two tools fit together
+
+```
+ Spec Kit (what & why)                        Cucumber (proof)
+ ─────────────────────                        ────────────────
+ .specify/memory/constitution.md  ── rules ──┐
+ specs/001-…/spec.md                          │
+   User Story 2                               │
+     Given … When … Then …   ── copied 1:1 ──►  features/create.feature  (@US2)
+ specs/001-…/plan.md   (how)                  │        │
+ specs/001-…/tasks.md  (steps)                │        ▼
+                                              │  features/steps/*.ts  → src/lib/server/cms/*
+ /speckit-implement  ───── writes code ───────┘        │
+                                                       ▼
+                                               npm run test:acceptance  ✔ / ✖
 ```
 
-## Adding features
+- **Spec Kit** turns an idea into a spec, a plan and tasks that an AI agent can implement. The spec template already writes acceptance scenarios as *Given / When / Then*.
+- **Cucumber** makes those same sentences executable. If the agent's code drifts from the spec, a scenario goes red.
+- The link between them is a rule in the constitution (principle III): every acceptance scenario in `spec.md` is mirrored in `features/`, tagged with its story.
 
-Add features to your project with `sv add`:
+## Read the project in this order
 
-```sh
-npx sv add
+| # | File | Spec Kit phase | What to notice |
+|---|------|----------------|----------------|
+| 1 | `.specify/memory/constitution.md` | `/speckit-constitution` | Project rules every later step must respect, e.g. "never lose the user's data". |
+| 2 | `specs/001-content-collections/spec.md` | `/speckit-specify` | Only *what* and *why*. No SvelteKit, no YAML library. Stories are prioritised (P1 = MVP). |
+| 3 | `specs/…/checklists/requirements.md` | (part of specify) | The agent checks its own spec for quality. |
+| 4 | `specs/…/plan.md`, `research.md`, `data-model.md`, `contracts/` | `/speckit-plan` | Now the *how*. Note the **Constitution Check** table. |
+| 5 | `specs/…/tasks.md` | `/speckit-tasks` | Ordered, story-by-story, and each story starts with "write the feature → see it red". |
+| 6 | `features/*.feature` | — | The spec's scenarios, now executable. |
+| 7 | `features/support/world.ts`, `features/steps/*.ts` | — | The glue: sentences → code. |
+| 8 | `src/lib/server/cms/*` | `/speckit-implement` | Framework-free domain logic, so Cucumber can test it without a browser. |
+| 9 | `src/routes/*` | `/speckit-implement` | Thin SvelteKit pages and form actions on top. |
+
+## Cucumber in 60 seconds
+
+```gherkin
+Scenario: An existing entry is never overwritten
+  Given the "posts" collection contains:        # → given.steps.ts writes a file
+    | slug          | title         | date       |
+    | hello-hamburg | Hello Hamburg | 2026-11-01 |
+  When the editor creates a "posts" entry with: # → entries.steps.ts calls ContentStore.create
+    | title | Hello Hamburg |
+  Then the entry is saved as "hello-hamburg-2"  # → assert
 ```
 
-For example, to add Tailwind CSS:
+- **Feature file**: plain language, readable by your PO.
+- **Step definitions** (`features/steps/`): one function per sentence pattern. `{string}` and `{int}` capture values, and tables arrive as `DataTable`.
+- **World** (`features/support/world.ts`): a fresh object per scenario. Here it gives every scenario its own empty temp folder.
+- **Tags**: `@US1`–`@US4` link a scenario back to the spec. `@ui` scenarios run separately because they're slower. Try `npx cucumber-js --tags @US3` (with `NODE_OPTIONS='--import tsx'`).
+- **Two layers, same language.** Most scenarios call the domain layer directly (fast). `ui.feature` repeats key journeys in real Chrome with JavaScript **disabled**, which proves requirement FR-012.
 
-```sh
-npx sv add tailwindcss
+You can see a scenario catch a bug yourself. In `src/lib/server/cms/store.ts`, change `const data: Frontmatter = { ...existing };` to `const data: Frontmatter = {};` and run `npm run test:acceptance`. *"Frontmatter the CMS doesn't know about is preserved"* turns red.
+
+## Your turn: feature 002
+
+Open this folder in Claude Code (the Spec Kit skills are in `.claude/skills/`) and run the loop for a new feature:
+
+```text
+/speckit-specify Editors can search entries in a collection by title, and filter out drafts.
+/speckit-clarify
+/speckit-plan Keep it server-side: a GET form with ?q= and ?drafts=hide, no client JS needed.
+/speckit-tasks
 ```
 
-## Developing
+Before `/speckit-implement`, copy the new acceptance scenarios into `features/search.feature`, run the tests and watch them fail. Then implement until they pass.
 
-Once you've created a project and installed dependencies with `npm install` (or `pnpm install` or `yarn`), start a development server:
+Other good next features: a `select` field type, a `list` field (tags), or committing to git from the UI.
 
-```sh
-npm run dev
+## Project layout
 
-# or start the server and open the app in a new browser tab
-npm run dev -- --open
 ```
-
-## Building
-
-To create a production version of your app:
-
-```sh
-npm run build
+.specify/              Spec Kit: constitution, templates, scripts
+.claude/skills/        Spec Kit commands for Claude Code (/speckit-*)
+specs/001-…/           spec, plan, research, data model, contract, tasks
+features/              Cucumber: .feature files, steps, support (World, browser hooks)
+src/lib/server/cms/    config, frontmatter, slug, store, forms (no SvelteKit imports)
+src/routes/            pages + form actions
+src/env.ts             SvelteKit 3 env declaration (HUGIN_ROOT)
+site/                  example content root
 ```
-
-You can preview the production build with `npm run preview`.
-
-> To deploy your app, you may need to install an [adapter](https://svelte.dev/docs/kit/adapters) for your target environment.

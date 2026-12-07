@@ -1,2 +1,40 @@
-<h1>Welcome to SvelteKit</h1>
-<p>Visit <a href="https://svelte.dev/docs/kit">svelte.dev/docs/kit</a> to read the documentation</p>
+<script lang="ts">
+	import type { PageProps } from './$types';
+
+	let { data }: PageProps = $props();
+</script>
+
+<h1>Collections</h1>
+
+<ul class="list">
+	{#each data.overview as collection (collection.name)}
+		<li>
+			<a href="/{collection.name}">{collection.label}</a>
+			<span class="muted">
+				{collection.count}
+				{collection.count === 1 ? 'entry' : 'entries'} · /{collection.folder}
+			</span>
+		</li>
+	{/each}
+</ul>
+
+<style>
+	.list {
+		list-style: none;
+		padding: 0;
+		margin: 0;
+		border-top: 1px solid var(--rule);
+	}
+
+	li {
+		display: flex;
+		justify-content: space-between;
+		gap: 1rem;
+		padding: 1rem 0;
+		border-bottom: 1px solid var(--rule);
+	}
+
+	a {
+		font-size: 1.25rem;
+	}
+</style>
