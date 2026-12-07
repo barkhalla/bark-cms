@@ -21,7 +21,7 @@ const UI_ROOT = join(tmpdir(), 'bark-ui-content');
 export const BASE_PATH = (process.env.BARK_BASE_PATH ?? '').replace(/^\/*|\/*$/g, '').replace(/^(.+)$/, '/$1');
 
 const SERVERS = {
-	local: { port: 4319, env: { BARK_ROOT: UI_ROOT } },
+	local: { port: 4319, env: { BARK_ROOT: UI_ROOT, BARK_LOCAL: '1' } },
 	github: {
 		port: 4320,
 		env: {

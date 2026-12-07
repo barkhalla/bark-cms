@@ -81,7 +81,8 @@ async function dev({ content, port = '5173' }) {
 	await run(['dev', '--port', port, '--strictPort'], {
 		BARK_ROOT: root,
 		BARK_BASE_PATH: '',
-		GITHUB_REPO: '' // local mode, even if the shell has GitHub settings
+		GITHUB_REPO: '', // local mode, even if the shell has GitHub settings
+		BARK_LOCAL: '1' // and say so explicitly (feature 011)
 	});
 }
 

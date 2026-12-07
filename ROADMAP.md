@@ -4,7 +4,7 @@ What comes next, in order. Bark has no published release yet: **0.1.0 is the fir
 
 ## Before 0.1.0
 
-Already built: collections (001), schema editor (002), GitHub sign-in and roles (003), base path (004), `bark` CLI (005), collection menu (006), Settings layout and confirm dialog (007).
+Already built: collections (001), schema editor (002), GitHub sign-in and roles (003), base path (004), `bark` CLI (005), collection menu (006), Settings layout and confirm dialog (007), production hardening (011: fails closed, security headers, size limit).
 
 ### 008 · `select` fields and shared lists (enums)
 
@@ -64,6 +64,10 @@ The pattern is the one already running in `keenanprojects` (`packages/shared/src
 - **Limit: 100 MB per file** (decided 2026-12-07, same as keenan). A single presigned `PUT` handles that, no multipart upload. Checked on the server before signing, and enforced by the bucket through the signed `content-length`.
 - **Open questions for `/speckit-clarify`**: keep old versions of a build or overwrite; which field types are private by default.
 - **Testing**: a fake S3 server in `features/support/` (presigned PUT, HEAD, copy, DELETE), like the fake GitHub, so the scenarios run offline.
+
+### Before going live
+
+Walk through `specs/011-production-hardening/quickstart.md` once against the real GitHub and Netlify.
 
 ## Later
 

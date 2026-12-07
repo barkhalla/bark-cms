@@ -25,7 +25,25 @@ export default defineConfig({
 			},
 			adapter,
 			// Absolute paths everywhere: cookie paths and the OAuth callback need them.
-			paths: { base, relative: false }
+			paths: { base, relative: false },
+			// Feature 011: only the CMS's own scripts run; nobody can frame it.
+			// SvelteKit adds a nonce for its inline bootstrap script.
+			csp: {
+				mode: 'auto',
+				directives: {
+					'default-src': ['self'],
+					'script-src': ['self'],
+					// Svelte style: directives and the app.html wrapper use style attributes.
+					'style-src': ['self', 'unsafe-inline'],
+					'img-src': ['self', 'data:'],
+					'font-src': ['self'],
+					'connect-src': ['self'],
+					'form-action': ['self'],
+					'frame-ancestors': ['none'],
+					'base-uri': ['self'],
+					'object-src': ['none']
+				}
+			}
 		})
 	]
 });

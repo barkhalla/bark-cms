@@ -1,70 +1,143 @@
-import { redirect } from '@sveltejs/kit';
-import type { Handle, HandleServerError } from '@sveltejs/kit/hooks';
-import { resolve as resolvePath } from '$app/paths';
-import { BASE, can, clearSession, githubRepo, readSession } from '#lib/server/auth.ts';
-import { ConfigError, fetchRole, GitHubAuthError } from '#lib/server/cms/index.ts';
+import { isRedirect, redirect } from "@sveltejs/kit";
+import type { Handle, HandleServerError } from "@sveltejs/kit/hooks";
+import { resolve as resolvePath } from "$app/paths";
+import {
+  BASE,
+  can,
+  clearSession,
+  githubRepo,
+  readSession,
+} from "#lib/server/auth.ts";
+import {
+  ConfigError,
+  fetchRole,
+  GitHubAuthError,
+} from "#lib/server/cms/index.ts";
+import {
+  checkSetup,
+  MAX_REQUEST_BYTES,
+  SECURITY_HEADERS,
+} from "#lib/server/setup.ts";
 
-const PUBLIC = ['/auth/'];
+const PUBLIC = ["/auth/"];
+
+const text = (status: number, body: string) =>
+  new Response(body, {
+    status,
+    headers: { "Content-Type": "text/plain; charset=utf-8" },
+  });
+
+let reported = false;
+
+/**
+ * Feature 011: security headers on every response, including redirects and
+ * errors, then the setup and size checks, then sign-in (`guard`).
+ */
+export const handle: Handle = async (input) => {
+  let response: Response;
+  try {
+    response = await guard(input);
+  } catch (e) {
+    if (!isRedirect(e)) throw e;
+    response = new Response(null, {
+      status: e.status,
+      headers: { Location: e.location },
+    });
+  }
+  for (const [name, value] of Object.entries(SECURITY_HEADERS)) {
+    if (!response.headers.has(name)) response.headers.set(name, value);
+  }
+  return response;
+};
 
 /**
  * Every request passes here first (FR-201, FR-204, FR-207):
  * local mode → admin; GitHub mode → valid session + current role from GitHub.
  */
-export const handle: Handle = async ({ event, resolve }) => {
-	const repo = githubRepo();
-	// Path inside the CMS: "/admin/posts" → "/posts" (feature 004)
-	const path = event.url.pathname.slice(BASE.length) || '/';
+const guard: Handle = async ({ event, resolve }) => {
+  // Fail closed (FR-1101, FR-1102): a missing setting never opens the CMS.
+  const setup = checkSetup();
+  if (setup.problems.length) {
+    if (!reported)
+      console.error(`[bark] not set up:\n- ${setup.problems.join("\n- ")}`);
+    reported = true;
+    return text(
+      503,
+      `Bark is not set up yet.\n\n- ${setup.problems.join("\n- ")}\n`,
+    );
+  }
 
-	if (!repo) {
-		event.locals.user = { login: 'local', name: 'Local', role: 'admin', token: null };
-		return resolve(event);
-	}
+  // FR-1104: refuse oversized requests before any handler reads them.
+  const length = Number(event.request.headers.get("content-length") ?? 0);
+  if (length > MAX_REQUEST_BYTES) {
+    return text(
+      413,
+      `This request is too large (${Math.ceil(length / 1024)} KB, the limit is ${MAX_REQUEST_BYTES / 1024} KB).`,
+    );
+  }
 
-	event.locals.user = null;
-	if (PUBLIC.some((p) => path.startsWith(p))) return resolve(event);
+  const repo = githubRepo();
+  // Path inside the CMS: "/admin/posts" → "/posts" (feature 004)
+  const path = event.url.pathname.slice(BASE.length) || "/";
 
-	const isRead = event.request.method === 'GET' || event.request.method === 'HEAD';
-	const next = encodeURIComponent(event.url.pathname + event.url.search);
-	const signin = resolvePath('/auth/signin');
+  if (!repo) {
+    event.locals.user = {
+      login: "local",
+      name: "Local",
+      role: "admin",
+      token: null,
+    };
+    return resolve(event);
+  }
 
-	const session = readSession(event.cookies);
-	if (!session) {
-		// Writes without a session are refused; nothing reaches an action.
-		redirect(303, `${signin}?next=${next}${isRead ? '' : '&expired=1'}`);
-	}
+  event.locals.user = null;
+  if (PUBLIC.some((p) => path.startsWith(p))) return resolve(event);
 
-	// Ask GitHub on every request, so removed access applies immediately.
-	let role;
-	try {
-		role = await fetchRole(repo, session.token);
-	} catch (e) {
-		if (!(e instanceof GitHubAuthError)) throw e;
-		clearSession(event.cookies);
-		redirect(303, `${signin}?next=${next}&expired=1`);
-	}
-	if (!role) {
-		clearSession(event.cookies);
-		redirect(303, `${signin}?error=no-access`);
-	}
+  const isRead =
+    event.request.method === "GET" || event.request.method === "HEAD";
+  const next = encodeURIComponent(event.url.pathname + event.url.search);
+  const signin = resolvePath("/auth/signin");
 
-	event.locals.user = { login: session.login, name: session.name, role, token: session.token };
+  const session = readSession(event.cookies);
+  if (!session) {
+    // Writes without a session are refused; nothing reaches an action.
+    redirect(303, `${signin}?next=${next}${isRead ? "" : "&expired=1"}`);
+  }
 
-	// Actions are blocked here; pages get a styled 403 from settings/+layout.server.ts.
-	if (path.startsWith('/settings') && !isRead && !can(role, 'settings')) {
-		return new Response("You don't have permission to change the configuration", {
-			status: 403,
-			headers: { 'Content-Type': 'text/plain; charset=utf-8' }
-		});
-	}
+  // Ask GitHub on every request, so removed access applies immediately.
+  let role;
+  try {
+    role = await fetchRole(repo, session.token);
+  } catch (e) {
+    if (!(e instanceof GitHubAuthError)) throw e;
+    clearSession(event.cookies);
+    redirect(303, `${signin}?next=${next}&expired=1`);
+  }
+  if (!role) {
+    clearSession(event.cookies);
+    redirect(303, `${signin}?error=no-access`);
+  }
 
-	return resolve(event);
+  event.locals.user = {
+    login: session.login,
+    name: session.name,
+    role,
+    token: session.token,
+  };
+
+  // Actions are blocked here; pages get a styled 403 from settings/+layout.server.ts.
+  if (path.startsWith("/settings") && !isRead && !can(role, "settings")) {
+    return text(403, "You don't have permission to change the configuration");
+  }
+
+  return resolve(event);
 };
 
 // Constitution IV: configuration problems are shown as readable messages,
 // even when a page's load function hits them. Everything else keeps
 // SvelteKit's defaults.
 export const handleError: HandleServerError = ({ kind, error }) => {
-	if (kind !== 'unknown') return;
-	if (error instanceof ConfigError) return { message: error.message };
-	console.error(error); // our own hook replaces SvelteKit's default logging
+  if (kind !== "unknown") return;
+  if (error instanceof ConfigError) return { message: error.message };
+  console.error(error); // our own hook replaces SvelteKit's default logging
 };

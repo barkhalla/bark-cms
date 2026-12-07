@@ -9,6 +9,10 @@ export const variables = defineEnvVars({
 		description: 'Local mode: folder that contains bark.config.yml and the content',
 		schema: (value) => value || 'site'
 	},
+	BARK_LOCAL: {
+		description: 'Set to 1 to allow local mode (no sign-in, everyone is admin) in a built server. Only on your own machine.',
+		schema: optional
+	},
 	GITHUB_REPO: {
 		description: 'GitHub mode: "owner/name" of the content repository. Unset = local mode',
 		schema: optional

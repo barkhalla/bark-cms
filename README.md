@@ -104,7 +104,7 @@ Bark has two modes:
 
 | | Local mode | GitHub mode |
 |---|---|---|
-| When | `GITHUB_REPO` not set | `GITHUB_REPO=owner/name` |
+| When | `GITHUB_REPO` not set, under `bark dev` / `npm run dev`, or a built server with `BARK_LOCAL=1` | `GITHUB_REPO=owner/name` |
 | Content | files in `BARK_ROOT` | files in the GitHub repo, read and written through the GitHub API |
 | Sign-in | none, you're Admin | "Sign in with GitHub" |
 | Who can do what | everything | **Write** → Editor (entries) · **Maintain/Admin** → Admin (+ Settings) · less → no access |
@@ -132,11 +132,30 @@ The role is checked with GitHub on **every request**. If you remove someone from
    | `GITHUB_CONTENT_DIR` | folder with `bark.config.yml` inside that repo, e.g. `src/content` (default: repo root) |
    | `GITHUB_CLIENT_ID` | from step 1 |
    | `GITHUB_CLIENT_SECRET` | from step 1 |
-   | `SESSION_SECRET` | a long random string, e.g. `openssl rand -base64 32` |
+   | `SESSION_SECRET` | at least 32 characters, e.g. `openssl rand -base64 32` |
 
 5. **Give people access** by adding them to the content repo on GitHub: **Write** for editors, **Maintain** for admins. Bark has no user list of its own.
 
 If the public site is also built from the content repo, every save in Bark is a commit, so Netlify rebuilds the site automatically.
+
+## Feature 011: safe in production
+
+**It fails closed.** A built server never falls back to local mode on its own. Without `GITHUB_REPO` (and without `BARK_LOCAL=1`), or with GitHub mode half set up, every request gets a 503 that lists what's missing, never the values. A forgotten variable can't leave `/admin` open to everyone.
+
+**What protects the CMS:**
+
+- Sign-in through a GitHub App: the token only reaches the repositories the app is installed on. The role is asked from GitHub on every request.
+- Session in an encrypted cookie (AES-256-GCM), `HttpOnly`, `SameSite=Lax`, `Secure` on HTTPS, 8 hours, sent only to the CMS path, never to the public site.
+- OAuth `state`; after sign-in Bark only redirects inside the CMS.
+- SvelteKit's CSRF check refuses form posts from other sites.
+- Every response carries a Content-Security-Policy (only the CMS's own scripts, `frame-ancestors 'none'`), `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: same-origin` and `X-Robots-Tag: noindex, nofollow`.
+- Requests over 512 KB are refused with 413. Big files will go straight to R2 (ROADMAP 010).
+- Paths can't leave the content folder: slugs and collection folders refuse `..` and `/`.
+- Two editors can't overwrite each other: saves carry the file's git SHA.
+
+**What your site must do: sanitize HTML.** Bark stores what editors write, and Markdown may contain HTML such as `<script>`. Bark never renders it as HTML, but your site does. Escape fields you print (like `examples/site/build.mjs` does), and run Markdown bodies through a sanitizer, for example `marked` + `sanitize-html` or `rehype-sanitize`. Editors are trusted people, but an editor account can be stolen.
+
+**Before going live**, walk through the checklist in `specs/011-production-hardening/quickstart.md` once, against the real GitHub and Netlify. The tests use a fake GitHub.
 
 ## Feature 004: one domain, CMS at `/admin` (or any path)
 
