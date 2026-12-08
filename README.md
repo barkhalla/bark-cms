@@ -1,10 +1,22 @@
-# Bark CMS
+<h1 align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="static/brand/bark-logo-dark.svg">
+    <img src="static/brand/bark-logo-light.svg" alt="Bark CMS" height="64">
+  </picture>
+</h1>
 
-<img src="static/brand/bark-mark.svg" alt="" width="56">
+<p align="center">
+  A small CMS for sites whose content lives in a Git repository.<br>
+  Editors fill in forms; Bark saves every change as a commit of Markdown files in your repo, and your site rebuilds from them.
+</p>
 
-A small CMS for sites whose content lives in a Git repository. Editors fill in forms; Bark saves every change as a commit of Markdown files in your repo, and your site rebuilds from them.
-
-<img src="docs/images/entry.png" alt="Editing the character Eytran in Bark: name, role, a pixel-art portrait with an upload button, and a Markdown story." width="600">
+<p align="center">
+  <a href="LICENSE"><img src="https://img.shields.io/github/license/barkhalla/bark-cms?color=111111" alt="License: MIT"></a>
+  <a href="https://github.com/barkhalla/bark-cms/issues"><img src="https://img.shields.io/github/issues/barkhalla/bark-cms?color=111111" alt="Open issues"></a>
+  <a href="https://github.com/barkhalla/bark-cms/discussions"><img src="https://img.shields.io/github/discussions/barkhalla/bark-cms?color=111111" alt="Discussions"></a>
+  <img src="https://img.shields.io/badge/node-%E2%89%A522-111111" alt="Node.js 22 or newer">
+  <a href="https://bark-cms-example.netlify.app"><img src="https://api.netlify.com/api/v1/badges/f9b118e2-d46e-40cd-afbf-1af95d5e0624/deploy-status" alt="Netlify status of the example site"></a>
+</p>
 
 ## What you get
 
@@ -15,11 +27,6 @@ A small CMS for sites whose content lives in a Git repository. Editors fill in f
 - **Text, dates, yes/no, Markdown, choices and images.** Choices can share a list across collections. An uploaded image and the entry that uses it go in one commit.
 - **Works without JavaScript, and on a phone.** Every form is a plain HTML form; JavaScript only adds comfort.
 - **Live reload for your site.** Tick one box in Settings, and open pages reload once the deploy with an editor's change is live.
-
-<p>
-<img src="docs/images/settings.png" alt="Settings for the News collection: label and folder, and the field table with title, date, game, platforms, draft and body." width="420">
-<img src="docs/images/phone.png" alt="The News entry list on a phone." width="180">
-</p>
 
 ## Get started
 
