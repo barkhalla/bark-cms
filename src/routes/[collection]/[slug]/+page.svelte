@@ -2,6 +2,9 @@
 	import { resolve } from '$app/paths';
 	import EntryForm from '#lib/components/EntryForm.svelte';
 	import PageBar from '#lib/components/PageBar.svelte';
+	import SaveButton from '#lib/components/SaveButton.svelte';
+	import { SaveState } from '#lib/save-state.svelte.ts';
+	import { onMount } from 'svelte';
 	import type { PageProps } from './$types';
 
 	let { data, form }: PageProps = $props();
@@ -9,6 +12,13 @@
 	let values = $derived((form && 'values' in form && form.values) || data.values);
 	let errors = $derived(form && 'errors' in form ? form.errors : undefined);
 	let deleteError = $derived(form && 'deleteError' in form ? form.deleteError : undefined);
+
+	// Feature 016
+	const save = new SaveState();
+	onMount(() => {
+		save.ready = true;
+		if (data.saved) save.flash(); // arriving from a save (or from "New entry")
+	});
 </script>
 
 <div data-editor>
@@ -19,15 +29,19 @@
 			<h1>{data.entry.title}</h1>
 		{/snippet}
 		{#snippet status()}
-			{#if data.saved && !errors}<span role="status">Saved.</span>{/if}
+			{#if save.ready}
+				<span data-save-status role={save.step === 'failed' ? 'alert' : 'status'} class:failed={save.step === 'failed'}>{save.status}</span>
+			{:else if data.saved && !errors}
+				<span data-save-status role="status">Saved.</span>
+			{/if}
 		{/snippet}
 		{#snippet actions()}
-			<button type="submit" form="entry-form" class="save">Save</button>
+			<SaveButton state={save} form="entry-form" />
 		{/snippet}
 	</PageBar>
 
 	<div class="editor-grid">
-		<EntryForm fields={data.collection.fields} {values} {errors} action="?/save" sha={data.entry.sha} media={data.media} />
+		<EntryForm fields={data.collection.fields} {values} {errors} action="?/save" sha={data.entry.sha} media={data.media} {save} />
 
 		<div class="editor-meta" data-details>
 			<p class="file"><span class="caption">File</span> <code>/{data.collection.folder}/{data.entry.slug}.md</code></p>
@@ -54,8 +68,10 @@
 		color: var(--ink);
 	}
 
-	.save {
-		min-width: 7.5rem;
+
+	.failed {
+		color: var(--error);
+		font-style: normal;
 	}
 
 	.file {

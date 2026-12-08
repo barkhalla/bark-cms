@@ -2,9 +2,16 @@
 	import { resolve } from '$app/paths';
 	import EntryForm from '#lib/components/EntryForm.svelte';
 	import PageBar from '#lib/components/PageBar.svelte';
+	import SaveButton from '#lib/components/SaveButton.svelte';
+	import { SaveState } from '#lib/save-state.svelte.ts';
+	import { onMount } from 'svelte';
 	import type { PageProps } from './$types';
 
 	let { data, form }: PageProps = $props();
+
+	// Feature 016
+	const save = new SaveState();
+	onMount(() => (save.ready = true));
 </script>
 
 <div data-editor>
@@ -14,13 +21,18 @@
 			<span aria-hidden="true">/</span>
 			<h1>New entry</h1>
 		{/snippet}
+		{#snippet status()}
+			{#if save.ready}
+				<span data-save-status role={save.step === 'failed' ? 'alert' : 'status'}>{save.step === 'clean' ? 'Not saved yet' : save.status}</span>
+			{/if}
+		{/snippet}
 		{#snippet actions()}
-			<button type="submit" form="entry-form" class="save">Save</button>
+			<SaveButton state={save} form="entry-form" />
 		{/snippet}
 	</PageBar>
 
 	<div class="editor-grid">
-		<EntryForm fields={data.collection.fields} values={form?.values ?? {}} errors={form?.errors} media={data.media} />
+		<EntryForm fields={data.collection.fields} values={form?.values ?? {}} errors={form?.errors} media={data.media} {save} />
 	</div>
 </div>
 
@@ -34,7 +46,4 @@
 		color: var(--ink);
 	}
 
-	.save {
-		min-width: 7.5rem;
-	}
 </style>

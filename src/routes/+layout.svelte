@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { afterNavigate } from '$app/navigation';
 	import { resolve } from '$app/paths';
-	import { page } from '$app/state';
+	import { navigating, page } from '$app/state';
 	import '../app.css';
 	import favicon from '#lib/assets/favicon.svg';
 	import Logo from '#lib/components/Logo.svelte';
@@ -22,6 +22,13 @@
 	);
 	const current = $derived(page.route.id?.startsWith('/[collection]') ? page.params.collection : undefined);
 	const here = (path: string) => page.url.pathname.startsWith(path);
+
+	// Feature 016: while the next page loads, say so. Opening a collection gets
+	// placeholder rows in the shape of entries; anything else just the line.
+	const loadingList = $derived(navigating.to?.route.id === '/[collection]');
+	const loadingLabel = $derived(
+		loadingList ? (data.collections.find((c) => c.name === navigating.to?.params?.collection)?.label ?? '') : ''
+	);
 
 	afterNavigate(() => {
 		menuOpen = false;
@@ -134,6 +141,7 @@
 		</aside>
 
 		<main>
+			{#if navigating.to}<div class="loading-line" data-loading-line aria-hidden="true"><span></span></div>{/if}
 			<div class="content">
 				{#if data.configError && page.url.pathname !== resolve('/settings/raw')}
 					<h1>Configuration problem</h1>
@@ -141,6 +149,16 @@
 					<p class="muted">
 						Fix <code>bark.config.yml</code> in your editor, or <a href={resolve('/settings/raw')}>edit it here as text</a>.
 					</p>
+				{:else if loadingList}
+					<div class="placeholder" data-placeholder-rows>
+						<p class="visually-hidden" role="status">Loading {loadingLabel}</p>
+						<h1>{loadingLabel}</h1>
+						<ul aria-hidden="true">
+							{#each [62, 48, 70, 55] as width, i (i)}
+								<li><span style:width="{width}%"></span><span style:width="20%"></span></li>
+							{/each}
+						</ul>
+					</div>
 				{:else}
 					{@render children()}
 				{/if}
@@ -311,7 +329,61 @@
 	}
 
 	main {
+		position: relative;
 		min-width: 0;
+	}
+
+	/* Feature 016 */
+	.loading-line {
+		position: fixed;
+		z-index: 40;
+		top: 0;
+		left: var(--sidebar);
+		right: 0;
+		height: 2px;
+		overflow: hidden;
+	}
+
+	.loading-line span {
+		display: block;
+		width: 30%;
+		height: 100%;
+		background: var(--ink);
+		animation: bark-run 1.2s ease-in-out infinite;
+	}
+
+	.placeholder ul {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+		border-top: 1px solid var(--rule);
+	}
+
+	.placeholder li {
+		display: flex;
+		flex-direction: column;
+		gap: 0.5rem;
+		padding: 1rem 0;
+		border-bottom: 1px solid var(--soft);
+	}
+
+	.placeholder li span {
+		display: block;
+		height: 0.8rem;
+		border-radius: min(var(--radius), 4px);
+		background: var(--hover);
+		animation: bark-pulse 1.4s ease-in-out infinite;
+	}
+
+	.placeholder li span + span {
+		height: 0.6rem;
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.loading-line span,
+		.placeholder li span {
+			animation-duration: 3s;
+		}
 	}
 
 	.content {
@@ -339,6 +411,10 @@
 	@media (max-width: 56rem) {
 		.shell {
 			display: block;
+		}
+
+		.loading-line {
+			left: 0;
 		}
 
 		.sidebar-head {

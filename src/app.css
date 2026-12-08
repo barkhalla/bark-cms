@@ -14,6 +14,7 @@
 	--accent: #000;
 	--accent-ink: #fff;
 	--accent-shadow: none;
+	--error: #b42318;
 	--scrim: rgba(0, 0, 0, 0.35);
 	--radius: 0;
 	--font-text: 'Lora', Georgia, serif;
@@ -65,6 +66,7 @@
 	--accent: #f2f2f2;
 	--accent-ink: #111111;
 	--scrim: rgba(0, 0, 0, 0.6);
+	--error: #ff9b8f;
 	--chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%23f2f2f2' stroke-width='1.5'/%3E%3C/svg%3E");
 	color-scheme: dark;
 }
@@ -95,6 +97,7 @@
 		--accent: #f2f2f2;
 		--accent-ink: #111111;
 		--scrim: rgba(0, 0, 0, 0.6);
+	--error: #ff9b8f;
 		--chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%23f2f2f2' stroke-width='1.5'/%3E%3C/svg%3E");
 		color-scheme: dark;
 	}
@@ -352,4 +355,36 @@ html[data-theme='soft'] textarea {
 	border-color: var(--rule);
 	border-radius: calc(var(--radius) + 2px);
 	background: var(--field-bg);
+}
+
+/* Feature 016: motion for the in-between states */
+@keyframes bark-spin {
+	to {
+		transform: rotate(360deg);
+	}
+}
+
+@keyframes bark-run {
+	from {
+		transform: translateX(-100%);
+	}
+	to {
+		transform: translateX(340%);
+	}
+}
+
+@keyframes bark-pulse {
+	50% {
+		opacity: 0.45;
+	}
+}
+
+.spin {
+	animation: bark-spin 0.8s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.spin {
+		animation-duration: 3s;
+	}
 }
