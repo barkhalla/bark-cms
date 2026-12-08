@@ -28,7 +28,9 @@
 	}
 
 	read().then((version) => {
-		if (!version || !version.liveReload) return; // off, or no Bark build here (bark dev)
+		if (!version) return; // no Bark build here (bark dev): nothing to watch
+		// Keep watching while it's off too: the deploy that turns it on must reach
+		// pages that are already open (found on Netlify, 2026-12-08).
 		first = version.id;
 		setInterval(check, EVERY_MS);
 		document.addEventListener('visibilitychange', check);

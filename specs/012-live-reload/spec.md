@@ -46,6 +46,7 @@
 1. **Given** a site page that includes the script and live reload on, **When** `version.json` gets a new id, **Then** the page reloads (checked when the tab becomes visible, and every 20 s).
 2. **Given** the id is unchanged, **Then** the page doesn't reload.
 3. **Given** live reload is off, **When** the id changes, **Then** the page doesn't reload.
+4. **Given** a page opened while live reload was off, **When** a deploy goes live that turns it on, **Then** the page reloads. *(Added 2026-12-08: found on Netlify, where the script stopped for good when it first read "off", so pages already open never noticed the box being ticked.)*
 
 ### Edge Cases
 

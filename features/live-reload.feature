@@ -50,6 +50,12 @@ Feature: Live reload for the site
     Then the page has reloaded
 
   @US3 @ui @js
+  Scenario: A page opened while live reload was off reloads once a deploy turns it on
+    Given a site page that includes Bark's live reload script, with live reload off
+    When a new deploy turns live reload on and the tab becomes visible
+    Then the page has reloaded
+
+  @US3 @ui @js
   Scenario: With live reload off, a new deploy doesn't reload the page
     Given a site page that includes Bark's live reload script, with live reload off
     When a new deploy goes live and the tab becomes visible
