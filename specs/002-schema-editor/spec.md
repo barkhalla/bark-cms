@@ -104,6 +104,8 @@ Power users can open the configuration as text in Settings, edit it and save. Th
 
 ### Edge Cases
 
+- **Lines a save didn't touch keep their formatting** *(added 2026-12-08, found on the test project)*: adding a field must not respace `[Steam, itch.io]` as `[ Steam, itch.io ]` elsewhere in the file. Bark keeps the spacing the file uses inside list brackets and inside map braces, each on its own.
+
 - **Comments in the config**: Comments and blank lines in `bark.config.yml` that are not on a changed line survive every save.
 - **Invalid changes**: Any change that would make the config invalid (empty label, duplicate field name, unknown type, folder outside the content root) is rejected with the same message the config loader would show, and the file is not written.
 - **Last collection / last field**: Removing the last collection or a collection's last field is refused with an explanation.

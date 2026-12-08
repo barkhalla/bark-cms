@@ -1,3 +1,4 @@
+import { stringifyLike } from './yaml-style.ts';
 import { isMap, isSeq, parseDocument, type Document, type YAMLMap, type YAMLSeq } from 'yaml';
 import { CONFIG_FILE, ConfigError, RESERVED, validateConfig, type Config, type FieldType } from './config';
 import { ConflictError, joinPath, type Change, type Expect, type Files } from './files';
@@ -317,7 +318,7 @@ export class SchemaEditor {
 			validateConfig(doc.toJS()); // FR-109: never write an invalid config
 			const extra = (await sideEffect?.()) ?? { changes: [], expect: {} };
 			await this.files.commit(
-				[{ path: CONFIG_FILE, text: doc.toString({ lineWidth: 0 }) }, ...extra.changes],
+				[{ path: CONFIG_FILE, text: stringifyLike(doc, current.text) }, ...extra.changes],
 				message,
 				{ [CONFIG_FILE]: current.sha, ...extra.expect }
 			);
