@@ -11,7 +11,7 @@ Already built: collections (001), schema editor (002), GitHub sign-in and roles 
 The design is the canvas "Bark CMS — sidebar layouts" (claude.ai artifact). Four features, in this order:
 
 - **014 · Sidebar and editor details** ✅ built: collections in a sidebar that scrolls, a filter, a folding menu on tablets and phones, the editor's details column and top-bar Save. Replaces 006's header menu. See `specs/014-sidebar/`.
-- **015 · Themes and dark mode**: Classic and Soft, each light and dark; Settings → Look: Theme and Appearance (match the computer / light / dark).
+- **015 · Themes and dark mode** ✅ built: Classic and Soft, each light and dark; Settings → Look: Theme and Appearance (match the computer / light / dark).
 - **016 · Saving and loading states**: nothing changed, unsaved, saving, saved, didn't save; a progress line and placeholder rows while pages load.
 - **017 · Panes layout**: collections, entries and the editor side by side; Settings → Look: Layout.
 

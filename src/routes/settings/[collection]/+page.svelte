@@ -412,7 +412,7 @@
 	}
 
 	summary.row:hover {
-		background: #f4f4f4;
+		background: var(--hover);
 	}
 
 	/* The open row: light grey and bold, so black stays for the main action */

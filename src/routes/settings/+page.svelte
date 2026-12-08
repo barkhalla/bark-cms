@@ -128,6 +128,44 @@
 	</form>
 </section>
 
+<!-- Feature 015: how Bark looks, for everyone who edits this site -->
+<section class="block">
+	<h2>Look</h2>
+	<p class="muted lead">How Bark looks for everyone who edits this site.</p>
+	<form method="POST" action="?/saveLook" class="panel look">
+		{#if errorFor('saveLook')}<p class="notice" role="alert">{errorFor('saveLook')}</p>{/if}
+		<input type="hidden" name="version" value={data.version} />
+		<fieldset>
+			<legend>Theme</legend>
+			<div class="choices">
+				{#each [{ value: 'classic', label: 'Classic', hint: 'Black on white, sharp lines, Lora throughout.' }, { value: 'soft', label: 'Soft', hint: 'Warm greys, rounded fields, a sans-serif for controls.' }] as t (t.value)}
+					<label class="choice-card">
+						<span class="sample {t.value}" aria-hidden="true"><span class="aa">Aa</span><span class="btn">Save</span><span class="field"></span></span>
+						<span class="choice-text">
+							<input type="radio" name="theme" value={t.value} checked={data.look.theme === t.value} aria-describedby="theme-{t.value}-hint" />
+							<!-- the name is the label; the hint is its description -->
+							<span><strong>{t.label}</strong><span class="muted small" id="theme-{t.value}-hint" aria-hidden="true">{t.hint}</span></span>
+						</span>
+					</label>
+				{/each}
+			</div>
+		</fieldset>
+		<fieldset>
+			<legend>Appearance</legend>
+			<p class="muted small">Light or dark. Each theme has both.</p>
+			<div class="pills">
+				{#each [{ value: 'system', label: 'Match the computer' }, { value: 'light', label: 'Always light' }, { value: 'dark', label: 'Always dark' }] as a (a.value)}
+					<label class="pill">
+						<input type="radio" name="appearance" value={a.value} checked={data.look.appearance === a.value} />
+						{a.label}
+					</label>
+				{/each}
+			</div>
+		</fieldset>
+		<button type="submit">Save look</button>
+	</form>
+</section>
+
 <!-- Feature 012: settings that concern the public site -->
 <section class="block">
 	<h2>Site</h2>
@@ -281,5 +319,130 @@
 		justify-content: flex-end;
 		gap: 0.75rem;
 		margin-top: 1.25rem;
+	}
+
+	/* Feature 015: Look */
+	.look fieldset {
+		border: 0;
+		margin: 0 0 1.75rem;
+		padding: 0;
+	}
+
+	.look legend {
+		padding: 0;
+		margin-bottom: 0.25rem;
+		font-weight: 600;
+	}
+
+	.choices {
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+		gap: 1rem;
+		margin-top: 0.5rem;
+	}
+
+	.choice-card {
+		display: flex;
+		flex-direction: column;
+		gap: 0.75rem;
+		padding: 0.9rem;
+		border: 1px solid var(--soft);
+		border-radius: var(--radius);
+		cursor: pointer;
+	}
+
+	.choice-card:has(input:checked) {
+		border: 2px solid var(--ink);
+		padding: calc(0.9rem - 1px);
+	}
+
+	.choice-text {
+		display: flex;
+		gap: 0.6rem;
+		align-items: baseline;
+	}
+
+	.choice-text strong,
+	.choice-text .small {
+		display: block;
+	}
+
+	/* the samples show each theme as it is, whatever theme Bark uses now */
+	.sample {
+		display: flex;
+		align-items: center;
+		gap: 0.6rem;
+		height: 4.5rem;
+		padding: 0 1rem;
+		border: 1px solid #000;
+		background: #fff;
+		color: #000;
+	}
+
+	.sample .aa {
+		font-family: 'Lora', Georgia, serif;
+		font-size: 1.4rem;
+		font-weight: 600;
+	}
+
+	.sample .btn {
+		padding: 0.25rem 0.7rem;
+		background: #000;
+		color: #fff;
+		font-size: 0.75rem;
+		font-weight: 600;
+	}
+
+	.sample .field {
+		flex: 1;
+		height: 1px;
+		background: #000;
+	}
+
+	.sample.soft {
+		border-color: #e2e0da;
+		border-radius: 10px;
+		background: #f3f2ef;
+		color: #1a1a1a;
+	}
+
+	.sample.soft .btn {
+		border-radius: 6px;
+		background: #111;
+		font-family: system-ui, sans-serif;
+	}
+
+	.sample.soft .field {
+		height: 1.5rem;
+		border: 1px solid #e2e0da;
+		border-radius: 6px;
+		background: #fff;
+	}
+
+	.pills {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.6rem;
+		margin-top: 0.5rem;
+	}
+
+	.pill {
+		display: inline-flex;
+		align-items: center;
+		min-height: 2.5rem;
+		padding: 0 0.9rem;
+		border: 1px solid var(--soft);
+		border-radius: var(--radius);
+		cursor: pointer;
+	}
+
+	.pill:has(input:checked) {
+		border: 2px solid var(--ink);
+		padding: 0 calc(0.9rem - 1px);
+	}
+
+	.look input[type='radio'] {
+		accent-color: var(--ink);
+		margin: 0 0.5rem 0 0;
 	}
 </style>

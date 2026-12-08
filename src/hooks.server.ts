@@ -8,6 +8,7 @@ import {
   githubRepo,
   readSession,
 } from "#lib/server/auth.ts";
+import { DEFAULT_LOOK, type Look } from "#lib/server/cms/config.ts";
 import {
   ConfigError,
   fetchRole,
@@ -21,6 +22,9 @@ import {
 } from "#lib/server/setup.ts";
 
 const PUBLIC = ["/auth/"];
+
+const lookAttributes = (look: Look = DEFAULT_LOOK) =>
+  `data-theme="${look.theme}" data-appearance="${look.appearance}"`;
 
 const text = (status: number, body: string) =>
   new Response(body, {
@@ -36,8 +40,14 @@ let reported = false;
  */
 export const handle: Handle = async (input) => {
   let response: Response;
+  // Feature 015: the look goes on <html>, so the first paint is right (FR-1503)
+  const resolve: typeof input.resolve = (event, opts) =>
+    input.resolve(event, {
+      ...opts,
+      transformPageChunk: ({ html }) => html.replace("%bark.look%", lookAttributes(event.locals.look)),
+    });
   try {
-    response = await guard(input);
+    response = await guard({ ...input, resolve });
   } catch (e) {
     if (!isRedirect(e)) throw e;
     response = new Response(null, {

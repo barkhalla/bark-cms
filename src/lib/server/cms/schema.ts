@@ -1,6 +1,6 @@
 import { stringifyLike } from './yaml-style.ts';
 import { isMap, isSeq, parseDocument, type Document, type YAMLMap, type YAMLSeq } from 'yaml';
-import { CONFIG_FILE, ConfigError, RESERVED, validateConfig, type Config, type FieldType } from './config';
+import { CONFIG_FILE, ConfigError, DEFAULT_LOOK, RESERVED, validateConfig, type Config, type FieldType, type Look } from './config';
 import { ConflictError, joinPath, type Change, type Expect, type Files } from './files';
 import { parseMarkdown, serializeMarkdown } from './frontmatter';
 import { slugify } from './slug';
@@ -276,6 +276,28 @@ export class SchemaEditor {
 			if (!isMap(site)) return;
 			site.delete('live_reload');
 			if (site.items.length === 0) doc.delete('site');
+		});
+	}
+
+	// --- Look (feature 015) --------------------------------------------------------
+
+	/** Defaults (classic, system) are not written; `site` goes when nothing is left in it. */
+	setLook(input: Look, opts: SchemaOptions = {}): Promise<SchemaResult> {
+		return this.apply(opts, `Change Bark's look to ${input.theme}, ${input.appearance}`, (doc) => {
+			const keys: [string, string, string][] = [
+				['theme', input.theme, DEFAULT_LOOK.theme],
+				['appearance', input.appearance, DEFAULT_LOOK.appearance]
+			];
+			for (const [key, value, fallback] of keys) {
+				if (value !== fallback) {
+					topMap(doc, 'site').set(key, value);
+					continue;
+				}
+				const site = doc.get('site');
+				if (isMap(site)) site.delete(key);
+			}
+			const site = doc.get('site');
+			if (isMap(site) && site.items.length === 0) doc.delete('site');
 		});
 	}
 

@@ -38,8 +38,23 @@ export interface Config {
 	/** Feature 008: shared lists of options, by name */
 	lists: Record<string, string[]>;
 	media?: Media;
-	/** Feature 012: settings that concern the site, not the CMS */
-	site: { liveReload: boolean };
+	/** Feature 012: settings that concern the site; feature 015: how Bark looks */
+	site: Site;
+}
+
+/** Feature 015 */
+export const THEMES = ['classic', 'soft'] as const;
+export const APPEARANCES = ['system', 'light', 'dark'] as const;
+export type Theme = (typeof THEMES)[number];
+export type Appearance = (typeof APPEARANCES)[number];
+export interface Look {
+	theme: Theme;
+	appearance: Appearance;
+}
+export const DEFAULT_LOOK: Look = { theme: 'classic', appearance: 'system' };
+
+export interface Site extends Look {
+	liveReload: boolean;
 }
 
 /** Collection names taken by Bark's own pages. */
@@ -153,12 +168,23 @@ export function validateConfig(raw: unknown): Config {
 	return { collections, lists, site, ...(media ? { media } : {}) };
 }
 
-function validateSite(raw: unknown): Config['site'] {
-	const live = (raw as { live_reload?: unknown } | null | undefined)?.live_reload;
+function validateSite(raw: unknown): Site {
+	const site = (raw ?? {}) as { live_reload?: unknown; theme?: unknown; appearance?: unknown };
+	const live = site.live_reload;
 	if (live !== undefined && typeof live !== 'boolean') {
 		throw new ConfigError('site.live_reload must be true or false');
 	}
-	return { liveReload: live === true };
+	return {
+		liveReload: live === true,
+		theme: oneOf(site.theme, THEMES, DEFAULT_LOOK.theme, 'site.theme must be classic or soft'),
+		appearance: oneOf(site.appearance, APPEARANCES, DEFAULT_LOOK.appearance, 'site.appearance must be system, light or dark')
+	};
+}
+
+function oneOf<T extends string>(value: unknown, allowed: readonly T[], fallback: T, message: string): T {
+	if (value === undefined || value === null) return fallback;
+	if (typeof value === 'string' && (allowed as readonly string[]).includes(value)) return value as T;
+	throw new ConfigError(message);
 }
 
 /** A folder inside the content root, without leading "./" or trailing "/". */

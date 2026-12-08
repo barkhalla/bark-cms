@@ -1,11 +1,14 @@
 // See https://svelte.dev/docs/kit/types#app.d.ts
 import type { User } from '#lib/server/auth.ts';
+import type { Look } from '#lib/server/cms/config.ts';
 
 declare global {
 	namespace App {
 		interface Locals {
 			/** Set by hooks.server.ts for every request that gets past sign-in. */
 			user: User | null;
+			/** Feature 015: set by the root layout, written onto <html> by hooks.server.ts */
+			look?: Look;
 		}
 	}
 }
