@@ -35,7 +35,7 @@ The pattern is the one already running in `keenanprojects` (`packages/shared/src
   ```
 
   `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET`, `FILES_LINK_SECRET` in `src/env.ts`, all optional: without them the `file` field falls back to a plain URL input, and `bark dev` works offline. On Netlify, add `R2_BUCKET` to `SECRETS_SCAN_OMIT_KEYS` (the bucket name isn't a secret, and the scan would fail the build).
-- **Bucket setup** (documented in the README, done once in the Cloudflare dashboard → R2 → bucket → Settings):
+- **Bucket setup** (to be documented in docs/deploying.md, done once in the Cloudflare dashboard → R2 → bucket → Settings):
   - An API token with Object Read & Write on that bucket only.
   - **CORS policy with the CMS URL.** Without it the browser's `PUT` is blocked. List every origin the CMS runs on (the production site, Netlify deploy previews if editors use them, and `localhost` for `bark dev`). Origins are scheme + host + port, without the `/admin` path:
 
@@ -65,6 +65,6 @@ Walk through `specs/011-production-hardening/quickstart.md` once against the rea
 
 ## Later
 
-- Entry search and draft filter (the "Your turn" exercise in the README).
+- Entry search and draft filter (the "Your first feature" exercise in CONTRIBUTING.md).
 - Deleting an entry with the same `ConfirmDialog` as Settings.
 - A review workflow: editors open pull requests instead of committing to main (deferred in 003, clarification Q2).

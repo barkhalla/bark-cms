@@ -21,4 +21,4 @@ In a real project, replace `"bark-cms": "file:../.."` with a pinned version:
 "bark-cms": "github:barkhalla/bark-cms#v0.2.1"
 ```
 
-On Netlify, also set the GitHub variables from Bark's README (`GITHUB_REPO`, `GITHUB_CONTENT_DIR=src/content`, …) so the hosted CMS edits this repository.
+On Netlify, also set the GitHub variables from Bark's docs/deploying.md (`GITHUB_REPO`, `GITHUB_CONTENT_DIR=src/content`, …) so the hosted CMS edits this repository.

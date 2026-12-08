@@ -13,4 +13,4 @@ GITHUB_REPO=you/your-site GITHUB_CLIENT_ID=… GITHUB_CLIENT_SECRET=… \
 SESSION_SECRET=$(openssl rand -base64 32) npm run dev
 ```
 
-The GitHub App's callback URL must then be `http://localhost:5173/auth/callback`. Deployment: README "Deploying to Netlify".
+The GitHub App's callback URL must then be `http://localhost:5173/auth/callback`. Deployment: docs/deploying.md, "Netlify with GitHub sign-in".
