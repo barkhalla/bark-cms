@@ -1,0 +1,185 @@
+import type { Config, Media } from './config';
+import { ConflictError, gitBlobSha, joinPath, type Change, type Files, type ListedFile } from './files';
+import { parseMarkdown } from './frontmatter';
+import { slugify } from './slug';
+
+/** Feature 009: Netlify takes 6 MB per request, and the body arrives base64-encoded (+33 %). */
+export const MAX_IMAGE_BYTES = 4 * 1024 * 1024;
+
+export interface MediaFile {
+	name: string;
+	/** What entries store, e.g. "/media/eytran.png" */
+	url: string;
+	size: number;
+	/** "collection/slug" of every entry that uses it */
+	usedBy: string[];
+}
+
+export type MediaResult = { ok: true } | { ok: false; error: string };
+
+export type Prepared =
+	| { ok: true; url: string; change?: Change; path: string }
+	| { ok: false; error: string };
+
+const IMAGE_TYPES: { ext: string; mime: string; test: (b: Buffer) => boolean }[] = [
+	{ ext: 'png', mime: 'image/png', test: (b) => b.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])) },
+	{ ext: 'jpg', mime: 'image/jpeg', test: (b) => b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff },
+	{ ext: 'gif', mime: 'image/gif', test: (b) => /^GIF8[79]a/.test(b.subarray(0, 6).toString('latin1')) },
+	{ ext: 'webp', mime: 'image/webp', test: (b) => b.subarray(0, 4).toString('latin1') === 'RIFF' && b.subarray(8, 12).toString('latin1') === 'WEBP' },
+	{ ext: 'avif', mime: 'image/avif', test: (b) => b.subarray(4, 8).toString('latin1') === 'ftyp' && /^avi[fs]$/.test(b.subarray(8, 12).toString('latin1')) }
+];
+
+const MIME_BY_EXT: Record<string, string> = { jpeg: 'image/jpeg', ...Object.fromEntries(IMAGE_TYPES.map((t) => [t.ext, t.mime])) };
+
+/** FR-904: the type comes from the bytes, never from the name. SVG is not an image here. */
+export function sniffImage(bytes: Buffer) {
+	return IMAGE_TYPES.find((t) => t.test(bytes)) ?? null;
+}
+
+/** Content-Type for serving a stored file; null for anything that isn't one of our images. */
+export function contentType(name: string): string | null {
+	return MIME_BY_EXT[name.split('.').pop()!.toLowerCase()] ?? null;
+}
+
+/** A plain file name directly in the media folder: no folders, no "..", no hidden files. */
+export function isSafeMediaName(name: string): boolean {
+	return /^[A-Za-z0-9][A-Za-z0-9._ -]*$/.test(name) && !name.includes('..');
+}
+
+const nameOf = (path: string) => path.split('/').pop()!;
+
+/**
+ * The media folder (feature 009). Framework-free like the rest of the domain,
+ * so Cucumber tests it directly on both storages.
+ */
+export class MediaLibrary {
+	constructor(
+		readonly files: Files,
+		readonly config: Config & { media: Media }
+	) {}
+
+	get media(): Media {
+		return this.config.media;
+	}
+
+	urlOf(name: string): string {
+		return `${this.media.url}/${name}`;
+	}
+
+	/** "/media/eytran.png" → "eytran.png"; null for values outside the media folder (external URLs). */
+	fileOf(value: string): string | null {
+		const prefix = `${this.media.url}/`;
+		if (!value.startsWith(prefix)) return null;
+		const name = value.slice(prefix.length);
+		return isSafeMediaName(name) ? name : null;
+	}
+
+	/** Is this value under the media URL at all (even if the rest is malformed)? */
+	owns(value: string): boolean {
+		return value.startsWith(`${this.media.url}/`);
+	}
+
+	pathOf(name: string): string {
+		return joinPath(this.media.folder, name);
+	}
+
+	async listed(): Promise<ListedFile[]> {
+		return (await this.files.list(this.media.folder)).filter((f) => isSafeMediaName(nameOf(f.path)));
+	}
+
+	async read(name: string) {
+		if (!isSafeMediaName(name) || !contentType(name)) return null;
+		return this.files.readBytes(this.pathOf(name));
+	}
+
+	async list(): Promise<MediaFile[]> {
+		const usage = await this.usage();
+		return (await this.listed())
+			.map((f) => {
+				const name = nameOf(f.path);
+				const url = this.urlOf(name);
+				return { name, url, size: f.size, usedBy: usage.get(url) ?? [] };
+			})
+			.sort((a, b) => a.name.localeCompare(b.name));
+	}
+
+	/**
+	 * Check an uploaded file and choose its name (FR-903, FR-904).
+	 * Returns the change to commit, or none if the same bytes are already there.
+	 */
+	async prepare(label: string, file: File, taken?: ListedFile[]): Promise<Prepared> {
+		if (file.size > MAX_IMAGE_BYTES) return { ok: false, error: `${label} is larger than 4 MB` };
+		const bytes = Buffer.from(await file.arrayBuffer());
+		const type = sniffImage(bytes);
+		if (!type) return { ok: false, error: `${label} must be a PNG, JPEG, GIF, WebP or AVIF image` };
+
+		const existing = new Map((taken ?? (await this.listed())).map((f) => [nameOf(f.path), f.sha]));
+		const base = slugify(file.name.replace(/\.[^.]*$/, ''));
+		const sha = gitBlobSha(bytes);
+		for (let n = 1; ; n++) {
+			const name = `${n === 1 ? base : `${base}-${n}`}.${type.ext}`;
+			const path = this.pathOf(name);
+			const there = existing.get(name);
+			if (there === sha) return { ok: true, url: this.urlOf(name), path }; // reuse
+			if (there === undefined) return { ok: true, url: this.urlOf(name), path, change: { path, bytes } };
+		}
+	}
+
+	/** The Media page's upload: the file alone, one commit. */
+	async upload(file: File): Promise<MediaResult & { url?: string }> {
+		const prepared = await this.prepare('The file', file);
+		if (!prepared.ok) return prepared;
+		if (prepared.change) {
+			try {
+				await this.files.commit([prepared.change], `Upload ${prepared.path}`, { [prepared.path]: null });
+			} catch (e) {
+				if (e instanceof ConflictError) return { ok: false, error: 'Someone uploaded a file with the same name — try again' };
+				throw e;
+			}
+		}
+		return { ok: true, url: prepared.url };
+	}
+
+	/** FR-906: only files no entry uses, only after confirmation. Admin-only is checked by the route. */
+	async remove(name: string, confirmed: boolean): Promise<MediaResult> {
+		if (!confirmed) return { ok: false, error: 'Tick the box to confirm.' };
+		const file = (await this.listed()).find((f) => nameOf(f.path) === name);
+		if (!file) return { ok: false, error: `${name} is not in the media folder` };
+		const users = (await this.usage()).get(this.urlOf(name)) ?? [];
+		if (users.length) return { ok: false, error: `${name} is used by ${users.join(', ')}` };
+		try {
+			await this.files.commit([{ path: file.path, delete: true }], `Delete ${file.path}`, { [file.path]: file.sha });
+		} catch (e) {
+			if (e instanceof ConflictError) return { ok: false, error: `${name} was changed by someone else — reload` };
+			throw e;
+		}
+		return { ok: true };
+	}
+
+	/** stored URL → entries that use it, across every image field of every collection. */
+	async usage(): Promise<Map<string, string[]>> {
+		const usage = new Map<string, string[]>();
+		for (const collection of this.config.collections) {
+			const fields = collection.fields.filter((f) => f.type === 'image');
+			if (!fields.length) continue;
+			for (const file of await this.files.readDir(collection.folder)) {
+				if (!file.path.endsWith('.md')) continue;
+				let data;
+				try {
+					({ data } = parseMarkdown(file.text));
+				} catch {
+					continue;
+				}
+				const entry = `${collection.name}/${nameOf(file.path).slice(0, -3)}`;
+				for (const field of fields) {
+					const value = data[field.name];
+					if (typeof value !== 'string') continue;
+					const list = usage.get(value) ?? [];
+					if (!list.includes(entry)) list.push(entry);
+					usage.set(value, list);
+				}
+			}
+		}
+		return usage;
+	}
+}

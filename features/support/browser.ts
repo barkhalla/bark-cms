@@ -21,7 +21,8 @@ const UI_ROOT = join(tmpdir(), 'bark-ui-content');
 export const BASE_PATH = (process.env.BARK_BASE_PATH ?? '').replace(/^\/*|\/*$/g, '').replace(/^(.+)$/, '/$1');
 
 const SERVERS = {
-	local: { port: 4319, env: { BARK_ROOT: UI_ROOT, BARK_LOCAL: '1' } },
+	// adapter-node refuses bodies over 512K by default; uploads (feature 009) need 4 MB + fields
+	local: { port: 4319, env: { BARK_ROOT: UI_ROOT, BARK_LOCAL: '1', BODY_SIZE_LIMIT: '5M' } },
 	github: {
 		port: 4320,
 		env: {
@@ -30,7 +31,8 @@ const SERVERS = {
 			GITHUB_WEB_URL: `http://localhost:${FAKE_GITHUB_PORT}`,
 			GITHUB_CLIENT_ID: 'test-client',
 			GITHUB_CLIENT_SECRET: 'test-secret',
-			SESSION_SECRET: 'test-session-secret-that-is-long-enough'
+			SESSION_SECRET: 'test-session-secret-that-is-long-enough',
+			BODY_SIZE_LIMIT: '5M'
 		}
 	}
 } as const;

@@ -13,6 +13,7 @@ import {
 	type EntrySummary,
 	type Files,
 	type GitHubRepo,
+	type MediaFile,
 	type SaveResult,
 	type SchemaResult
 } from '../../src/lib/server/cms/index';
@@ -43,6 +44,9 @@ export class BarkWorld extends World<{ backend?: Backend }> {
 	schemaResult?: SchemaResult;
 	settingsVersion?: string;
 	loadedSha: Record<string, string> = {};
+	checkErrors?: string[];
+	mediaList?: MediaFile[];
+	mediaResult?: { ok: true } | { ok: false; error: string };
 
 	page?: Page; // only set in @ui scenarios
 	/** origin + CMS base path */
@@ -91,17 +95,21 @@ export class BarkWorld extends World<{ backend?: Backend }> {
 
 	// --- raw file access for Given/Then (bypasses Bark) -------------------------
 
-	writeFile(relative: string, content: string) {
+	writeFile(relative: string, content: string | Buffer) {
 		if (this.backend === 'github') return fakeGitHub.setFile(relative, content);
 		const path = join(this.root, relative);
 		mkdirSync(dirname(path), { recursive: true });
 		writeFileSync(path, content);
 	}
 
-	readText(relative: string): string | undefined {
+	readBytes(relative: string): Buffer | undefined {
 		if (this.backend === 'github') return fakeGitHub.files().get(relative);
 		const path = join(this.root, relative);
-		return existsSync(path) ? readFileSync(path, 'utf8') : undefined;
+		return existsSync(path) ? readFileSync(path) : undefined;
+	}
+
+	readText(relative: string): string | undefined {
+		return this.readBytes(relative)?.toString('utf8');
 	}
 
 	fileExists(relative: string) {
@@ -144,6 +152,10 @@ export class BarkWorld extends World<{ backend?: Backend }> {
 						: existing?.data[field.name];
 			if (field.type === 'boolean') {
 				if (value === true || value === 'true' || value === 'on') form.set(field.name, 'on');
+			} else if (field.type === 'select' && field.multiple) {
+				// One form entry per ticked checkbox; "a, b" in a table means two
+				const list = Array.isArray(value) ? value : String(value ?? '').split(',');
+				for (const v of list.map((v) => String(v).trim()).filter(Boolean)) form.append(field.name, v);
 			} else {
 				form.set(field.name, value == null ? '' : String(value));
 			}

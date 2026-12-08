@@ -9,7 +9,7 @@
 <p class="crumb"><a href={resolve('/[collection]', { collection: data.collection.name })}>← {data.collection.label}</a></p>
 <h1>New entry</h1>
 
-<EntryForm fields={data.collection.fields} values={form?.values ?? {}} errors={form?.errors} />
+<EntryForm fields={data.collection.fields} values={form?.values ?? {}} errors={form?.errors} media={data.media} />
 
 <style>
 	.crumb {

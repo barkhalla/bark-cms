@@ -1,33 +1,65 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
 	import type { Field } from '#lib/server/cms/config.ts';
+	import { previewSrc, type MediaInfo } from '#lib/media.ts';
 
 	interface Props {
 		fields: Field[];
-		values: Record<string, string | boolean>;
+		values: Record<string, string | boolean | string[]>;
 		errors?: Record<string, string>;
 		action?: string;
 		/** Version of the entry this form was loaded with (FR-206). */
 		sha?: string;
+		/** Feature 009: the media folder, for image fields */
+		media?: MediaInfo | null;
 	}
 
-	let { fields, values, errors = {}, action = '', sha }: Props = $props();
+	let { fields, values, errors = {}, action = '', sha, media = null }: Props = $props();
+
+	const hasImages = $derived(fields.some((f) => f.type === 'image'));
+	const asList = (v: unknown) => (Array.isArray(v) ? v.map(String) : v ? [String(v)] : []);
+	/** Feature 008: stored values that are no longer options stay visible, so saving keeps them */
+	const extra = (field: Field) => asList(values[field.name]).filter((v) => !field.options?.includes(v));
 </script>
 
 <!-- Works as a plain HTML form; use:enhance only avoids the full page reload (FR-012). -->
-<form method="POST" {action} use:enhance novalidate>
+<form
+	method="POST"
+	{action}
+	use:enhance
+	novalidate
+	enctype={hasImages ? 'multipart/form-data' : undefined}
+>
 	{#if errors._}<p class="notice" role="alert">{errors._}</p>{/if}
 	{#if sha}<input type="hidden" name="sha" value={sha} />{/if}
 
 	{#each fields as field (field.name)}
 		{@const id = `field-${field.name}`}
 		{@const error = errors[field.name]}
+		{@const describedby = error ? `${id}-error` : undefined}
 		<div class="field" class:invalid={error}>
 			{#if field.type === 'boolean'}
 				<label>
 					<input type="checkbox" name={field.name} checked={values[field.name] === true} />
 					{field.label}
 				</label>
+			{:else if field.type === 'select' && field.multiple}
+				<fieldset aria-describedby={describedby}>
+					<legend>
+						{field.label}{#if field.required}<span aria-hidden="true">&thinsp;*</span>{/if}
+					</legend>
+					{#each [...(field.options ?? []), ...extra(field)] as option (option)}
+						<label class="choice">
+							<input
+								type="checkbox"
+								name={field.name}
+								value={option}
+								checked={asList(values[field.name]).includes(option)}
+							/>
+							{option}{#if !field.options?.includes(option)}<span class="muted"> (not in the list)</span>{/if}
+						</label>
+					{/each}
+				</fieldset>
 			{:else}
 				<label for={id}>
 					{field.label}{#if field.required}<span aria-hidden="true">&thinsp;*</span>{/if}
@@ -40,7 +72,7 @@
 						value={values[field.name] ?? ''}
 						required={field.required}
 						aria-invalid={!!error}
-						aria-describedby={error ? `${id}-error` : undefined}
+						aria-describedby={describedby}
 					/>
 				{:else if field.type === 'date'}
 					<input
@@ -50,8 +82,47 @@
 						value={values[field.name] ?? ''}
 						required={field.required}
 						aria-invalid={!!error}
-						aria-describedby={error ? `${id}-error` : undefined}
+						aria-describedby={describedby}
 					/>
+				{:else if field.type === 'select'}
+					{@const current = String(values[field.name] ?? '')}
+					<select {id} name={field.name} required={field.required} aria-invalid={!!error} aria-describedby={describedby}>
+						<option value="">—</option>
+						{#each field.options ?? [] as option (option)}
+							<option value={option} selected={option === current}>{option}</option>
+						{/each}
+						{#each extra(field) as option (option)}
+							<option value={option} selected>{option} (not in the list)</option>
+						{/each}
+					</select>
+				{:else if field.type === 'image'}
+					{@const current = String(values[field.name] ?? '')}
+					{@const src = media ? previewSrc(current, media) : null}
+					<div class="image">
+						{#if src}
+							<img {src} alt={field.label} />
+						{/if}
+						<div class="image-inputs">
+							<input
+								{id}
+								type="text"
+								name={field.name}
+								value={current}
+								list={media?.files.length ? `${id}-files` : undefined}
+								placeholder={media ? `${media.url}/…` : ''}
+								aria-invalid={!!error}
+								aria-describedby={describedby}
+							/>
+							{#if media?.files.length}
+								<datalist id="{id}-files">
+									{#each media.files as url (url)}<option value={url}></option>{/each}
+								</datalist>
+							{/if}
+							<label class="upload" for="{id}-upload">Upload an image</label>
+							<input id="{id}-upload" type="file" name="{field.name}__upload" accept="image/png,image/jpeg,image/gif,image/webp,image/avif" />
+							<p class="muted hint">PNG, JPEG, GIF, WebP or AVIF, up to 4 MB. It’s saved with the entry.</p>
+						</div>
+					</div>
 				{:else}
 					<textarea
 						{id}
@@ -59,7 +130,7 @@
 						rows={field.type === 'markdown' ? 14 : 4}
 						required={field.required}
 						aria-invalid={!!error}
-						aria-describedby={error ? `${id}-error` : undefined}>{values[field.name] ?? ''}</textarea
+						aria-describedby={describedby}>{values[field.name] ?? ''}</textarea
 					>
 				{/if}
 			{/if}
@@ -80,7 +151,68 @@
 	}
 
 	.invalid input,
-	.invalid textarea {
+	.invalid textarea,
+	.invalid select {
 		border-width: 2px;
+	}
+
+	/* Like the text inputs: full width, a line underneath; the chevron comes from app.css */
+	select {
+		width: 100%;
+		font: inherit;
+		color: inherit;
+		background-color: var(--paper);
+		border: 0;
+		border-bottom: 1px solid var(--ink);
+		border-radius: 0;
+		padding: 0.4rem 2.4rem 0.4rem 0;
+		background-position: right 0.2rem center;
+	}
+
+	fieldset {
+		border: 0;
+		margin: 0;
+		padding: 0;
+	}
+
+	legend {
+		padding: 0;
+		margin-bottom: 0.35rem;
+	}
+
+	.choice {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.35rem;
+		margin: 0 1.25rem 0.25rem 0;
+	}
+
+	.image {
+		display: flex;
+		gap: 1.25rem;
+		align-items: flex-start;
+	}
+
+	.image img {
+		width: 6rem;
+		height: 6rem;
+		object-fit: contain;
+		border: 1px solid var(--rule);
+		background: #f4f4f4;
+	}
+
+	.image-inputs {
+		flex: 1;
+	}
+
+	.upload {
+		margin-top: 0.9rem;
+		font-size: 0.9rem;
+	}
+
+	.hint {
+		margin: 0.35rem 0 0;
+		font-size: 0.8rem;
+		font-style: italic;
 	}
 </style>

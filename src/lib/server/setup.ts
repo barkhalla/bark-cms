@@ -3,6 +3,8 @@ import * as env from "$app/env/private";
 
 /** Requests larger than this are refused before any handler runs (FR-1104). */
 export const MAX_REQUEST_BYTES = 512 * 1024;
+/** Feature 009 (FR-908): a request that carries an image: 4 MB plus room for the other fields. */
+export const MAX_UPLOAD_REQUEST_BYTES = 4 * 1024 * 1024 + 64 * 1024;
 const MIN_SECRET_LENGTH = 32;
 
 export type Setup = { mode: "local" | "github"; problems: string[] };

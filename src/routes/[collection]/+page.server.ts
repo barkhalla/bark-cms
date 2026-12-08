@@ -9,6 +9,7 @@ export const load: PageServerLoad = async ({ params, url, locals }) => {
 
 	return {
 		collection: { name: collection.name, label: collection.label },
+		mediaUrl: (await store.config()).media?.url ?? null,
 		entries: await store.list(collection.name),
 		deleted: url.searchParams.get('deleted')
 	};

@@ -4,18 +4,34 @@ import { resolve } from '$app/paths';
 import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ url, locals }) => {
-	const { collections } = await getStore(locals).config();
+	const config = await getStore(locals).config();
+	const removeList = url.searchParams.get('removeList');
 	return {
 		version: await getSchemaEditor(locals).version(),
-		collections: collections.map((c) => ({
+		collections: config.collections.map((c) => ({
 			name: c.name,
 			label: c.label,
 			folder: c.folder,
 			fields: c.fields.length
 		})),
-		removed: url.searchParams.get('removed')
+		// Feature 008: shared lists, with the fields that use them
+		lists: Object.entries(config.lists).map(([name, items]) => ({
+			name,
+			items,
+			usedBy: config.collections.flatMap((c) =>
+				c.fields.filter((f) => f.list === name).map((f) => `${c.label} → ${f.label}`)
+			)
+		})),
+		// Feature 009
+		media: config.media ?? null,
+		removingList: removeList && removeList in config.lists ? removeList : null,
+		removed: url.searchParams.get('removed'),
+		saved: url.searchParams.get('saved')
 	};
 };
+
+const items = (text: string | undefined) => (text ?? '').split(/\r?\n/).map((i) => i.trim()).filter(Boolean);
+const saved = (what: string) => `${resolve('/settings')}?saved=${what}`;
 
 export const actions: Actions = {
 	addCollection: async ({ request, locals }) => {
@@ -30,5 +46,33 @@ export const actions: Actions = {
 			resolve('/settings/[collection]?saved=1', { collection: name ?? '' }),
 			'addCollection'
 		);
+	},
+
+	saveList: async ({ request, locals }) => {
+		const { get, opts } = await readForm(request);
+		const name = get('name')?.trim() ?? '';
+		const result = await getSchemaEditor(locals).setList(name, items(get('items')), opts);
+		return finish(result, saved('list'), `list:${name}`);
+	},
+
+	addList: async ({ request, locals }) => {
+		const { get, opts } = await readForm(request);
+		const result = await getSchemaEditor(locals).setList(get('name')?.trim() ?? '', items(get('items')), opts);
+		return finish(result, saved('list'), 'addList');
+	},
+
+	removeList: async ({ request, locals }) => {
+		const { get, opts } = await readForm(request);
+		const result = await getSchemaEditor(locals).removeList(get('name') ?? '', opts);
+		return finish(result, saved('list'), `list:${get('name')}`);
+	},
+
+	saveMedia: async ({ request, locals }) => {
+		const { get, opts } = await readForm(request);
+		const result = await getSchemaEditor(locals).setMedia(
+			{ folder: get('folder') ?? '', url: get('url') ?? '' },
+			opts
+		);
+		return finish(result, saved('media'), 'saveMedia');
 	}
 };

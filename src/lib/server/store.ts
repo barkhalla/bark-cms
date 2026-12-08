@@ -2,6 +2,7 @@ import { resolve } from 'node:path';
 import { BARK_ROOT } from '$app/env/private';
 import { ContentStore, GitHubFiles, LocalFiles, SchemaEditor, type Files } from './cms/index.ts';
 import { githubRepo } from './auth.ts';
+import type { MediaInfo } from '../media.ts';
 
 /**
  * Storage for this request: the local folder, or the GitHub repository
@@ -20,4 +21,12 @@ export function getStore(locals: App.Locals): ContentStore {
 
 export function getSchemaEditor(locals: App.Locals): SchemaEditor {
 	return new SchemaEditor(filesFor(locals));
+}
+
+/** Feature 009: what entry forms and lists need about the media folder (null if not set up). */
+export async function mediaInfo(store: ContentStore): Promise<MediaInfo | null> {
+	const { media } = await store.config();
+	if (!media) return null;
+	const library = await store.media();
+	return { url: media.url, files: (await library.listed()).map((f) => library.urlOf(f.path.split('/').pop()!)) };
 }

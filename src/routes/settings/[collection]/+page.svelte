@@ -11,7 +11,9 @@
 		text: 'Long text',
 		date: 'Date',
 		boolean: 'Yes / no',
-		markdown: 'Markdown'
+		markdown: 'Markdown',
+		select: 'Choice',
+		image: 'Image'
 	};
 
 	const here = $derived(resolve('/settings/[collection]', { collection: data.collection.name }));
@@ -100,10 +102,19 @@
 								</select>
 							</div>
 						</div>
+						{@render typeExtras(`f-${i}`, field)}
 						<div class="bar">
-							<label class="check">
-								<input type="checkbox" name="required" checked={field.required} /> Required
-							</label>
+							<div class="checks">
+								<label class="check">
+									<input type="checkbox" name="required" checked={field.required} /> Required
+								</label>
+								<label class="check only-select">
+									<input type="checkbox" name="multiple" checked={field.multiple} /> Several values
+								</label>
+								<label class="check only-image">
+									<input type="checkbox" name="preview" checked={field.preview} /> Preview in the entry list
+								</label>
+							</div>
 							<button type="submit">Save</button>
 						</div>
 					</form>
@@ -148,8 +159,13 @@
 				</select>
 			</div>
 		</div>
+		{@render typeExtras('n')}
 		<div class="bar">
-			<label class="check"><input type="checkbox" name="required" /> Required</label>
+			<div class="checks">
+				<label class="check"><input type="checkbox" name="required" /> Required</label>
+				<label class="check only-select"><input type="checkbox" name="multiple" /> Several values</label>
+				<label class="check only-image"><input type="checkbox" name="preview" /> Preview in the entry list</label>
+			</div>
 			<button type="submit">Add field</button>
 		</div>
 	</form>
@@ -163,6 +179,36 @@
 	{#if errorFor('removeCollection')}<p class="notice" role="alert">{errorFor('removeCollection')}</p>{/if}
 	<a class="button quiet" href={removeHref('collection')} data-sveltekit-reset="false">Remove collection…</a>
 </section>
+
+<!--
+	Type-specific inputs (features 008, 009). CSS shows them only while their type
+	is chosen (form:has(option:checked)), so this works without JavaScript.
+-->
+{#snippet typeExtras(prefix: string, field?: (typeof data.collection.fields)[number])}
+	<div class="cols two only-select extras">
+		<div class="f">
+			<label for="{prefix}-options">Options</label>
+			<textarea id="{prefix}-options" name="options" rows="4" placeholder="One per line"
+				>{field && !field.list ? (field.options ?? []).join('\n') : ''}</textarea
+			>
+		</div>
+		<div class="f">
+			<label for="{prefix}-list">Or a shared list</label>
+			<select id="{prefix}-list" name="list">
+				<option value="">—</option>
+				{#each data.lists as list (list)}
+					<option value={list} selected={field?.list === list}>{list}</option>
+				{/each}
+			</select>
+			<p class="muted hint small">Edit shared lists on the <a href={resolve('/settings')}>Settings</a> page.</p>
+		</div>
+	</div>
+	{#if !data.hasMedia}
+		<p class="muted hint small only-image extras">
+			Image fields need a media folder: set it on the <a href={resolve('/settings')}>Settings</a> page first.
+		</p>
+	{/if}
+{/snippet}
 
 {#if data.removing}
 	<ConfirmDialog title="Remove “{data.removing.label}”?" cancelHref={here}>
@@ -449,6 +495,50 @@
 		margin: 0 0 1rem;
 		font-size: 1rem;
 		font-weight: 600;
+	}
+
+	/* Type-specific inputs: hidden unless their type is the chosen one */
+	.only-select,
+	.only-image {
+		display: none;
+	}
+
+	form:has(select[name='type'] option[value='select']:checked) .only-select {
+		display: grid;
+	}
+
+	form:has(select[name='type'] option[value='select']:checked) label.only-select,
+	form:has(select[name='type'] option[value='image']:checked) label.only-image {
+		display: inline-flex;
+	}
+
+	form:has(select[name='type'] option[value='image']:checked) p.only-image {
+		display: block;
+	}
+
+	.extras {
+		margin-top: 1rem;
+	}
+
+	.f textarea {
+		width: 100%;
+		min-height: 6.5rem;
+		font: inherit;
+		font-size: 0.95rem;
+		padding: 0.5rem 0.7rem;
+		border: 1px solid #9a9a9a;
+		background: var(--paper);
+	}
+
+	.checks {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.4rem 1.5rem;
+	}
+
+	.small {
+		margin: 0.4rem 0 0;
+		font-size: 0.8rem;
 	}
 
 	/* the dialog's buttons */

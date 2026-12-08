@@ -20,7 +20,7 @@ export interface FakeUser {
 interface Commit {
 	sha: string;
 	parent: string | null;
-	files: Map<string, string>;
+	files: Map<string, Buffer>;
 	message: string;
 	author: string;
 	date: string;
@@ -35,7 +35,9 @@ export class FakeGitHub {
 	browserUser?: string;
 	private codes = new Map<string, string>(); // code → token
 	private commits = new Map<string, Commit>();
-	private trees = new Map<string, Map<string, string>>();
+	private trees = new Map<string, Map<string, Buffer>>();
+	/** Blobs created with POST /git/blobs, by SHA (feature 009). */
+	private blobs = new Map<string, Buffer>();
 	private head!: string;
 	private server?: Server;
 	port = 0;
@@ -57,6 +59,7 @@ export class FakeGitHub {
 		this.codes.clear();
 		this.commits.clear();
 		this.trees.clear();
+		this.blobs.clear();
 		this.browserUser = undefined;
 		this.head = this.addCommit(null, new Map(), 'Initial commit', 'GitHub');
 	}
@@ -75,13 +78,13 @@ export class FakeGitHub {
 
 	// Direct access for Given/Then steps ------------------------------------------
 
-	files(): Map<string, string> {
+	files(): Map<string, Buffer> {
 		return this.commits.get(this.head)!.files;
 	}
 
-	setFile(path: string, text: string, author = 'setup') {
+	setFile(path: string, content: string | Buffer, author = 'setup') {
 		const files = new Map(this.files());
-		files.set(path, text);
+		files.set(path, Buffer.from(content));
 		this.head = this.addCommit(this.head, files, `Set ${path}`, author);
 	}
 
@@ -89,7 +92,8 @@ export class FakeGitHub {
 		const out: Commit[] = [];
 		for (let c = this.commits.get(this.head); c; c = c.parent ? this.commits.get(c.parent) : undefined) {
 			const parent = c.parent ? this.commits.get(c.parent)!.files : new Map();
-			if (c.files.get(path) !== parent.get(path)) out.push(c);
+			const [now, before] = [c.files.get(path), parent.get(path)];
+			if (!(now === before || (now && before && now.equals(before)))) out.push(c);
 		}
 		return out;
 	}
@@ -106,7 +110,12 @@ export class FakeGitHub {
 		await new Promise((r) => this.server?.close(r));
 	}
 
-	private addCommit(parent: string | null, files: Map<string, string>, message: string, author: string) {
+	/** The latest commit, for "saved in one commit" checks. */
+	latest() {
+		return this.commits.get(this.head)!;
+	}
+
+	private addCommit(parent: string | null, files: Map<string, Buffer>, message: string, author: string) {
 		const sha = createHash('sha1').update(randomBytes(16)).digest('hex');
 		this.commits.set(sha, { sha, parent, files, message, author, date: new Date().toISOString() });
 		return sha;
@@ -166,17 +175,30 @@ export class FakeGitHub {
 			const prefix = dir ? `${dir.replace(/\/$/, '')}/` : '';
 			const entries = [...files.entries()]
 				.filter(([path]) => path.startsWith(prefix) && !path.slice(prefix.length).includes('/'))
-				.map(([path, text]) => ({ name: path.slice(prefix.length), type: 'blob', object: { oid: gitBlobSha(text), text } }));
+				// Like GitHub: binary blobs come back with text: null
+				.map(([path, bytes]) => ({ name: path.slice(prefix.length), type: 'blob', object: { oid: gitBlobSha(bytes), text: bytes.includes(0) ? null : bytes.toString('utf8') } }));
 			return send(res, 200, { data: { repository: { object: entries.length ? { entries } : null } } });
 		}
 
 		if (p.startsWith(`${repoBase}/contents/`) && req.method === 'GET') {
 			const path = decodeURIComponent(p.slice(`${repoBase}/contents/`.length));
 			const ref = url.searchParams.get('ref') ?? this.branch;
-			const commit = this.commits.get(ref === this.branch ? this.head : ref);
-			const text = commit?.files.get(path);
-			if (text === undefined) return send(res, 404, { message: 'Not Found' });
-			return send(res, 200, { type: 'file', path, sha: gitBlobSha(text), content: Buffer.from(text).toString('base64') });
+			const files = this.commits.get(ref === this.branch ? this.head : ref)?.files ?? new Map<string, Buffer>();
+			const bytes = files.get(path);
+			if (bytes === undefined) {
+				// A folder: list its direct children, like GitHub does
+				const prefix = `${path.replace(/\/$/, '')}/`;
+				const children = [...files.entries()]
+					.filter(([p]) => p.startsWith(prefix) && !p.slice(prefix.length).includes('/'))
+					.map(([p, b]) => ({ type: 'file', name: p.slice(prefix.length), path: p, sha: gitBlobSha(b), size: b.length }));
+				if (!children.length) return send(res, 404, { message: 'Not Found' });
+				return send(res, 200, children);
+			}
+			if ((req.headers.accept ?? '').includes('raw')) {
+				res.writeHead(200, { 'Content-Type': 'application/octet-stream' }).end(bytes);
+				return;
+			}
+			return send(res, 200, { type: 'file', path, sha: gitBlobSha(bytes), content: bytes.toString('base64') });
 		}
 
 		if (p === `${repoBase}/git/ref/heads/${this.branch}`) return send(res, 200, { object: { sha: this.head } });
@@ -190,11 +212,19 @@ export class FakeGitHub {
 
 		if (!canWrite && req.method !== 'GET') return send(res, 403, { message: 'Resource not accessible by integration' });
 
+		if (p === `${repoBase}/git/blobs` && req.method === 'POST') {
+			const bytes = Buffer.from(body.content, body.encoding === 'base64' ? 'base64' : 'utf8');
+			const sha = gitBlobSha(bytes);
+			this.blobs.set(sha, bytes);
+			return send(res, 201, { sha });
+		}
+
 		if (p === `${repoBase}/git/trees` && req.method === 'POST') {
-			const files = new Map(this.trees.get(body.base_tree) ?? new Map());
+			const files = new Map<string, Buffer>(this.trees.get(body.base_tree) ?? new Map());
 			for (const item of body.tree) {
 				if (item.sha === null) files.delete(item.path);
-				else files.set(item.path, item.content);
+				else if (item.sha) files.set(item.path, this.blobs.get(item.sha)!);
+				else files.set(item.path, Buffer.from(item.content, 'utf8'));
 			}
 			const sha = `tree-${randomBytes(6).toString('hex')}`;
 			this.trees.set(sha, files);

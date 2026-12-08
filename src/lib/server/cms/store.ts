@@ -1,5 +1,6 @@
-import { loadConfig, type Collection, type Config, type Field } from './config';
-import { ConflictError, joinPath, type Files } from './files';
+import { ConfigError, loadConfig, type Collection, type Config, type Field, type Media } from './config';
+import { ConflictError, joinPath, type Change, type Expect, type Files } from './files';
+import { MediaLibrary } from './media';
 import { parseMarkdown, serializeMarkdown, type Frontmatter } from './frontmatter';
 import { isSafeSlug, slugify } from './slug';
 
@@ -7,6 +8,8 @@ export interface EntrySummary {
 	slug: string;
 	title: string;
 	date?: string;
+	/** Feature 009: the stored value of the first image field with `preview: true` */
+	thumbnail?: string;
 	error?: string;
 }
 
@@ -19,8 +22,14 @@ export interface Entry {
 	sha: string;
 }
 
-/** Raw values as they come from a form: strings for text-like fields, booleans for checkboxes. */
-export type FieldValues = Record<string, string | boolean>;
+/**
+ * Raw values as they come from a form: strings for text-like fields, booleans
+ * for checkboxes, lists for multiple choices (feature 008).
+ */
+export type FieldValues = Record<string, string | boolean | string[]>;
+
+/** Files chosen in the form's image fields, by field name (feature 009). */
+export type Uploads = Record<string, File>;
 
 export type SaveResult =
 	| { ok: true; slug: string }
@@ -51,10 +60,18 @@ export class ContentStore {
 		return (await this.config()).collections.find((c) => c.name === name);
 	}
 
+	/** The media folder (feature 009). */
+	async media(): Promise<MediaLibrary> {
+		const config = await this.config();
+		if (!config.media) throw new ConfigError('Set the media folder in Settings first (media: folder and url)');
+		return new MediaLibrary(this.files, config as Config & { media: Media });
+	}
+
 	/** FR-003: newest first if there is a date field, otherwise A–Z by title. */
 	async list(collectionName: string): Promise<EntrySummary[]> {
 		const collection = await this.require(collectionName);
 		const dateField = collection.fields.find((f) => f.type === 'date');
+		const previewField = collection.fields.find((f) => f.type === 'image' && f.preview);
 
 		const entries = (await this.files.readDir(collection.folder))
 			.filter((file) => file.path.endsWith('.md'))
@@ -63,10 +80,12 @@ export class ContentStore {
 				try {
 					const { data } = parseMarkdown(file.text);
 					const date = dateField ? data[dateField.name] : undefined;
+					const thumbnail = previewField ? data[previewField.name] : undefined;
 					return {
 						slug,
 						title: titleOf(collection, data, slug),
-						date: typeof date === 'string' ? date : undefined
+						date: typeof date === 'string' ? date : undefined,
+						...(typeof thumbnail === 'string' && thumbnail ? { thumbnail } : {})
 					};
 				} catch (e) {
 					return { slug, title: slug, error: (e as Error).message };
@@ -90,9 +109,10 @@ export class ContentStore {
 		return { slug, title: titleOf(collection, data, slug), data, body, sha: file.sha };
 	}
 
-	async create(collectionName: string, values: FieldValues): Promise<SaveResult> {
+	async create(collectionName: string, values: FieldValues, uploads: Uploads = {}): Promise<SaveResult> {
 		const collection = await this.require(collectionName);
-		const result = applyValues(collection, {}, '', values);
+		const media = await this.images(collection, values, uploads, {});
+		const result = applyValues(collection, {}, '', media.values, media.errors);
 		if (!result.ok) return result;
 
 		// FR-006: never overwrite, append -2, -3, …
@@ -106,9 +126,9 @@ export class ContentStore {
 		const path = pathOf(collection, slug);
 		try {
 			await this.files.commit(
-				[{ path, text: serializeMarkdown(result.data, result.body) }],
+				[...media.changes, { path, text: serializeMarkdown(result.data, result.body) }],
 				`Create ${path}`,
-				{ [path]: null } // fail instead of overwriting, even in a race
+				{ ...media.expect, [path]: null } // fail instead of overwriting, even in a race
 			);
 		} catch (e) {
 			if (e instanceof ConflictError) return { ok: false, errors: { _: ENTRY_CONFLICT } };
@@ -125,22 +145,24 @@ export class ContentStore {
 		collectionName: string,
 		slug: string,
 		values: FieldValues,
-		sha?: string
+		sha?: string,
+		uploads: Uploads = {}
 	): Promise<SaveResult> {
 		const collection = await this.require(collectionName);
 		const existing = await this.get(collectionName, slug);
 		if (!existing) return { ok: false, errors: { _: 'Entry not found' } };
 		if (sha && sha !== existing.sha) return { ok: false, errors: { _: ENTRY_CONFLICT } };
 
-		const result = applyValues(collection, existing.data, existing.body, values);
+		const media = await this.images(collection, values, uploads, existing.data);
+		const result = applyValues(collection, existing.data, existing.body, media.values, media.errors);
 		if (!result.ok) return result;
 
 		const path = pathOf(collection, slug);
 		try {
 			await this.files.commit(
-				[{ path, text: serializeMarkdown(result.data, result.body) }],
+				[...media.changes, { path, text: serializeMarkdown(result.data, result.body) }],
 				`Update ${path}`,
-				{ [path]: sha ?? existing.sha }
+				{ ...media.expect, [path]: sha ?? existing.sha }
 			);
 		} catch (e) {
 			if (e instanceof ConflictError) return { ok: false, errors: { _: ENTRY_CONFLICT } };
@@ -157,6 +179,46 @@ export class ContentStore {
 		if (!file) return false;
 		await this.files.commit([{ path, delete: true }], `Delete ${path}`, { [path]: file.sha });
 		return true;
+	}
+
+	/**
+	 * Feature 009: turn uploads into media files that go into the entry's commit,
+	 * and check that paths under the media URL point to existing files.
+	 */
+	private async images(collection: Collection, values: FieldValues, uploads: Uploads, existing: Frontmatter) {
+		const changes: Change[] = [];
+		const expect: Expect = {};
+		const errors: Record<string, string> = {};
+		const out: FieldValues = { ...values };
+		const fields = collection.fields.filter((f) => f.type === 'image');
+		if (!fields.length) return { values: out, changes, expect, errors };
+
+		const media = await this.media();
+		const listed = await media.listed();
+		for (const field of fields) {
+			const file = uploads[field.name];
+			if (file && file.size > 0) {
+				const prepared = await media.prepare(field.label, file, listed);
+				if (!prepared.ok) {
+					errors[field.name] = prepared.error;
+					continue;
+				}
+				out[field.name] = prepared.url;
+				if (prepared.change) {
+					changes.push(prepared.change);
+					expect[prepared.path] = null; // never overwrite another upload
+					listed.push({ path: prepared.path, sha: '', size: file.size });
+				}
+				continue;
+			}
+			const value = String(values[field.name] ?? '').trim();
+			if (!value || !media.owns(value) || value === existing[field.name]) continue;
+			const name = media.fileOf(value);
+			if (!name || !listed.some((f) => f.path === media.pathOf(name))) {
+				errors[field.name] = `${field.label}: ${value} is not in the media folder`;
+			}
+		}
+		return { values: out, changes, expect, errors };
 	}
 
 	private async require(name: string): Promise<Collection> {
@@ -193,20 +255,27 @@ function applyValues(
 	collection: Collection,
 	existing: Frontmatter,
 	existingBody: string,
-	values: FieldValues
+	values: FieldValues,
+	known: Record<string, string> = {}
 ):
 	| { ok: true; data: Frontmatter; body: string }
 	| { ok: false; errors: Record<string, string> } {
 	const data: Frontmatter = { ...existing };
 	let body = existingBody;
-	const errors: Record<string, string> = {};
+	const errors: Record<string, string> = { ...known };
 
 	for (const field of collection.fields) {
-		if (!(field.name in values)) continue; // not submitted → leave as is
+		if (!(field.name in values) || errors[field.name]) continue; // not submitted → leave as is
 		const raw = values[field.name];
 
 		if (field.type === 'boolean') {
 			data[field.name] = raw === true || raw === 'true' || raw === 'on';
+			continue;
+		}
+
+		if (field.type === 'select') {
+			const error = applyChoice(field, data, raw);
+			if (error) errors[field.name] = error;
 			continue;
 		}
 
@@ -220,7 +289,7 @@ function applyValues(
 		} else if (field.type === 'date' && !DATE.test(value.trim())) {
 			errors[field.name] = `${field.label} must be a date (YYYY-MM-DD)`;
 		} else {
-			data[field.name] = field.type === 'string' ? value.trim() : value;
+			data[field.name] = field.type === 'string' || field.type === 'image' ? value.trim() : value;
 		}
 	}
 
@@ -232,4 +301,30 @@ function applyValues(
 	}
 
 	return Object.keys(errors).length ? { ok: false, errors } : { ok: true, data, body };
+}
+
+/**
+ * Feature 008: a value must be one of the options, except the value the entry
+ * already has (FR-803), so an option removed from the config never loses data.
+ * Several values are stored as a list in option order; none removes the key.
+ */
+function applyChoice(field: Field, data: Frontmatter, raw: FieldValues[string]): string | undefined {
+	const options = field.options ?? [];
+	const before = data[field.name];
+	const kept = new Set((Array.isArray(before) ? before : before == null ? [] : [before]).map(String));
+	const allowed = (v: string) => options.includes(v) || kept.has(v);
+
+	if (field.multiple) {
+		const chosen = (Array.isArray(raw) ? raw : String(raw).split(',')).map((v) => String(v).trim()).filter(Boolean);
+		if (chosen.some((v) => !allowed(v))) return `${field.label} must be one of the options`;
+		const ordered = [...options.filter((o) => chosen.includes(o)), ...chosen.filter((v) => !options.includes(v))];
+		if (ordered.length) data[field.name] = [...new Set(ordered)];
+		else delete data[field.name];
+		return;
+	}
+
+	const value = String(Array.isArray(raw) ? (raw[0] ?? '') : raw).trim();
+	if (!value) delete data[field.name];
+	else if (!allowed(value)) return `${field.label} must be one of the options`;
+	else data[field.name] = options.includes(value) ? value : before; // unchanged unknown value: keep as written
 }

@@ -1,24 +1,18 @@
 # Bark CMS roadmap
 
-What comes next, in order. Bark has no published release yet: **0.1.0 is the first one**, pushed to `barkhalla/bark-cms` and tagged `v0.1.0` once everything under "Before 0.1.0" works. Each item becomes a Spec Kit feature (`/speckit-specify` → clarify → plan → tasks → Cucumber red → green) when we start it. Nothing here is built yet.
+What comes next, in order. Bark has no published release yet: **0.1.0 is the first one**, pushed to `barkhalla/bark-cms` and tagged `v0.1.0` once everything under "Before 0.1.0" works. Each item becomes a Spec Kit feature (`/speckit-specify` → clarify → plan → tasks → Cucumber red → green) when we start it. Items marked ✅ are built.
 
 ## Before 0.1.0
 
-Already built: collections (001), schema editor (002), GitHub sign-in and roles (003), base path (004), `bark` CLI (005), collection menu (006), Settings layout and confirm dialog (007), production hardening (011: fails closed, security headers, size limit).
+Already built: collections (001), schema editor (002), GitHub sign-in and roles (003), base path (004), `bark` CLI (005), collection menu (006), Settings layout and confirm dialog (007), `select` fields and shared lists (008), images in the repo (009), production hardening (011: fails closed, security headers, size limit).
 
-### 008 · `select` fields and shared lists (enums)
+### 008 · `select` fields and shared lists ✅ built
 
-- A `select` field type with `options:` in the field definition.
-- Shared lists at the top of `bark.config.yml` (`lists: { platforms: [Steam, itch.io, Switch] }`) that several collections reuse with `options: platforms`.
-- `multiple: true` for tags-like fields (stored as a YAML list).
-- Edited in Settings like any other field. Later: a `reference` type that points to entries of another collection (e.g. a character's home location).
+See `specs/008-select-fields/`. Still open from the original idea: a `reference` type that points to entries of another collection (e.g. a character's home location).
 
-### 009 · Media in the repo (small files)
+### 009 · Media in the repo (small files) ✅ built
 
-- A `media:` folder in the config (default `static/media`) and an `image` field type that stores a path.
-- A Media page to upload, list and remove files. Uploads are git commits like everything else.
-- Limit about 5 MB per file: uploads pass through the Bark function, and Netlify functions accept at most 6 MB per request.
-- Enough for characters, screenshots, logos and covers. The repo stays the single source of truth.
+See `specs/009-media/`. `media: { folder, url }` is set explicitly (no default: SvelteKit serves `static/`, Vite and Astro `public/`). Limit 4 MB per image, because Netlify functions take 6 MB per request and the body arrives base64-encoded. Later: subfolders, non-image files.
 
 ### 010 · External storage for big files (videos, game builds)
 

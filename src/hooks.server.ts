@@ -16,6 +16,7 @@ import {
 import {
   checkSetup,
   MAX_REQUEST_BYTES,
+  MAX_UPLOAD_REQUEST_BYTES,
   SECURITY_HEADERS,
 } from "#lib/server/setup.ts";
 
@@ -68,11 +69,14 @@ const guard: Handle = async ({ event, resolve }) => {
   }
 
   // FR-1104: refuse oversized requests before any handler reads them.
+  // FR-908: forms with a file (images, feature 009) may be larger.
   const length = Number(event.request.headers.get("content-length") ?? 0);
-  if (length > MAX_REQUEST_BYTES) {
+  const upload = (event.request.headers.get("content-type") ?? "").startsWith("multipart/form-data");
+  const limit = upload ? MAX_UPLOAD_REQUEST_BYTES : MAX_REQUEST_BYTES;
+  if (length > limit) {
     return text(
       413,
-      `This request is too large (${Math.ceil(length / 1024)} KB, the limit is ${MAX_REQUEST_BYTES / 1024} KB).`,
+      `This request is too large (${Math.ceil(length / 1024)} KB, the limit is ${Math.floor(limit / 1024)} KB).`,
     );
   }
 
