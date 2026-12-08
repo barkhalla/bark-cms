@@ -1,7 +1,7 @@
 <h1 align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/barkhalla/bark-cms/main/static/brand/bark-logo-dark.svg">
-    <img src="static/brand/bark-logo-light.svg" alt="Bark CMS" height="84">
+    <img src="static/brand/bark-logo-readme.svg" alt="Bark CMS" height="84">
   </picture>
 </h1>
 
