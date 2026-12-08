@@ -14,6 +14,7 @@ export const load: PageServerLoad = ({ url, cookies }) => {
 		next,
 		expired: url.searchParams.has('expired'),
 		signedOut: url.searchParams.has('signedout'),
-		noAccess: error === 'no-access'
+		noAccess: error === 'no-access',
+		refused: error === 'github'
 	};
 };

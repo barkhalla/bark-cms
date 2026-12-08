@@ -33,6 +33,8 @@ export class FakeGitHub {
 	users = new Map<string, FakeUser>(); // token → user
 	/** Who "is logged in on github.com" for the OAuth authorize step. */
 	browserUser?: string;
+	/** Answer the next code exchange like GitHub does for a wrong client secret. */
+	refuseNextCode = false;
 	private codes = new Map<string, string>(); // code → token
 	private commits = new Map<string, Commit>();
 	private trees = new Map<string, Map<string, Buffer>>();
@@ -61,6 +63,7 @@ export class FakeGitHub {
 		this.trees.clear();
 		this.blobs.clear();
 		this.browserUser = undefined;
+		this.refuseNextCode = false;
 		this.head = this.addCommit(null, new Map(), 'Initial commit', 'GitHub');
 	}
 
@@ -140,6 +143,10 @@ export class FakeGitHub {
 			return;
 		}
 		if (p === '/login/oauth/access_token') {
+			if (this.refuseNextCode) {
+				this.refuseNextCode = false;
+				return send(res, 200, { error: 'incorrect_client_credentials', error_description: 'The client_id and/or client_secret passed are incorrect.' });
+			}
 			const token = this.codes.get(body.code);
 			this.codes.delete(body.code);
 			return send(res, 200, token ? { access_token: token, token_type: 'bearer' } : { error: 'bad_verification_code', error_description: 'The code is invalid' });

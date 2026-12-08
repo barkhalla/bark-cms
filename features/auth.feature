@@ -65,6 +65,12 @@ Feature: Sign-in and roles on the hosted CMS
     Then the page shows "Saved"
     And the latest change to "bark.config.yml" is 'Add collection "Games"' by "Max"
 
+  Scenario: GitHub refusing the sign-in shows a message, not an error page
+    Given GitHub refuses the next sign-in
+    When "max" signs in with GitHub
+    Then they are on the sign-in page
+    And the page shows "GitHub refused the sign-in"
+
   @US3
   Scenario: People with only Read access are turned away
     Given "rita" signs in with GitHub

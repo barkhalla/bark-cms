@@ -89,6 +89,7 @@ A developer running Bark on their own computer against a local folder (features 
 - **Expired sign-in**: an expired session sends the person to sign in again; a form they were filling in is not silently lost (they see a message explaining what happened).
 - **Two people edit the same entry**: the second save does not overwrite the first; it shows "This entry was changed by someone else — reload to see the latest version" (same rule as FR-111 for the config).
 - **Sign-in provider unavailable**: a clear error page, never a page that shows content without a check.
+- **GitHub refuses the sign-in** *(added 2026-12-08, found on the first real deploy)*: e.g. a wrong `GITHUB_CLIENT_SECRET`, or an expired code. The person lands on the sign-in page with "GitHub refused the sign-in", the cause goes to the server log, and nothing is signed in. Never a bare 500.
 
 ## Requirements *(mandatory)*
 

@@ -11,6 +11,11 @@
 	<p class="notice" role="alert">
 		You don't have access to this CMS. Ask a maintainer of <code>{data.repo}</code> for Write access.
 	</p>
+{:else if data.refused}
+	<p class="notice" role="alert">
+		GitHub refused the sign-in. Try again; if it keeps happening, an admin should check the
+		server log and the <code>GITHUB_CLIENT_ID</code> and <code>GITHUB_CLIENT_SECRET</code> settings.
+	</p>
 {:else if data.expired}
 	<p class="notice" role="alert">
 		Your session expired, so your last change was not saved. Sign in and try again.

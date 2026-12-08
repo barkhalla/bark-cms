@@ -11,6 +11,10 @@ Given(
 	}
 );
 
+Given('GitHub refuses the next sign-in', function () {
+	fakeGitHub.refuseNextCode = true; // like a wrong client secret or an expired code
+});
+
 Given('{string} is the signed-in person', function (this: BarkWorld, login: string) {
 	this.actor = login;
 });

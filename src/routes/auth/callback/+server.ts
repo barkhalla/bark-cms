@@ -16,13 +16,21 @@ export const GET: RequestHandler = async ({ url, cookies }) => {
 		error(400, 'Sign-in expired or was started in another tab. Please try again.');
 	}
 
-	const token = await exchangeCode({
-		web: GITHUB_WEB_URL,
-		clientId: GITHUB_CLIENT_ID,
-		clientSecret: GITHUB_CLIENT_SECRET,
-		code: url.searchParams.get('code') ?? '',
-		redirectUri: url.origin + resolve('/auth/callback')
-	});
+	let token: string;
+	try {
+		token = await exchangeCode({
+			web: GITHUB_WEB_URL,
+			clientId: GITHUB_CLIENT_ID,
+			clientSecret: GITHUB_CLIENT_SECRET,
+			code: url.searchParams.get('code') ?? '',
+			redirectUri: url.origin + resolve('/auth/callback')
+		});
+	} catch (e) {
+		// Wrong client ID/secret, expired code… The cause is for the admin's log,
+		// the person gets the sign-in page with a message, never a bare 500.
+		console.error(`[bark] GitHub refused the sign-in: ${(e as Error).message}`);
+		redirect(303, `${resolve('/auth/signin')}?error=github`);
+	}
 
 	if (!(await fetchRole(repo, token))) redirect(303, `${resolve('/auth/signin')}?error=no-access`);
 
