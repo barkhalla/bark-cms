@@ -14,6 +14,19 @@ See `specs/008-select-fields/`. Still open from the original idea: a `reference`
 
 See `specs/009-media/`. `media: { folder, url }` is set explicitly (no default: SvelteKit serves `static/`, Vite and Astro `public/`). Limit 4 MB per image, because Netlify functions take 6 MB per request and the body arrives base64-encoded. Later: subfolders, non-image files.
 
+### `bark.config.yml` keeps the formatting of lines Settings didn't touch
+
+Found on the test project: adding one field in Settings rewrote `[Steam, itch.io]` as `[ Steam, itch.io ]` elsewhere in the file. Nothing breaks, but it's noise in every diff, and the spec promises untouched lines stay as they are.
+
+### Before tagging
+
+- Walk through `specs/011-production-hardening/quickstart.md` once against the real GitHub and Netlify (sections 1 and 2.1 done on bark-cms-example.netlify.app, 2026-12-08).
+- Tag `v0.1.0` with release notes; the test project switches to `github:barkhalla/bark-cms#v0.1.0`.
+
+## After 0.1.0
+
+*(Moved here 2026-12-08: nothing depends on it, and sites without videos or builds don't need it. 0.1.0 is everything that fits in the repo.)*
+
 ### 010 · External storage for big files (videos, game builds)
 
 We will need this for sure: trailers, press kits and downloadable builds don't belong in git, and they don't fit through a function either (Netlify functions take at most 6 MB per request, and base64 adds a third on top).
@@ -58,10 +71,6 @@ The pattern is the one already running in `keenanprojects` (`packages/shared/src
 - **Limit: 100 MB per file** (decided 2026-12-07, same as keenan). A single presigned `PUT` handles that, no multipart upload. Checked on the server before signing, and enforced by the bucket through the signed `content-length`.
 - **Open questions for `/speckit-clarify`**: keep old versions of a build or overwrite; which field types are private by default.
 - **Testing**: a fake S3 server in `features/support/` (presigned PUT, HEAD, copy, DELETE), like the fake GitHub, so the scenarios run offline.
-
-### Before going live
-
-Walk through `specs/011-production-hardening/quickstart.md` once against the real GitHub and Netlify.
 
 ## Later
 
