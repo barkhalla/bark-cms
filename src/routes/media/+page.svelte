@@ -121,7 +121,7 @@
 		height: 3.5rem;
 		object-fit: contain;
 		border: 1px solid var(--rule);
-		background: #f4f4f4;
+		background: var(--hover);
 	}
 
 	.meta {

@@ -77,7 +77,7 @@
 		height: 2.75rem;
 		object-fit: cover;
 		border: 1px solid var(--rule);
-		background: #f4f4f4;
+		background: var(--hover);
 	}
 
 	time {

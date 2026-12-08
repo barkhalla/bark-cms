@@ -27,6 +27,12 @@
 		menuOpen = false;
 	});
 
+	// Feature 015: the server wrote the look on <html>; keep it right after a save without reload
+	$effect(() => {
+		document.documentElement.dataset.theme = data.look.theme;
+		document.documentElement.dataset.appearance = data.look.appearance;
+	});
+
 	function onKey(e: KeyboardEvent) {
 		if (e.key === 'Escape' && menuOpen) {
 			menuOpen = false;
@@ -250,6 +256,8 @@
 
 	.collections a,
 	.links a {
+		font-family: var(--font-ui);
+		font-size: var(--ui-size);
 		display: flex;
 		align-items: center;
 		min-height: 2.25rem; /* 40 px (FR-1407) */
@@ -270,6 +278,7 @@
 	.links a[aria-current='page'] {
 		background: var(--accent);
 		color: var(--accent-ink);
+		box-shadow: var(--accent-shadow);
 	}
 
 	.none {

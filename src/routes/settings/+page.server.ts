@@ -1,4 +1,5 @@
 import { BASE } from '#lib/server/auth.ts';
+import { APPEARANCES, DEFAULT_LOOK, THEMES } from '#lib/server/cms/config.ts';
 import { finish, getSchemaEditor, readForm } from '#lib/server/settings.ts';
 import { getStore } from '#lib/server/store.ts';
 import { resolve } from '$app/paths';
@@ -27,6 +28,8 @@ export const load: PageServerLoad = async ({ url, locals }) => {
 		media: config.media ?? null,
 		// Feature 012
 		liveReload: config.site.liveReload,
+		// Feature 015
+		look: { theme: config.site.theme, appearance: config.site.appearance },
 		liveReloadSrc: `${BASE}/live-reload.js`,
 		removingList: removeList && removeList in config.lists ? removeList : null,
 		removed: url.searchParams.get('removed'),
@@ -69,6 +72,14 @@ export const actions: Actions = {
 		const { get, opts } = await readForm(request);
 		const result = await getSchemaEditor(locals).removeList(get('name') ?? '', opts);
 		return finish(result, saved('list'), `list:${get('name')}`);
+	},
+
+	saveLook: async ({ request, locals }) => {
+		const { get, opts } = await readForm(request);
+		const theme = THEMES.find((t) => t === get('theme')) ?? DEFAULT_LOOK.theme;
+		const appearance = APPEARANCES.find((a) => a === get('appearance')) ?? DEFAULT_LOOK.appearance;
+		const result = await getSchemaEditor(locals).setLook({ theme, appearance }, opts);
+		return finish(result, saved('look'), 'saveLook');
 	},
 
 	saveSite: async ({ request, locals }) => {

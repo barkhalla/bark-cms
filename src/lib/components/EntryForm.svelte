@@ -189,11 +189,21 @@
 
 	/* The first text field is the entry's title: set large */
 	.editor-main > .field:first-of-type input[type='text'] {
+		font-family: var(--font-text);
 		font-size: 1.9rem;
 		font-weight: 600;
 		line-height: 1.2;
 		letter-spacing: -0.01em;
 		padding-bottom: 0.5rem;
+	}
+
+	/* Soft: the title is large type on the page, not a box */
+	:global([data-theme='soft']) .editor-main > .field:first-of-type input[type='text'] {
+		font-size: 1.9rem;
+		min-height: 0;
+		padding: 0;
+		border: 0;
+		background: transparent;
 	}
 
 	.editor-details label:has(input[type='checkbox']):not(.choice) {
@@ -260,7 +270,7 @@
 		height: 6rem;
 		object-fit: contain;
 		border: 1px solid var(--rule);
-		background: #f4f4f4;
+		background: var(--hover);
 	}
 
 	.image-inputs {
