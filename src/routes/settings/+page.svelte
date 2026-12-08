@@ -136,6 +136,23 @@
 		{#if errorFor('saveLook')}<p class="notice" role="alert">{errorFor('saveLook')}</p>{/if}
 		<input type="hidden" name="version" value={data.version} />
 		<fieldset>
+			<legend>Layout</legend>
+			<p class="muted small">How the screen is arranged on wide screens. Tablets and phones always use the sidebar.</p>
+			<div class="choices">
+				{#each [{ value: 'sidebar', label: 'Sidebar', hint: 'Collections on the left; a collection opens as a list.' }, { value: 'panes', label: 'Panes', hint: 'Collections, entries and the editor side by side.' }] as l (l.value)}
+					<label class="choice-card">
+						<span class="sample layout {l.value}" aria-hidden="true">
+							<span class="col"></span>{#if l.value === 'panes'}<span class="col list"></span>{/if}<span class="page"></span>
+						</span>
+						<span class="choice-text">
+							<input type="radio" name="layout" value={l.value} checked={data.look.layout === l.value} aria-describedby="layout-{l.value}-hint" />
+							<span><strong>{l.label}</strong><span class="muted small" id="layout-{l.value}-hint" aria-hidden="true">{l.hint}</span></span>
+						</span>
+					</label>
+				{/each}
+			</div>
+		</fieldset>
+		<fieldset>
 			<legend>Theme</legend>
 			<div class="choices">
 				{#each [{ value: 'classic', label: 'Classic', hint: 'Black on white, sharp lines, Lora throughout.' }, { value: 'soft', label: 'Soft', hint: 'Warm greys, rounded fields, a sans-serif for controls.' }] as t (t.value)}
@@ -417,6 +434,40 @@
 		border: 1px solid #e2e0da;
 		border-radius: 6px;
 		background: #fff;
+	}
+
+	.sample.layout {
+		gap: 0;
+		align-items: stretch;
+		padding: 0;
+		overflow: hidden;
+		border-color: var(--soft);
+		background: var(--paper);
+	}
+
+	.sample.layout .col {
+		flex: 0 0 22%;
+		border-right: 1px solid var(--soft);
+		background: var(--hover);
+	}
+
+	.sample.layout .col.list {
+		flex-basis: 28%;
+		background: transparent;
+		background-image: repeating-linear-gradient(to bottom, transparent 0 0.7rem, var(--soft) 0.7rem calc(0.7rem + 1px));
+	}
+
+	.sample.layout .page {
+		flex: 1;
+		margin: 0.6rem;
+		background-image: linear-gradient(var(--soft), var(--soft)), linear-gradient(var(--soft), var(--soft));
+		background-size:
+			60% 0.5rem,
+			90% 1.6rem;
+		background-position:
+			0 0,
+			0 1rem;
+		background-repeat: no-repeat;
 	}
 
 	.pills {

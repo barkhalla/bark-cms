@@ -318,6 +318,22 @@ input[type='search'] {
 	}
 }
 
+/* Feature 017: in Panes the editor has less room; the details go under the
+   fields until there is enough for both */
+@media (min-width: 64rem) and (max-width: 85rem) {
+	[data-panes] .editor-grid {
+		display: block;
+	}
+
+	[data-panes] .editor-details,
+	[data-panes] .editor-meta {
+		padding: 1.5rem 0 0;
+		border-left: 0;
+		border-top: 1px solid var(--soft);
+		margin-top: 0.5rem;
+	}
+}
+
 /* Feature 015: controls in the theme's UI font and shape */
 button,
 .button,

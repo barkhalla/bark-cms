@@ -45,13 +45,17 @@ export interface Config {
 /** Feature 015 */
 export const THEMES = ['classic', 'soft'] as const;
 export const APPEARANCES = ['system', 'light', 'dark'] as const;
+/** Feature 017 */
+export const LAYOUTS = ['sidebar', 'panes'] as const;
 export type Theme = (typeof THEMES)[number];
 export type Appearance = (typeof APPEARANCES)[number];
+export type Layout = (typeof LAYOUTS)[number];
 export interface Look {
 	theme: Theme;
 	appearance: Appearance;
+	layout: Layout;
 }
-export const DEFAULT_LOOK: Look = { theme: 'classic', appearance: 'system' };
+export const DEFAULT_LOOK: Look = { theme: 'classic', appearance: 'system', layout: 'sidebar' };
 
 export interface Site extends Look {
 	liveReload: boolean;
@@ -169,7 +173,7 @@ export function validateConfig(raw: unknown): Config {
 }
 
 function validateSite(raw: unknown): Site {
-	const site = (raw ?? {}) as { live_reload?: unknown; theme?: unknown; appearance?: unknown };
+	const site = (raw ?? {}) as { live_reload?: unknown; theme?: unknown; appearance?: unknown; layout?: unknown };
 	const live = site.live_reload;
 	if (live !== undefined && typeof live !== 'boolean') {
 		throw new ConfigError('site.live_reload must be true or false');
@@ -177,7 +181,8 @@ function validateSite(raw: unknown): Site {
 	return {
 		liveReload: live === true,
 		theme: oneOf(site.theme, THEMES, DEFAULT_LOOK.theme, 'site.theme must be classic or soft'),
-		appearance: oneOf(site.appearance, APPEARANCES, DEFAULT_LOOK.appearance, 'site.appearance must be system, light or dark')
+		appearance: oneOf(site.appearance, APPEARANCES, DEFAULT_LOOK.appearance, 'site.appearance must be system, light or dark'),
+		layout: oneOf(site.layout, LAYOUTS, DEFAULT_LOOK.layout, 'site.layout must be sidebar or panes')
 	};
 }
 

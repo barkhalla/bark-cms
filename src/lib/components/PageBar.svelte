@@ -67,4 +67,15 @@
 			flex: 1 1 auto;
 		}
 	}
+
+	/* Feature 017: the same while Panes leaves the editor too little room */
+	@media (min-width: 64rem) and (max-width: 85rem) {
+		:global([data-panes]) .where {
+			flex-basis: 100%;
+		}
+
+		:global([data-panes]) .status {
+			flex: 1 1 auto;
+		}
+	}
 </style>
