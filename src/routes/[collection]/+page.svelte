@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
+	import { previewSrc } from '#lib/media.ts';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
@@ -28,7 +29,12 @@
 						<span class="error">— unreadable: {entry.error}</span>
 					</span>
 				{:else}
-					<a href={resolve('/[collection]/[slug]', { collection: data.collection.name, slug: entry.slug })}>{entry.title}</a>
+					{@const src = entry.thumbnail && data.mediaUrl !== null ? previewSrc(entry.thumbnail, { url: data.mediaUrl }) : null}
+					<a class="title" href={resolve('/[collection]/[slug]', { collection: data.collection.name, slug: entry.slug })}>
+						<!-- Feature 009: the miniature belongs to the link; the title already names it -->
+						{#if src}<img class="thumb" {src} alt="" loading="lazy" />{/if}
+						<span>{entry.title}</span>
+					</a>
 					{#if entry.date}<time class="muted" datetime={entry.date}>{entry.date}</time>{/if}
 				{/if}
 			</li>
@@ -54,9 +60,24 @@
 	li {
 		display: flex;
 		justify-content: space-between;
+		align-items: center;
 		gap: 1rem;
 		padding: 0.85rem 0;
 		border-bottom: 1px solid var(--rule);
+	}
+
+	.title {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.85rem;
+	}
+
+	.thumb {
+		width: 2.75rem;
+		height: 2.75rem;
+		object-fit: cover;
+		border: 1px solid var(--rule);
+		background: #f4f4f4;
 	}
 
 	time {

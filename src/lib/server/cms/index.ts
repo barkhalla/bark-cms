@@ -3,20 +3,33 @@ export {
 	ConfigError,
 	FIELD_TYPES,
 	loadConfig,
+	RESERVED,
 	type Collection,
 	type Config,
 	type Field,
-	type FieldType
+	type FieldType,
+	type Media
 } from './config';
 export {
 	ConflictError,
 	gitBlobSha,
 	LocalFiles,
+	type BinaryEntry,
 	type Change,
 	type FileEntry,
-	type Files
+	type Files,
+	type ListedFile
 } from './files';
-export { formToValues, isDeleteConfirmed } from './forms';
+export { formToUploads, formToValues, isDeleteConfirmed, UPLOAD_SUFFIX } from './forms';
+export {
+	contentType,
+	isSafeMediaName,
+	MAX_IMAGE_BYTES,
+	MediaLibrary,
+	sniffImage,
+	type MediaFile,
+	type MediaResult
+} from './media';
 export { parseMarkdown, serializeMarkdown } from './frontmatter';
 export {
 	exchangeCode,
@@ -39,6 +52,7 @@ export {
 	type Entry,
 	type EntrySummary,
 	type FieldValues,
-	type SaveResult
+	type SaveResult,
+	type Uploads
 } from './store';
 export { checkContent } from './check';

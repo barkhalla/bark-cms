@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join, posix } from 'node:path';
 
 /** A text file and its version (git blob SHA, identical on disk and on GitHub). */
@@ -9,7 +9,24 @@ export interface FileEntry {
 	sha: string;
 }
 
-export type Change = { path: string; text: string } | { path: string; delete: true };
+/** A binary file and its version (feature 009). */
+export interface BinaryEntry {
+	path: string;
+	bytes: Buffer;
+	sha: string;
+}
+
+/** A file in a folder listing, without its contents. */
+export interface ListedFile {
+	path: string;
+	sha: string;
+	size: number;
+}
+
+export type Change =
+	| { path: string; text: string }
+	| { path: string; bytes: Uint8Array }
+	| { path: string; delete: true };
 
 /**
  * Expected versions for an atomic commit: path → SHA it must still have,
@@ -32,12 +49,16 @@ export interface Files {
 	read(path: string): Promise<FileEntry | null>;
 	/** Direct child files of a folder, with contents. Missing folder → []. */
 	readDir(dir: string): Promise<FileEntry[]>;
+	/** A file's raw bytes (images). Missing → null. */
+	readBytes(path: string): Promise<BinaryEntry | null>;
+	/** Direct child files of a folder, without contents. Missing folder → []. */
+	list(dir: string): Promise<ListedFile[]>;
 	commit(changes: Change[], message: string, expect?: Expect): Promise<void>;
 }
 
 /** Same algorithm as `git hash-object`, so local and GitHub versions match. */
-export function gitBlobSha(text: string): string {
-	const body = Buffer.from(text, 'utf8');
+export function gitBlobSha(content: string | Uint8Array): string {
+	const body = typeof content === 'string' ? Buffer.from(content, 'utf8') : Buffer.from(content);
 	return createHash('sha1')
 		.update(Buffer.concat([Buffer.from(`blob ${body.length}\0`), body]))
 		.digest('hex');
@@ -69,9 +90,28 @@ export class LocalFiles implements Files {
 			});
 	}
 
+	async readBytes(path: string): Promise<BinaryEntry | null> {
+		const abs = join(this.root, path);
+		if (!existsSync(abs) || !statSync(abs).isFile()) return null;
+		const bytes = readFileSync(abs);
+		return { path, bytes, sha: gitBlobSha(bytes) };
+	}
+
+	async list(dir: string): Promise<ListedFile[]> {
+		const abs = join(this.root, dir);
+		if (!existsSync(abs)) return [];
+		return readdirSync(abs, { withFileTypes: true })
+			.filter((d) => d.isFile())
+			.map((d) => {
+				const bytes = readFileSync(join(abs, d.name));
+				return { path: joinPath(dir, d.name), sha: gitBlobSha(bytes), size: bytes.length };
+			});
+	}
+
 	async commit(changes: Change[], _message: string, expect: Expect = {}): Promise<void> {
 		for (const [path, sha] of Object.entries(expect)) {
-			const current = await this.read(path);
+			// bytes, not text: decoding an image as UTF-8 would change its SHA
+			const current = await this.readBytes(path);
 			if ((current?.sha ?? null) !== sha) throw new ConflictError(path);
 		}
 		for (const change of changes) {
@@ -81,7 +121,7 @@ export class LocalFiles implements Files {
 				removeEmptyParents(dirname(abs), this.root);
 			} else {
 				mkdirSync(dirname(abs), { recursive: true });
-				writeFileSync(abs, change.text);
+				writeFileSync(abs, 'bytes' in change ? change.bytes : change.text);
 			}
 		}
 	}

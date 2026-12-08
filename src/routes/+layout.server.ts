@@ -6,18 +6,19 @@ export const load: LayoutServerLoad = async ({ locals }) => {
 	const user = locals.user
 		? { name: locals.user.name, role: locals.user.role, local: !locals.user.token }
 		: null;
-	if (!user) return { user, collections: [], configError: null }; // sign-in page
+	if (!user) return { user, collections: [], media: false, configError: null }; // sign-in page
 
 	try {
-		const { collections } = await getStore(locals).config();
+		const { collections, media } = await getStore(locals).config();
 		return {
 			user,
 			collections: collections.map(({ name, label }) => ({ name, label })),
+			media: !!media,
 			configError: null
 		};
 	} catch (e) {
 		// Constitution IV: show the message, not a stack trace.
-		if (e instanceof ConfigError) return { user, collections: [], configError: e.message };
+		if (e instanceof ConfigError) return { user, collections: [], media: false, configError: e.message };
 		throw e;
 	}
 };

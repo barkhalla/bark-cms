@@ -149,7 +149,8 @@ If the public site is also built from the content repo, every save in Bark is a 
 - OAuth `state`; after sign-in Bark only redirects inside the CMS.
 - SvelteKit's CSRF check refuses form posts from other sites.
 - Every response carries a Content-Security-Policy (only the CMS's own scripts, `frame-ancestors 'none'`), `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: same-origin` and `X-Robots-Tag: noindex, nofollow`.
-- Requests over 512 KB are refused with 413. Big files will go straight to R2 (ROADMAP 010).
+- Requests over 512 KB are refused with 413; forms with an image upload may be 4 MB + 64 KB (feature 009). Big files will go straight to R2 (ROADMAP 010). On a self-hosted Node server, also set `BODY_SIZE_LIMIT=5M`: adapter-node refuses bodies over 512 KB on its own.
+- Uploaded images are checked by their bytes (PNG, JPEG, GIF, WebP, AVIF). SVG is refused, because it can carry scripts.
 - Paths can't leave the content folder: slugs and collection folders refuse `..` and `/`.
 - Two editors can't overwrite each other: saves carry the file's git SHA.
 
@@ -219,7 +220,49 @@ A collection's settings page has three sections (Collection, Fields, Danger zone
 
 Removing a field or a collection opens `ConfirmDialog.svelte`. Its open state is in the URL (`?remove=draft`), so without JavaScript the server renders it open, and with JavaScript it's a real modal: focus stays inside and Escape closes it.
 
-## Your turn: feature 008
+## Feature 008: choices and shared lists
+
+A `select` field offers fixed options: a dropdown, or checkboxes with `multiple: true` (stored as a YAML list). Options can come from a shared list that several collections reuse:
+
+```yaml
+lists:
+  platforms: [Steam, itch.io, Switch]
+
+collections:
+  - name: posts
+    folder: posts
+    fields:
+      - { name: title, label: Title, type: string, required: true }
+      - { name: game, label: Game, type: select, options: [Dimenshaper, Hexactly] }
+      - { name: platforms, label: Platforms, type: select, options: platforms, multiple: true }
+```
+
+A value that isn't an option is refused, except the value an entry already has, so removing an option never loses data. Lists are edited in Settings → Lists. `bark check` reports values outside the options.
+
+## Feature 009: images in the repo
+
+```yaml
+media:
+  folder: public/media   # where Bark writes uploads, inside the content root
+  url: /media            # where your site serves that folder
+
+collections:
+  - name: characters
+    folder: characters
+    fields:
+      - { name: title, label: Name, type: string, required: true }
+      - { name: portrait, label: Portrait, type: image, preview: true }
+```
+
+An image field has a path box (with the uploaded files as suggestions) and an upload. The upload and the entry are **one commit**. The entry stores the public URL (`/media/eytran.png`), so the site uses it as-is. `preview: true` ("Preview in the entry list" in Settings) shows a miniature next to each entry in the list.
+
+The **Media** page lists the files, which entries use them, and uploads more. Admins can remove files no entry uses. Bark serves the folder itself at `<cms>/media/<file>`, so previews work before the site is deployed.
+
+Choose `folder` and `url` for your site: `static/media` + `/media` in SvelteKit, `public/media` + `/media` in Vite or Astro. If the content root is a subfolder (`src/content`), point the site's static folder at it, e.g. Vite's `publicDir: 'src/content/public'` with `folder: public/media`.
+
+Limits: PNG, JPEG, GIF, WebP or AVIF, 4 MB each (Netlify functions take 6 MB per request and the body arrives base64-encoded).
+
+## Your turn: the next feature
 
 Open this folder in Claude Code and run the loop yourself:
 
@@ -232,7 +275,7 @@ Open this folder in Claude Code and run the loop yourself:
 
 Before `/speckit-implement`, copy the new acceptance scenarios into `features/search.feature`, run the tests and watch them fail. Then implement until they pass.
 
-What comes after that is in [ROADMAP.md](ROADMAP.md): `select` fields and shared lists, media in the repo, and external storage (S3/R2) for big files like videos and game builds.
+What comes after that is in [ROADMAP.md](ROADMAP.md): external storage (S3/R2) for big files like videos and game builds.
 
 ## Project layout
 

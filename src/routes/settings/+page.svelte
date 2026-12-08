@@ -1,14 +1,22 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
+	import ConfirmDialog from '#lib/components/ConfirmDialog.svelte';
 	import type { PageProps } from './$types';
 
 	let { data, form }: PageProps = $props();
+
+	const errorFor = (action: string) => (form?.action === action ? form.error : undefined);
+	const here = resolve('/settings');
 </script>
 
 <div class="head">
 	<h1>Settings</h1>
 	<a href={resolve('/settings/raw')}>Edit as text</a>
 </div>
+
+{#if data.saved && !form?.error}
+	<p class="notice" role="status">Saved.</p>
+{/if}
 
 {#if data.removed}
 	<p class="notice" role="status">
@@ -31,7 +39,7 @@
 
 <form method="POST" action="?/addCollection" class="add">
 	<h2>Add a collection</h2>
-	{#if form?.error}<p class="notice" role="alert">{form.error}</p>{/if}
+	{#if errorFor('addCollection')}<p class="notice" role="alert">{errorFor('addCollection')}</p>{/if}
 	<input type="hidden" name="version" value={data.version} />
 	<div class="grid">
 		<div>
@@ -50,6 +58,88 @@
 	<p class="muted hint">Starts with a required Title and a Markdown body. Add more fields next.</p>
 	<button type="submit">Add collection</button>
 </form>
+
+<!-- Feature 008: options shared by Choice fields of several collections -->
+<section class="block">
+	<h2>Lists</h2>
+	<p class="muted lead">
+		Shared options for Choice fields, one item per line. Every field that uses a list changes with it.
+	</p>
+	{#each data.lists as list (list.name)}
+		<form method="POST" action="?/saveList" class="panel list">
+			<input type="hidden" name="version" value={data.version} />
+			<input type="hidden" name="name" value={list.name} />
+			{#if errorFor(`list:${list.name}`)}<p class="notice" role="alert">{errorFor(`list:${list.name}`)}</p>{/if}
+			<label for="list-{list.name}">Items of {list.name}</label>
+			<textarea id="list-{list.name}" name="items" rows={Math.min(8, list.items.length + 1)}>{list.items.join('\n')}</textarea>
+			<div class="bar">
+				<span class="muted small">
+					{#if list.usedBy.length}Used by {list.usedBy.join(', ')}{:else}Not used yet{/if}
+				</span>
+				<span class="buttons">
+					{#if !list.usedBy.length}
+						<a href="{here}?removeList={encodeURIComponent(list.name)}" data-sveltekit-reset="false">Remove…</a>
+					{/if}
+					<button type="submit">Save list</button>
+				</span>
+			</div>
+		</form>
+	{/each}
+
+	<form method="POST" action="?/addList" class="add">
+		<h3>Add a list</h3>
+		{#if errorFor('addList')}<p class="notice" role="alert">{errorFor('addList')}</p>{/if}
+		<input type="hidden" name="version" value={data.version} />
+		<div class="grid">
+			<div>
+				<label for="new-list-name">List name</label>
+				<input id="new-list-name" name="name" type="text" placeholder="platforms" />
+			</div>
+			<div>
+				<label for="new-list-items">Items, one per line</label>
+				<textarea id="new-list-items" name="items" rows="3" placeholder={'Steam\nitch.io'}></textarea>
+			</div>
+		</div>
+		<button type="submit">Add list</button>
+	</form>
+</section>
+
+<!-- Feature 009: where uploaded images go -->
+<section class="block">
+	<h2>Media</h2>
+	<p class="muted lead">
+		Where uploaded images are saved in the repository, and the URL your site serves that folder from.
+		For example <code>public/media</code> and <code>/media</code> for a Vite or Astro site.
+	</p>
+	<form method="POST" action="?/saveMedia" class="panel">
+		{#if errorFor('saveMedia')}<p class="notice" role="alert">{errorFor('saveMedia')}</p>{/if}
+		<input type="hidden" name="version" value={data.version} />
+		<div class="grid">
+			<div>
+				<label for="media-folder">Media folder</label>
+				<input id="media-folder" name="folder" type="text" value={data.media?.folder ?? ''} placeholder="public/media" />
+			</div>
+			<div>
+				<label for="media-url">Media URL</label>
+				<input id="media-url" name="url" type="text" value={data.media?.url ?? ''} placeholder="/media" />
+			</div>
+		</div>
+		<button type="submit">Save media</button>
+	</form>
+</section>
+
+{#if data.removingList}
+	<ConfirmDialog title="Remove the list “{data.removingList}”?" cancelHref={here}>
+		<p>No field uses it. The list disappears from the configuration.</p>
+		<form method="POST" action="?/removeList" class="actions">
+			<input type="hidden" name="version" value={data.version} />
+			<input type="hidden" name="name" value={data.removingList} />
+			<input type="hidden" name="confirm" value="yes" />
+			<a href={here} class="button quiet">Cancel</a>
+			<button type="submit">Remove list</button>
+		</form>
+	</ConfirmDialog>
+{/if}
 
 <style>
 	.head {
@@ -87,5 +177,63 @@
 	.hint {
 		font-style: italic;
 		margin: 1.25rem 0;
+	}
+
+	.block {
+		margin-top: 4rem;
+		padding-top: 2rem;
+		border-top: 1px solid var(--rule);
+	}
+
+	.lead {
+		margin: -0.5rem 0 1.5rem;
+		font-size: 0.9rem;
+	}
+
+	.panel {
+		padding: 1.25rem;
+		border: 1px solid var(--ink);
+		margin-bottom: 1.25rem;
+	}
+
+	.panel button {
+		margin-top: 1rem;
+	}
+
+	.list textarea {
+		min-height: 4rem;
+	}
+
+	.bar {
+		display: flex;
+		justify-content: space-between;
+		align-items: center;
+		gap: 1rem;
+	}
+
+	.buttons {
+		display: flex;
+		align-items: center;
+		gap: 1.25rem;
+	}
+
+	.small {
+		font-size: 0.85rem;
+	}
+
+	.add {
+		margin-top: 2rem;
+	}
+
+	h3 {
+		font-size: 1rem;
+		margin: 0 0 1rem;
+	}
+
+	.actions {
+		display: flex;
+		justify-content: flex-end;
+		gap: 0.75rem;
+		margin-top: 1.25rem;
 	}
 </style>

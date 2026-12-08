@@ -18,7 +18,7 @@
 	<p class="notice" role="status">Saved.</p>
 {/if}
 
-<EntryForm fields={data.collection.fields} {values} {errors} action="?/save" sha={data.entry.sha} />
+<EntryForm fields={data.collection.fields} {values} {errors} action="?/save" sha={data.entry.sha} media={data.media} />
 
 <form method="POST" action="?/delete" class="danger">
 	<h2>Delete</h2>

@@ -1,7 +1,7 @@
 import { parse } from 'yaml';
 import type { Files } from './files';
 
-export const FIELD_TYPES = ['string', 'text', 'date', 'boolean', 'markdown'] as const;
+export const FIELD_TYPES = ['string', 'text', 'date', 'boolean', 'markdown', 'select', 'image'] as const;
 export type FieldType = (typeof FIELD_TYPES)[number];
 
 export interface Field {
@@ -9,6 +9,21 @@ export interface Field {
 	label: string;
 	type: FieldType;
 	required: boolean;
+	/** select (feature 008): the choices, resolved from a shared list if `list` is set */
+	options?: string[];
+	/** select: the name of the shared list the options come from */
+	list?: string;
+	/** select: several values, stored as a YAML list */
+	multiple?: boolean;
+	/** image (feature 009): show a miniature in the entry list */
+	preview?: boolean;
+}
+
+/** Feature 009: where uploads go (inside the content root) and where the site serves them. */
+export interface Media {
+	folder: string;
+	/** "/media" or "https://cdn.example.com/media", never with a trailing "/" */
+	url: string;
 }
 
 export interface Collection {
@@ -20,7 +35,13 @@ export interface Collection {
 
 export interface Config {
 	collections: Collection[];
+	/** Feature 008: shared lists of options, by name */
+	lists: Record<string, string[]>;
+	media?: Media;
 }
+
+/** Collection names taken by Bark's own pages. */
+export const RESERVED = ['settings', 'auth', 'media'];
 
 export const CONFIG_FILE = 'bark.config.yml';
 
@@ -45,6 +66,8 @@ export function validateConfig(raw: unknown): Config {
 	if (!Array.isArray(list) || list.length === 0) {
 		throw new ConfigError('Config must define at least one collection');
 	}
+	const lists = validateLists((raw as { lists?: unknown }).lists);
+	const media = validateMedia((raw as { media?: unknown }).media);
 
 	const names = new Set<string>();
 	const collections = list.map((c: Record<string, unknown>): Collection => {
@@ -52,15 +75,15 @@ export function validateConfig(raw: unknown): Config {
 		if (!/^[a-z0-9-]+$/.test(name)) {
 			throw new ConfigError(`Collection name "${name}" may only use a-z, 0-9 and "-"`);
 		}
-		if (name === 'settings' || name === 'auth') {
+		if (RESERVED.includes(name)) {
 			throw new ConfigError(`The collection name "${name}" is reserved`);
 		}
 		if (names.has(name)) throw new ConfigError(`Collection "${name}" is defined twice`);
 		names.add(name);
 
-		const folder = typeof c.folder === 'string' ? c.folder.replace(/^\.?\/+|\/+$/g, '') : '';
+		const folder = cleanFolder(c.folder);
 		if (!folder) throw new ConfigError(`Collection "${name}" needs a folder`);
-		if (folder.split(/[\\/]/).includes('..')) {
+		if (escapesRoot(folder)) {
 			throw new ConfigError(`Collection "${name}" folder must stay inside the content root`);
 		}
 
@@ -86,12 +109,36 @@ export function validateConfig(raw: unknown): Config {
 					`Field "${fieldName}" in collection "${name}" has unknown type "${type}"`
 				);
 			}
-			return {
+			const field: Field = {
 				name: fieldName,
 				label: String(f.label ?? fieldName),
 				type: type as FieldType,
 				required: f.required === true && type !== 'boolean'
 			};
+			const where = `Field "${fieldName}" in collection "${name}"`;
+			if (type === 'select') {
+				if (typeof f.options === 'string') {
+					if (!lists[f.options]) {
+						throw new ConfigError(`${where} uses the list "${f.options}", which is not defined`);
+					}
+					field.options = lists[f.options];
+					field.list = f.options;
+				} else if (Array.isArray(f.options) && f.options.length > 0) {
+					field.options = options(f.options, where);
+				} else {
+					throw new ConfigError(`${where} needs options`);
+				}
+				field.multiple = f.multiple === true;
+			}
+			if (type === 'image') {
+				if (!media) {
+					throw new ConfigError(
+						`Collection "${name}" has an image field: set the media folder in Settings (media: folder and url)`
+					);
+				}
+				field.preview = f.preview === true;
+			}
+			return field;
 		});
 		if (fields.filter((f) => f.type === 'markdown').length > 1) {
 			throw new ConfigError(`Collection "${name}" can only have one markdown field`);
@@ -100,5 +147,52 @@ export function validateConfig(raw: unknown): Config {
 		return { name, label: String(c.label ?? name), folder, fields };
 	});
 
-	return { collections };
+	return { collections, lists, ...(media ? { media } : {}) };
+}
+
+/** A folder inside the content root, without leading "./" or trailing "/". */
+export function cleanFolder(value: unknown): string {
+	return typeof value === 'string' ? value.trim().replace(/^\.?\/+|\/+$/g, '') : '';
+}
+
+const escapesRoot = (folder: string) => folder.split(/[\\/]/).includes('..');
+
+/** Options are strings; YAML numbers (2024) become "2024". No duplicates. */
+function options(raw: unknown[], where: string): string[] {
+	const out = raw.map((o) => String(o ?? '').trim());
+	if (out.some((o) => !o)) throw new ConfigError(`${where} has an empty option`);
+	const twice = out.find((o, i) => out.indexOf(o) !== i);
+	if (twice) throw new ConfigError(`${where} lists "${twice}" twice`);
+	return out;
+}
+
+function validateLists(raw: unknown): Record<string, string[]> {
+	if (raw == null) return {};
+	if (typeof raw !== 'object' || Array.isArray(raw)) {
+		throw new ConfigError('lists must map names to lists of options');
+	}
+	const lists: Record<string, string[]> = {};
+	for (const [name, items] of Object.entries(raw)) {
+		if (!/^[a-z0-9_-]+$/.test(name)) {
+			throw new ConfigError(`List name "${name}" may only use a-z, 0-9, "_" and "-"`);
+		}
+		if (!Array.isArray(items) || items.length === 0) {
+			throw new ConfigError(`The list "${name}" needs at least one item`);
+		}
+		lists[name] = options(items, `The list "${name}"`);
+	}
+	return lists;
+}
+
+function validateMedia(raw: unknown): Media | undefined {
+	if (raw == null) return undefined;
+	const m = raw as { folder?: unknown; url?: unknown };
+	const folder = cleanFolder(m.folder);
+	if (!folder) throw new ConfigError('media needs a folder, e.g. public/media');
+	if (escapesRoot(folder)) throw new ConfigError('The media folder must stay inside the content root');
+	const url = typeof m.url === 'string' ? m.url.trim().replace(/\/+$/, '') : undefined;
+	if (url === undefined || !(url === '' || url.startsWith('/') || /^https?:\/\//.test(url))) {
+		throw new ConfigError('The media URL must start with "/" or "https://", e.g. /media');
+	}
+	return { folder, url };
 }

@@ -6,8 +6,10 @@ import { resolve } from '$app/paths';
 import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ params, url, locals }) => {
-	const collection = await getStore(locals).collection(params.collection);
+	const store = getStore(locals);
+	const collection = await store.collection(params.collection);
 	if (!collection) error(404, 'Collection not found');
+	const config = await store.config();
 
 	// Feature 007: the confirm dialog's open state lives in the URL, so it
 	// works without JavaScript. Unknown values simply show no dialog.
@@ -23,6 +25,8 @@ export const load: PageServerLoad = async ({ params, url, locals }) => {
 	return {
 		collection,
 		types: FIELD_TYPES,
+		lists: Object.keys(config.lists),
+		hasMedia: !!config.media,
 		version: await getSchemaEditor(locals).version(),
 		saved: url.searchParams.has('saved'),
 		open: url.searchParams.get('open') ?? (field ? field.name : null),
@@ -36,6 +40,19 @@ const withOpen = (params: { collection: string }, field?: string, saved = true) 
 
 const type = (value: string | undefined) =>
 	FIELD_TYPES.includes(value as FieldType) ? (value as FieldType) : undefined;
+
+/**
+ * The type-specific inputs of a field form (features 008, 009). A shared list
+ * wins over typed options; options are one per line. Other types ignore them.
+ */
+function typeOptions(get: (key: string) => string | undefined, form: FormData) {
+	const list = get('list')?.trim();
+	return {
+		options: list || (get('options') ?? '').split(/\r?\n/).map((o) => o.trim()).filter(Boolean),
+		multiple: form.has('multiple'),
+		preview: form.has('preview')
+	};
+}
 
 export const actions: Actions = {
 	updateCollection: async ({ params, request, locals }) => {
@@ -62,7 +79,8 @@ export const actions: Actions = {
 				label: get('label'),
 				name: get('name'),
 				type: type(get('type')),
-				required: form.has('required')
+				required: form.has('required'),
+				...typeOptions(get, form)
 			},
 			opts
 		);
@@ -78,7 +96,8 @@ export const actions: Actions = {
 				label: get('label'),
 				name: get('name'),
 				type: type(get('type')),
-				required: form.has('required')
+				required: form.has('required'),
+				...typeOptions(get, form)
 			},
 			opts
 		);

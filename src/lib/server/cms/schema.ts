@@ -1,5 +1,5 @@
 import { isMap, isSeq, parseDocument, type Document, type YAMLMap, type YAMLSeq } from 'yaml';
-import { CONFIG_FILE, ConfigError, validateConfig, type Config, type FieldType } from './config';
+import { CONFIG_FILE, ConfigError, RESERVED, validateConfig, type Config, type FieldType } from './config';
 import { ConflictError, joinPath, type Change, type Expect, type Files } from './files';
 import { parseMarkdown, serializeMarkdown } from './frontmatter';
 import { slugify } from './slug';
@@ -18,6 +18,12 @@ export interface FieldInput {
 	name?: string;
 	type?: FieldType;
 	required?: boolean;
+	/** select (feature 008): the options, or the name of a shared list */
+	options?: string[] | string;
+	/** select: several values */
+	multiple?: boolean;
+	/** image (feature 009): miniature in the entry list */
+	preview?: boolean;
 }
 
 /** Thrown inside an operation to stop it with a message for the editor. */
@@ -62,7 +68,7 @@ export class SchemaEditor {
 			if (!label) throw new Refused('Label is required');
 			const name = input.name?.trim() || slugify(label);
 			created = name;
-			if (name === 'settings' || name === 'auth') {
+			if (RESERVED.includes(name)) {
 				throw new Refused(`The collection name "${name}" is reserved`);
 			}
 			if (before.collections.some((c) => c.name === name)) {
@@ -144,12 +150,14 @@ export class SchemaEditor {
 			const label = input.label?.trim() ?? '';
 			if (!label) throw new Refused('Label is required');
 			const fields = findFields(doc, collection);
+			const type = input.type ?? 'string';
 			const node = doc.createNode({
 				name: input.name?.trim() || fieldKey(label),
 				label,
-				type: input.type ?? 'string',
+				type,
 				...(input.required ? { required: true } : {})
 			}) as YAMLMap;
+			setTypeOptions(doc, node, type, input);
 			node.flow = fields.items.some((f) => (f as YAMLMap).flow);
 			fields.items.push(node);
 		});
@@ -176,6 +184,7 @@ export class SchemaEditor {
 					if (input.required) node.set('required', true);
 					else node.delete('required');
 				}
+				setTypeOptions(doc, node, String(node.get('type') ?? 'string') as FieldType, input);
 				const newName = input.name?.trim();
 				if (newName && newName !== fieldName) {
 					node.set('name', newName);
@@ -210,6 +219,46 @@ export class SchemaEditor {
 			requireConfirmation(opts);
 			const items = findFields(doc, collection).items;
 			items.splice(items.indexOf(findField(doc, collection, fieldName)), 1);
+		});
+	}
+
+	// --- Shared lists (feature 008) ---------------------------------------------
+
+	/** Create or replace a shared list. Fields that use it change with it. */
+	setList(name: string, items: string[], opts: SchemaOptions = {}): Promise<SchemaResult> {
+		return this.apply(opts, `Update list "${name}"`, (doc) => {
+			const key = name.trim();
+			if (!key) throw new Refused('The list needs a name');
+			const clean = items.map((i) => i.trim()).filter(Boolean);
+			if (!clean.length) throw new Refused(`The list "${key}" needs at least one item`);
+			const seq = doc.createNode(clean) as YAMLSeq;
+			seq.flow = true;
+			topMap(doc, 'lists').set(key, seq);
+		});
+	}
+
+	/** Refused while a field uses the list (the config would become invalid). */
+	removeList(name: string, opts: SchemaOptions = {}): Promise<SchemaResult> {
+		return this.apply(opts, `Remove list "${name}"`, (doc, before) => {
+			requireConfirmation(opts);
+			const users = before.collections.flatMap((c) =>
+				c.fields.filter((f) => f.list === name).map((f) => `${c.name}.${f.name}`)
+			);
+			if (users.length) throw new Refused(`The list "${name}" is used by ${users.join(', ')}`);
+			const lists = doc.get('lists');
+			if (!isMap(lists) || !lists.has(name)) throw new Refused(`Unknown list "${name}"`);
+			lists.delete(name);
+			if (lists.items.length === 0) doc.delete('lists');
+		});
+	}
+
+	// --- Media (feature 009) -----------------------------------------------------
+
+	setMedia(input: { folder: string; url: string }, opts: SchemaOptions = {}): Promise<SchemaResult> {
+		return this.apply(opts, 'Update media settings', (doc) => {
+			const media = topMap(doc, 'media');
+			media.set('folder', input.folder.trim());
+			media.set('url', input.url.trim());
 		});
 	}
 
@@ -309,6 +358,51 @@ function failure(e: unknown): SchemaResult {
 	if (e instanceof Refused || e instanceof ConfigError) return { ok: false, error: e.message };
 	if (e instanceof ConflictError) return { ok: false, error: CONFLICT };
 	throw e;
+}
+
+/**
+ * Keys that only make sense for one type: options/multiple for select,
+ * preview for image. Switching type drops the others (spec 008 edge case).
+ */
+function setTypeOptions(doc: Document, node: YAMLMap, type: FieldType, input: FieldInput) {
+	if (type !== 'select') {
+		node.delete('options');
+		node.delete('multiple');
+	} else {
+		if (input.options !== undefined) {
+			if (typeof input.options === 'string') node.set('options', input.options.trim());
+			else {
+				const clean = input.options.map((o) => o.trim()).filter(Boolean);
+				if (!clean.length) node.delete('options'); // validation says "needs options"
+				else {
+					const seq = doc.createNode(clean) as YAMLSeq;
+					seq.flow = true;
+					node.set('options', seq);
+				}
+			}
+		}
+		if (input.multiple !== undefined) {
+			if (input.multiple) node.set('multiple', true);
+			else node.delete('multiple');
+		}
+	}
+	if (type !== 'image') node.delete('preview');
+	else if (input.preview !== undefined) {
+		if (input.preview) node.set('preview', true);
+		else node.delete('preview');
+	}
+}
+
+/** A top-level map like `lists:` or `media:`, created above `collections:` if missing. */
+function topMap(doc: Document, key: string): YAMLMap {
+	const existing = doc.get(key);
+	if (isMap(existing)) return existing;
+	const node = doc.createNode({}) as YAMLMap;
+	node.flow = false;
+	const root = doc.contents as YAMLMap;
+	const pair = doc.createPair(key, node);
+	root.items.unshift(pair as (typeof root.items)[number]);
+	return node;
 }
 
 function requireConfirmation(opts: SchemaOptions) {

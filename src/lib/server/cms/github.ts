@@ -1,4 +1,14 @@
-import { ConflictError, joinPath, type Change, type Expect, type FileEntry, type Files } from './files';
+import {
+	ConflictError,
+	gitBlobSha,
+	joinPath,
+	type BinaryEntry,
+	type Change,
+	type Expect,
+	type FileEntry,
+	type Files,
+	type ListedFile
+} from './files';
 
 export type Role = 'admin' | 'editor';
 
@@ -11,6 +21,12 @@ export interface GitHubRepo {
 	/** REST base URL, https://api.github.com (GraphQL lives at `${api}/graphql`). */
 	api: string;
 }
+
+const headers = (token: string) => ({
+	Authorization: `Bearer ${token}`,
+	Accept: 'application/vnd.github+json',
+	'X-GitHub-Api-Version': '2022-11-28'
+});
 
 /** GitHub rejected the token (expired or revoked). */
 export class GitHubAuthError extends Error {}
@@ -25,9 +41,7 @@ async function call<T>(
 	const res = await fetch(api + path, {
 		method,
 		headers: {
-			Authorization: `Bearer ${token}`,
-			Accept: 'application/vnd.github+json',
-			'X-GitHub-Api-Version': '2022-11-28',
+			...headers(token),
 			...(body ? { 'Content-Type': 'application/json' } : {})
 		},
 		body: body ? JSON.stringify(body) : undefined
@@ -66,6 +80,32 @@ export class GitHubFiles implements Files {
 		return { path, text: Buffer.from(data.content ?? '', 'base64').toString('utf8'), sha: data.sha };
 	}
 
+	/** Raw bytes: works for files up to 100 MB, unlike the base64 JSON (1 MB). */
+	async readBytes(path: string): Promise<BinaryEntry | null> {
+		const res = await fetch(
+			`${this.repo.api}/repos/${this.repo.repo}/contents/${encodePath(this.full(path))}?ref=${encodeURIComponent(this.repo.branch)}`,
+			{ headers: { ...headers(this.token), Accept: 'application/vnd.github.raw+json' } }
+		);
+		if (res.status === 401) throw new GitHubAuthError('GitHub sign-in expired');
+		if (res.status === 404) return null;
+		if (res.status !== 200) throw new Error(`GitHub: reading ${path} failed (${res.status})`);
+		const bytes = Buffer.from(await res.arrayBuffer());
+		return { path, bytes, sha: gitBlobSha(bytes) };
+	}
+
+	async list(dir: string): Promise<ListedFile[]> {
+		const { status, data } = await this.rest<{ type: string; name: string; sha: string; size: number }[]>(
+			'GET',
+			`/contents/${encodePath(this.full(dir))}?ref=${encodeURIComponent(this.repo.branch)}`
+		);
+		if (status === 404) return [];
+		if (status !== 200) throw new Error(`GitHub: listing ${dir} failed (${status})`);
+		if (!Array.isArray(data)) return []; // a file, not a folder
+		return data
+			.filter((e) => e.type === 'file')
+			.map((e) => ({ path: joinPath(dir, e.name), sha: e.sha, size: e.size }));
+	}
+
 	/** One GraphQL request returns every file in the folder with its text. */
 	async readDir(dir: string): Promise<FileEntry[]> {
 		const [owner, name] = this.repo.repo.split('/');
@@ -95,13 +135,24 @@ export class GitHubFiles implements Files {
 		}
 
 		const base = await this.rest<{ tree: { sha: string } }>('GET', `/git/commits/${head}`);
+		const items = [];
+		for (const c of changes) {
+			const path = this.full(c.path);
+			if ('delete' in c) items.push({ path, mode: '100644', type: 'blob', sha: null });
+			else if ('text' in c) items.push({ path, mode: '100644', type: 'blob', content: c.text });
+			else {
+				// Binary files (feature 009) can't be sent as tree content: upload a blob first.
+				const blob = await this.rest<{ sha: string }>('POST', '/git/blobs', {
+					content: Buffer.from(c.bytes).toString('base64'),
+					encoding: 'base64'
+				});
+				if (blob.status !== 201) throw new Error(`GitHub: uploading ${c.path} failed (${blob.status})`);
+				items.push({ path, mode: '100644', type: 'blob', sha: blob.data.sha });
+			}
+		}
 		const tree = await this.rest<{ sha: string }>('POST', '/git/trees', {
 			base_tree: base.data.tree.sha,
-			tree: changes.map((c) =>
-				'delete' in c
-					? { path: this.full(c.path), mode: '100644', type: 'blob', sha: null }
-					: { path: this.full(c.path), mode: '100644', type: 'blob', content: c.text }
-			)
+			tree: items
 		});
 		const commit = await this.rest<{ sha: string }>('POST', '/git/commits', {
 			message,

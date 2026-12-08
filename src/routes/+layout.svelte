@@ -24,6 +24,13 @@
 				<CollectionMenu collections={data.collections} />
 			{/if}
 		</nav>
+		{#if data.media}
+			<a
+				class="settings"
+				href={resolve('/media')}
+				aria-current={page.url.pathname.startsWith(resolve('/media')) ? 'page' : undefined}>Media</a
+			>
+		{/if}
 		{#if data.user?.role === 'admin'}
 			<a
 				class="settings"

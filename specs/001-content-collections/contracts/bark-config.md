@@ -36,3 +36,29 @@ Moin!
 | reserved name *(added in 002)* | `The collection name "settings" is reserved` |
 | duplicate field *(added in 002)* | `Field "<field>" is defined twice in collection "<name>"` |
 | bad field name *(added in 002)* | `Field name "<field>" in collection "<name>" may only use letters, digits, "_" and "-"` |
+| select without options *(added in 008)* | `Field "<field>" in collection "<name>" needs options` |
+| unknown shared list *(added in 008)* | `Field "<field>" in collection "<name>" uses the list "<list>", which is not defined` |
+| duplicate option *(added in 008)* | `Field "<field>" in collection "<name>" lists "<option>" twice` |
+| image field without media *(added in 009)* | `Collection "<name>" has an image field: set the media folder in Settings (media: folder and url)` |
+| media folder outside the root *(added in 009)* | `The media folder must stay inside the content root` |
+
+## Added in 008 and 009
+
+```yaml
+lists:                       # optional, shared options (008)
+  platforms: [Steam, itch.io, Switch]
+
+media:                       # required as soon as a field has type: image (009)
+  folder: public/media       # inside the content root
+  url: /media                # "/…" or "https://…", where the site serves the folder
+
+collections:
+  - name: posts
+    folder: posts
+    fields:
+      - { name: game, type: select, options: [Dimenshaper, Hexactly] }       # → game: Hexactly
+      - { name: platforms, type: select, options: platforms, multiple: true } # → platforms: [Steam, Switch]
+      - { name: cover, type: image, preview: true }                          # → cover: /media/cover.png
+```
+
+`media` is a reserved collection name (the Media page).

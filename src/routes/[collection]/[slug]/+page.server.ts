@@ -1,6 +1,6 @@
 import { error, fail, redirect } from '@sveltejs/kit';
-import { formToValues, isDeleteConfirmed, type FieldValues } from '#lib/server/cms/index.ts';
-import { getStore } from '#lib/server/store.ts';
+import { formToUploads, formToValues, isDeleteConfirmed, type FieldValues } from '#lib/server/cms/index.ts';
+import { getStore, mediaInfo } from '#lib/server/store.ts';
 import type { Actions, PageServerLoad } from './$types';
 import { resolve } from '$app/paths';
 
@@ -21,11 +21,19 @@ export const load: PageServerLoad = async ({ params, url, locals }) => {
 	const values: FieldValues = {};
 	for (const field of collection.fields) {
 		const raw = field.type === 'markdown' ? entry.body : entry.data[field.name];
-		values[field.name] = field.type === 'boolean' ? raw === true : raw == null ? '' : String(raw);
+		values[field.name] =
+			field.type === 'boolean'
+				? raw === true
+				: field.type === 'select' && field.multiple
+					? (Array.isArray(raw) ? raw : raw == null ? [] : [raw]).map(String)
+					: raw == null
+						? ''
+						: String(raw);
 	}
 
 	return {
 		collection,
+		media: await mediaInfo(store),
 		entry: { slug: entry.slug, title: entry.title, sha: entry.sha },
 		values,
 		saved: url.searchParams.has('saved')
@@ -42,7 +50,7 @@ export const actions: Actions = {
 		const values = formToValues(collection, form);
 		// FR-206: the version this form was loaded with
 		const sha = typeof form.get('sha') === 'string' ? String(form.get('sha')) : undefined;
-		const result = await store.update(collection.name, params.slug, values, sha);
+		const result = await store.update(collection.name, params.slug, values, sha, formToUploads(collection, form));
 		if (!result.ok) return fail(400, { values, errors: result.errors });
 
 		redirect(303, resolve('/[collection]/[slug]?saved=1', { collection: collection.name, slug: params.slug }));
