@@ -289,7 +289,9 @@ function applyValues(
 		} else if (field.type === 'date' && !DATE.test(value.trim())) {
 			errors[field.name] = `${field.label} must be a date (YYYY-MM-DD)`;
 		} else {
-			data[field.name] = field.type === 'string' || field.type === 'image' ? value.trim() : value;
+			// a one-line value never keeps a line break (the title field wraps, but is one line)
+			data[field.name] =
+				field.type === 'string' ? value.replace(/\s*[\r\n]+\s*/g, ' ').trim() : field.type === 'image' ? value.trim() : value;
 		}
 	}
 
