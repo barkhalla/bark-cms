@@ -76,10 +76,29 @@
 		border-bottom: 1px solid var(--rule);
 	}
 
-	/* Phones: keep logo, collection menu and Settings on one line (feature 006) */
-	@media (max-width: 30rem) {
+	/* Phones (feature 013): logo with Media and Settings on top, the collection
+	   menu across the next row, the signed-in line under it. */
+	@media (max-width: 40rem) {
 		header {
-			gap: 1rem;
+			display: grid;
+			grid-template-columns: 1fr auto auto;
+			align-items: center;
+			gap: 1rem 1.25rem;
+			margin-bottom: 2.5rem;
+		}
+
+		nav,
+		.who {
+			grid-column: 1 / -1;
+		}
+
+		nav {
+			grid-row: 2;
+		}
+
+		.who {
+			flex-wrap: wrap;
+			gap: 0.25rem 0.75rem;
 		}
 	}
 

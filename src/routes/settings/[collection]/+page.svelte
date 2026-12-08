@@ -76,7 +76,9 @@
 					<span data-cell="label">{field.label}</span>
 					<span data-cell="key" class="key">{field.name}</span>
 					<span data-cell="type">{typeLabels[field.type]}</span>
-					<span>{field.required ? 'Yes' : '—'}</span>
+					<span data-cell="required" data-required={field.required}>
+						{#if field.required}<span class="wide">Yes</span><span class="narrow">Required</span>{:else}—{/if}
+					</span>
 					<span class="chevron" aria-hidden="true"></span>
 				</summary>
 				<div class="editor" data-editor>
@@ -426,6 +428,72 @@
 	.key {
 		font-family: ui-monospace, 'SF Mono', Menlo, monospace;
 		font-size: 0.8rem;
+	}
+
+	.narrow {
+		display: none;
+	}
+
+	/* Phones (feature 013): each field on two lines, label, then key · type · Required */
+	@media (max-width: 40rem) {
+		.th {
+			display: none;
+		}
+
+		.row {
+			grid-template-columns: auto auto 1fr 1rem;
+			grid-template-areas:
+				'label label label chevron'
+				'key type required chevron';
+			gap: 0.2rem 0.9rem;
+		}
+
+		.row > span {
+			white-space: normal;
+			overflow-wrap: anywhere;
+		}
+
+		[data-cell='label'] {
+			grid-area: label;
+		}
+
+		[data-cell='key'] {
+			grid-area: key;
+		}
+
+		[data-cell='type'],
+		[data-cell='required'] {
+			font-size: 0.85rem;
+			color: var(--muted);
+		}
+
+		[data-cell='type'] {
+			grid-area: type;
+		}
+
+		[data-cell='required'] {
+			grid-area: required;
+		}
+
+		[data-required='false'] {
+			visibility: hidden;
+		}
+
+		.row .chevron {
+			grid-area: chevron;
+		}
+
+		.wide {
+			display: none;
+		}
+
+		.narrow {
+			display: inline;
+		}
+
+		.bar {
+			flex-wrap: wrap;
+		}
 	}
 
 	.chevron {
