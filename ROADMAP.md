@@ -6,6 +6,15 @@ What comes next, in order. Bark has no published release yet: **0.1.0 is the fir
 
 Already built: collections (001), schema editor (002), GitHub sign-in and roles (003), base path (004), `bark` CLI (005), collection menu (006), Settings layout and confirm dialog (007), `select` fields and shared lists (008), images in the repo (009), live reload for the site (012), phones and tablets (013), production hardening (011: fails closed, security headers, size limit).
 
+### Redesign (decided 2026-12-08, before the remaining 0.1.0 checks)
+
+The design is the canvas "Bark CMS — sidebar layouts" (claude.ai artifact). Four features, in this order:
+
+- **014 · Sidebar and editor details** ✅ built: collections in a sidebar that scrolls, a filter, a folding menu on tablets and phones, the editor's details column and top-bar Save. Replaces 006's header menu. See `specs/014-sidebar/`.
+- **015 · Themes and dark mode**: Classic and Soft, each light and dark; Settings → Look: Theme and Appearance (match the computer / light / dark).
+- **016 · Saving and loading states**: nothing changed, unsaved, saving, saved, didn't save; a progress line and placeholder rows while pages load.
+- **017 · Panes layout**: collections, entries and the editor side by side; Settings → Look: Layout.
+
 ### 008 · `select` fields and shared lists ✅ built
 
 See `specs/008-select-fields/`. Still open from the original idea: a `reference` type that points to entries of another collection (e.g. a character's home location).

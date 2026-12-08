@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-07
 
-**Status**: Ready for planning
+**Status**: Superseded by feature 014 (2026-12-08): collections are in the sidebar now. FR-501 to FR-503 no longer apply.
 
 **Input**: User description: "What happens when instead of Blog posts and Pages there are 4 or 5 collections? Put a styled select there."
 

@@ -12,9 +12,16 @@
 		sha?: string;
 		/** Feature 009: the media folder, for image fields */
 		media?: MediaInfo | null;
+		/** Feature 014: the top bar's Save button points at the form by this id */
+		id?: string;
 	}
 
-	let { fields, values, errors = {}, action = '', sha, media = null }: Props = $props();
+	let { fields, values, errors = {}, action = '', sha, media = null, id: formId = 'entry-form' }: Props = $props();
+
+	/** Feature 014: these go to the details column, the rest stays in the main one */
+	const DETAIL_TYPES = ['date', 'select', 'boolean'];
+	const mainFields = $derived(fields.filter((f) => !DETAIL_TYPES.includes(f.type)));
+	const detailFields = $derived(fields.filter((f) => DETAIL_TYPES.includes(f.type)));
 
 	const hasImages = $derived(fields.some((f) => f.type === 'image'));
 	const asList = (v: unknown) => (Array.isArray(v) ? v.map(String) : v ? [String(v)] : []);
@@ -24,16 +31,29 @@
 
 <!-- Works as a plain HTML form; use:enhance only avoids the full page reload (FR-012). -->
 <form
+	id={formId}
+	class="entry-form"
 	method="POST"
 	{action}
 	use:enhance
 	novalidate
 	enctype={hasImages ? 'multipart/form-data' : undefined}
 >
-	{#if errors._}<p class="notice" role="alert">{errors._}</p>{/if}
-	{#if sha}<input type="hidden" name="sha" value={sha} />{/if}
+	<div class="editor-main">
+		{#if errors._}<p class="notice" role="alert">{errors._}</p>{/if}
+		{#if sha}<input type="hidden" name="sha" value={sha} />{/if}
+		{#each mainFields as field (field.name)}{@render input(field)}{/each}
+	</div>
+	{#if detailFields.length}
+		<div class="editor-details" aria-label="Details" role="group">
+			{#each detailFields as field (field.name)}{@render input(field)}{/each}
+		</div>
+	{/if}
+</form>
 
-	{#each fields as field (field.name)}
+{#snippet required()}<span class="req" aria-hidden="true">&nbsp;· required</span>{/snippet}
+
+{#snippet input(field: Field)}
 		{@const id = `field-${field.name}`}
 		{@const error = errors[field.name]}
 		{@const describedby = error ? `${id}-error` : undefined}
@@ -46,7 +66,7 @@
 			{:else if field.type === 'select' && field.multiple}
 				<fieldset aria-describedby={describedby}>
 					<legend>
-						{field.label}{#if field.required}<span aria-hidden="true">&thinsp;*</span>{/if}
+						{field.label}{#if field.required}{@render required()}{/if}
 					</legend>
 					{#each [...(field.options ?? []), ...extra(field)] as option (option)}
 						<label class="choice">
@@ -62,7 +82,7 @@
 				</fieldset>
 			{:else}
 				<label for={id}>
-					{field.label}{#if field.required}<span aria-hidden="true">&thinsp;*</span>{/if}
+					{field.label}{#if field.required}{@render required()}{/if}
 				</label>
 				{#if field.type === 'string'}
 					<input
@@ -136,14 +156,56 @@
 			{/if}
 			{#if error}<p class="error" id="{id}-error">{error}</p>{/if}
 		</div>
-	{/each}
-
-	<button type="submit">Save</button>
-</form>
+{/snippet}
 
 <style>
+	/* Feature 014: the form's two columns are items of the page's .editor-grid */
+	.entry-form {
+		display: contents;
+	}
+
 	.field {
 		margin-bottom: 1.75rem;
+	}
+
+	.editor-details .field:last-child {
+		margin-bottom: 0;
+	}
+
+	/* Labels read as small captions, like the sidebar's */
+	.field > label:not(.choice):not(:has(input)),
+	legend {
+		font-family: var(--font-ui);
+		font-size: 0.7rem;
+		letter-spacing: 0.1em;
+		text-transform: uppercase;
+		color: var(--muted);
+		margin-bottom: 0.4rem;
+	}
+
+	.req {
+		letter-spacing: 0.08em;
+	}
+
+	/* The first text field is the entry's title: set large */
+	.editor-main > .field:first-of-type input[type='text'] {
+		font-size: 1.9rem;
+		font-weight: 600;
+		line-height: 1.2;
+		letter-spacing: -0.01em;
+		padding-bottom: 0.5rem;
+	}
+
+	.editor-details label:has(input[type='checkbox']):not(.choice) {
+		display: flex;
+		justify-content: space-between;
+		align-items: center;
+		min-height: 2.5rem;
+		flex-direction: row-reverse;
+	}
+
+	.editor-details label:has(input[type='checkbox']):not(.choice) input {
+		margin: 0;
 	}
 
 	.error {
