@@ -1,13 +1,38 @@
 <script lang="ts">
+	import { afterNavigate } from '$app/navigation';
 	import { resolve } from '$app/paths';
+	import { page } from '$app/state';
 	import '../app.css';
 	import favicon from '#lib/assets/favicon.svg';
-	import { page } from '$app/state';
-	import CollectionMenu from '#lib/components/CollectionMenu.svelte';
 	import Logo from '#lib/components/Logo.svelte';
 	import type { LayoutProps } from './$types';
 
 	let { data, children }: LayoutProps = $props();
+
+	// Feature 014. Without JavaScript the sidebar is plain links (FR-1406). What
+	// needs JavaScript (the filter, the folding menu) is hidden by CSS with
+	// `@media (scripting: none)`, so nothing jumps while the page hydrates.
+	let menuOpen = $state(false);
+	let filter = $state('');
+
+	const shown = $derived(
+		filter.trim()
+			? data.collections.filter((c) => c.label.toLowerCase().includes(filter.trim().toLowerCase()))
+			: data.collections
+	);
+	const current = $derived(page.route.id?.startsWith('/[collection]') ? page.params.collection : undefined);
+	const here = (path: string) => page.url.pathname.startsWith(path);
+
+	afterNavigate(() => {
+		menuOpen = false;
+	});
+
+	function onKey(e: KeyboardEvent) {
+		if (e.key === 'Escape' && menuOpen) {
+			menuOpen = false;
+			document.getElementById('bark-menu-button')?.focus();
+		}
+	}
 </script>
 
 <svelte:head>
@@ -15,98 +40,256 @@
 	<title>Bark CMS</title>
 </svelte:head>
 
-<div class="shell">
-	<header>
-		<a class="brand" href={resolve('/')} aria-label="Bark CMS, all collections"><Logo /></a>
-		<nav aria-label="Collections">
-			<!-- Always the menu, however many collections (feature 006, FR-501 as amended) -->
-			{#if data.collections.length > 0}
-				<CollectionMenu collections={data.collections} />
-			{/if}
-		</nav>
-		{#if data.media}
-			<a
-				class="settings"
-				href={resolve('/media')}
-				aria-current={page.url.pathname.startsWith(resolve('/media')) ? 'page' : undefined}>Media</a
-			>
-		{/if}
-		{#if data.user?.role === 'admin'}
-			<a
-				class="settings"
-				href={resolve('/settings')}
-				aria-current={page.url.pathname.startsWith(resolve('/settings')) ? 'page' : undefined}>Settings</a
-			>
-		{/if}
-		{#if data.user && !data.user.local}
-			<form method="POST" action={resolve('/auth/signout')} class="who">
-				<span class="muted">{data.user.name} · {data.user.role === 'admin' ? 'Admin' : 'Editor'}</span>
-				<button type="submit" class="link">Sign out</button>
-			</form>
-		{/if}
-	</header>
+<svelte:window onkeydown={onKey} />
 
-	<main>
-		{#if data.configError && page.url.pathname !== resolve('/settings/raw')}
-			<h1>Configuration problem</h1>
-			<p class="notice" role="alert">{data.configError}</p>
-			<p class="muted">
-				Fix <code>bark.config.yml</code> in your editor, or <a href={resolve('/settings/raw')}>edit it here as text</a>.
-			</p>
-		{:else}
-			{@render children()}
+{#if !data.user}
+	<!-- Sign-in: nothing to navigate to yet -->
+	<div class="alone">
+		<a class="brand" href={resolve('/')} aria-label="Bark CMS"><Logo size={26} /></a>
+		<main>{@render children()}</main>
+	</div>
+{:else}
+	<div class="shell" class:open={menuOpen}>
+		<div class="topbar">
+				<button
+					type="button"
+					id="bark-menu-button"
+					class="menu-button"
+					aria-expanded={menuOpen}
+					aria-controls="bark-sidebar"
+					onclick={() => (menuOpen = !menuOpen)}
+				>
+					<svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" /></svg>
+					Menu
+				</button>
+			<a class="brand" href={resolve('/')} aria-label="Bark CMS, all collections"><Logo size={22} /></a>
+		</div>
+
+		{#if menuOpen}
+			<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
+			<div class="scrim" aria-hidden="true" onclick={() => (menuOpen = false)}></div>
 		{/if}
-	</main>
-</div>
+
+		<aside id="bark-sidebar" class="sidebar" data-sidebar>
+			<div class="sidebar-head">
+				<a class="brand" href={resolve('/')} aria-label="Bark CMS, all collections"><Logo size={26} /></a>
+				<button type="button" class="close" aria-label="Close the menu" onclick={() => (menuOpen = false)}>
+					<svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
+				</button>
+			</div>
+
+			{#if data.collections.length > 0}
+				<nav aria-label="Collections" class="group grow">
+					<p class="caption">Content</p>
+					<div class="filter needs-js">
+						<label class="visually-hidden" for="bark-filter">Find a collection</label>
+						<input id="bark-filter" type="search" placeholder="Find a collection" bind:value={filter} autocomplete="off" />
+					</div>
+					<ul class="collections" data-collections>
+						{#each shown as collection (collection.name)}
+							<li>
+								<a
+									href={resolve('/[collection]', { collection: collection.name })}
+									aria-current={collection.name === current ? 'page' : undefined}>{collection.label}</a
+								>
+							</li>
+						{:else}
+							<li class="none">No collection matches “{filter}”.</li>
+						{/each}
+					</ul>
+				</nav>
+			{/if}
+
+			{#if data.media || data.user.role === 'admin'}
+				<nav aria-label="Site" class="group">
+					<p class="caption">Site</p>
+					<ul class="links">
+						{#if data.media}
+							<li><a href={resolve('/media')} aria-current={here(resolve('/media')) ? 'page' : undefined}>Media</a></li>
+						{/if}
+						{#if data.user.role === 'admin'}
+							<li>
+								<a href={resolve('/settings')} aria-current={here(resolve('/settings')) ? 'page' : undefined}>Settings</a>
+							</li>
+						{/if}
+					</ul>
+				</nav>
+			{/if}
+
+			{#if !data.user.local}
+				<form method="POST" action={resolve('/auth/signout')} class="who">
+					<p>
+						{data.user.name}
+						<span class="muted">{data.user.role === 'admin' ? 'Admin' : 'Editor'}</span>
+					</p>
+					<button type="submit" class="link">Sign out</button>
+				</form>
+			{/if}
+		</aside>
+
+		<main>
+			<div class="content">
+				{#if data.configError && page.url.pathname !== resolve('/settings/raw')}
+					<h1>Configuration problem</h1>
+					<p class="notice" role="alert">{data.configError}</p>
+					<p class="muted">
+						Fix <code>bark.config.yml</code> in your editor, or <a href={resolve('/settings/raw')}>edit it here as text</a>.
+					</p>
+				{:else}
+					{@render children()}
+				{/if}
+			</div>
+		</main>
+	</div>
+{/if}
 
 <style>
-	.shell {
+	.alone {
 		max-width: var(--measure);
 		margin: 0 auto;
 		padding: 2.5rem 1.5rem 6rem;
 	}
 
-	header {
-		display: flex;
-		align-items: baseline;
-		gap: 2rem;
-		flex-wrap: wrap;
-		padding-bottom: 1rem;
-		margin-bottom: 3.5rem;
-		border-bottom: 1px solid var(--rule);
+	.alone .brand {
+		display: inline-flex;
+		margin-bottom: 3rem;
+		text-decoration: none;
 	}
 
-	/* Phones (feature 013): logo with Media and Settings on top, the collection
-	   menu across the next row, the signed-in line under it. */
-	@media (max-width: 40rem) {
-		header {
-			display: grid;
-			grid-template-columns: 1fr auto auto;
-			align-items: center;
-			gap: 1rem 1.25rem;
-			margin-bottom: 2.5rem;
-		}
+	/* --- The frame: sidebar on the left, the page on the right ------------- */
 
-		nav,
-		.who {
-			grid-column: 1 / -1;
-		}
+	.shell {
+		display: grid;
+		grid-template-columns: var(--sidebar) minmax(0, 1fr);
+		min-height: 100vh;
+	}
 
-		nav {
-			grid-row: 2;
-		}
+	.topbar {
+		display: none;
+	}
 
-		.who {
-			flex-wrap: wrap;
-			gap: 0.25rem 0.75rem;
-		}
+	.sidebar {
+		position: sticky;
+		top: 0;
+		height: 100vh;
+		box-sizing: border-box;
+		display: flex;
+		flex-direction: column;
+		gap: 1.75rem;
+		padding: 1.75rem 1.25rem 1.5rem;
+		border-right: 1px solid var(--rule);
+		background: var(--sidebar-bg);
+		overflow: hidden;
+	}
+
+	.brand {
+		display: inline-flex;
+		text-decoration: none;
+		color: var(--ink);
+	}
+
+	.group {
+		display: flex;
+		flex-direction: column;
+		min-height: 0;
+	}
+
+	/* the collections take the room that is left, and scroll in it (FR-1402) */
+	.grow {
+		flex: 0 1 auto;
+	}
+
+	.caption {
+		margin: 0 0 0.4rem;
+		font-family: var(--font-ui);
+		font-size: 0.7rem;
+		letter-spacing: 0.1em;
+		text-transform: uppercase;
+		color: var(--muted);
+	}
+
+	.filter {
+		margin-bottom: 0.5rem;
+		font-size: 0.85rem;
+	}
+
+	.sidebar-head {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		flex: none;
+	}
+
+	.close {
+		display: none;
+	}
+
+	.group:not(.grow) {
+		flex: none;
+	}
+
+	.collections,
+	.links {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+	}
+
+	.collections {
+		min-height: 0;
+		overflow-y: auto;
+		margin: 0 -0.5rem;
+		padding: 0 0.5rem;
+		overscroll-behavior: contain;
+	}
+
+	.links {
+		margin: 0 -0.5rem;
+		padding: 0 0.5rem;
+	}
+
+	.collections a,
+	.links a {
+		display: flex;
+		align-items: center;
+		min-height: 2.25rem; /* 40 px (FR-1407) */
+		padding: 0.2rem 0.5rem;
+		margin: 1px -0.5rem; /* the highlight reaches past the text by the list's own padding, so it is never clipped */
+		border-radius: var(--radius);
+		text-decoration: none;
+		line-height: 1.3;
+		overflow-wrap: anywhere;
+	}
+
+	.collections a:hover,
+	.links a:hover {
+		background: var(--hover);
+	}
+
+	.collections a[aria-current='page'],
+	.links a[aria-current='page'] {
+		background: var(--accent);
+		color: var(--accent-ink);
+	}
+
+	.none {
+		font-size: 0.85rem;
+		font-style: italic;
+		color: var(--muted);
 	}
 
 	.who {
+		margin-top: auto;
+		padding-top: 1rem;
+		border-top: 1px solid var(--rule);
+		font-size: 0.85rem;
+	}
+
+	.who p {
+		margin: 0 0 0.35rem;
 		display: flex;
-		gap: 0.75rem;
-		align-items: baseline;
-		font-size: 0.9rem;
+		flex-wrap: wrap;
+		gap: 0 0.5rem;
 	}
 
 	.who .link {
@@ -118,30 +301,154 @@
 		text-underline-offset: 0.2em;
 	}
 
-	.brand {
-		display: inline-flex;
-		text-decoration: none;
+	main {
+		min-width: 0;
 	}
 
-	nav {
-		display: flex;
-		gap: 1.5rem;
+	.content {
+		box-sizing: border-box;
+		max-width: var(--page);
+		padding: 2rem var(--gutter) 5rem;
 	}
 
-	nav {
-		flex: 1;
+	/* the editor uses the whole width (FR-1404) */
+	.content:has(:global([data-editor])) {
+		max-width: none;
+		padding-top: 0;
 	}
 
-	nav a,
-	.settings {
-		text-decoration: none;
-		white-space: nowrap;
+	.content:has(:global([data-bar])) {
+		padding-top: 0;
 	}
 
-	nav a:hover,
-	nav a[aria-current='page'],
-	.settings:hover,
-	.settings[aria-current='page'] {
-		text-decoration: underline;
+	.scrim {
+		display: none;
+	}
+
+	/* --- Tablets and phones (FR-1406) -------------------------------------- */
+
+	@media (max-width: 56rem) {
+		.shell {
+			display: block;
+		}
+
+		.sidebar-head {
+			display: none;
+		}
+
+		.topbar {
+			display: flex;
+			align-items: center;
+			gap: 0.75rem;
+			min-height: 3.75rem;
+			padding: 0.6rem var(--gutter);
+			border-bottom: 1px solid var(--rule);
+		}
+
+		.menu-button {
+			display: inline-flex;
+			align-items: center;
+			gap: 0.4rem;
+			min-height: 2.5rem;
+			margin-left: -0.6rem; /* the icon's lines start on the page's left edge */
+			padding: 0 0.6rem 0 0.35rem;
+			background: none;
+			color: var(--ink);
+			border: 0;
+			font-family: var(--font-ui);
+		}
+
+		.menu-button svg,
+		.close svg {
+			fill: none;
+			stroke: currentColor;
+			stroke-width: 1.8;
+		}
+
+		/* Without JavaScript: the sidebar is a block above the page */
+		.sidebar {
+			position: static;
+			height: auto;
+			border-right: 0;
+			border-bottom: 1px solid var(--rule);
+			padding: 1.25rem var(--gutter);
+		}
+
+		.collections {
+			max-height: 16rem;
+		}
+
+		.who {
+			margin-top: 0;
+		}
+
+		/* With JavaScript: folded behind the Menu button, a drawer when open */
+		.sidebar {
+			display: var(--folded, flex);
+		}
+
+		.open .sidebar {
+			display: flex;
+			position: fixed;
+			z-index: 30;
+			top: 0;
+			bottom: 0;
+			left: 0;
+			width: min(20rem, 88vw);
+			height: auto;
+			border-right: 1px solid var(--rule);
+			border-bottom: 0;
+			background: var(--paper);
+			overflow: hidden;
+		}
+
+		.open .collections {
+			max-height: none;
+		}
+
+		.open .who {
+			margin-top: auto;
+		}
+
+		.open .sidebar-head {
+			display: flex;
+		}
+
+		.open .close {
+			display: grid;
+			place-items: center;
+			width: 2.75rem;
+			height: 2.75rem;
+			margin-right: -0.75rem;
+			padding: 0;
+			background: none;
+			color: var(--ink);
+			border: 0;
+		}
+
+		.scrim {
+			display: block;
+			position: fixed;
+			z-index: 20;
+			inset: 0;
+			padding: 0;
+			border: 0;
+			background: var(--scrim);
+			cursor: default;
+		}
+
+	}
+
+	@media (max-width: 56rem) and (scripting: enabled) {
+		.shell {
+			--folded: none;
+		}
+	}
+
+	@media (scripting: none) {
+		.menu-button,
+		.needs-js {
+			display: none;
+		}
 	}
 </style>
