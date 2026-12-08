@@ -4,7 +4,7 @@ What comes next, in order. Bark has no published release yet: **0.1.0 is the fir
 
 ## Before 0.1.0
 
-Already built: collections (001), schema editor (002), GitHub sign-in and roles (003), base path (004), `bark` CLI (005), collection menu (006), Settings layout and confirm dialog (007), `select` fields and shared lists (008), images in the repo (009), production hardening (011: fails closed, security headers, size limit).
+Already built: collections (001), schema editor (002), GitHub sign-in and roles (003), base path (004), `bark` CLI (005), collection menu (006), Settings layout and confirm dialog (007), `select` fields and shared lists (008), images in the repo (009), live reload for the site (012), production hardening (011: fails closed, security headers, size limit).
 
 ### 008 · `select` fields and shared lists ✅ built
 

@@ -1,3 +1,4 @@
+import { BASE } from '#lib/server/auth.ts';
 import { finish, getSchemaEditor, readForm } from '#lib/server/settings.ts';
 import { getStore } from '#lib/server/store.ts';
 import { resolve } from '$app/paths';
@@ -24,6 +25,9 @@ export const load: PageServerLoad = async ({ url, locals }) => {
 		})),
 		// Feature 009
 		media: config.media ?? null,
+		// Feature 012
+		liveReload: config.site.liveReload,
+		liveReloadSrc: `${BASE}/live-reload.js`,
 		removingList: removeList && removeList in config.lists ? removeList : null,
 		removed: url.searchParams.get('removed'),
 		saved: url.searchParams.get('saved')
@@ -65,6 +69,12 @@ export const actions: Actions = {
 		const { get, opts } = await readForm(request);
 		const result = await getSchemaEditor(locals).removeList(get('name') ?? '', opts);
 		return finish(result, saved('list'), `list:${get('name')}`);
+	},
+
+	saveSite: async ({ request, locals }) => {
+		const { form, opts } = await readForm(request);
+		const result = await getSchemaEditor(locals).setSite({ liveReload: form.has('liveReload') }, opts);
+		return finish(result, saved('site'), 'saveSite');
 	},
 
 	saveMedia: async ({ request, locals }) => {

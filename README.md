@@ -262,6 +262,22 @@ Choose `folder` and `url` for your site: `static/media` + `/media` in SvelteKit,
 
 Limits: PNG, JPEG, GIF, WebP or AVIF, 4 MB each (Netlify functions take 6 MB per request and the body arrives base64-encoded).
 
+## Feature 012: live reload for the site
+
+Every save in Bark is a commit, and the commit rebuilds the site. With **Settings → Site → Live reload** ticked, pages that are open reload by themselves once the new deploy is live, like on Vercel.
+
+The site needs two things, once:
+
+```html
+<script src="/admin/live-reload.js" defer></script>   <!-- your CMS path; Settings shows the exact line -->
+```
+
+```json
+"build": "<your site's build> && bark build --base /admin --out dist/admin --content src/content"
+```
+
+`bark build --content` reads the setting and writes `<cms>/version.json` with the deploy id (`DEPLOY_ID` on Netlify, else `COMMIT_REF`, else a random id). The script reads it on load, every 20 seconds while the tab is visible and whenever the tab comes back, and reloads on a new id. When the box is unticked the script does nothing, so the line can stay. Under `bark dev` there's no `version.json`, and the script does nothing either.
+
 ## Your turn: the next feature
 
 Open this folder in Claude Code and run the loop yourself:

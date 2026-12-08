@@ -9,6 +9,7 @@
 // delete their output folders relative to the working directory) and then
 // copies only its output into the project.
 import { spawn } from 'node:child_process';
+import { randomUUID } from 'node:crypto';
 import { cpSync, existsSync, mkdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -21,14 +22,15 @@ const USAGE = `Bark ${JSON.parse(readFileSync(join(PKG, 'package.json'), 'utf8')
 
 Usage:
   bark dev   --content <dir> [--port <n>]
-  bark build --base <path> --out <dir> [--adapter netlify|node]
+  bark build --base <path> --out <dir> [--adapter netlify|node] [--content <dir>]
   bark check --content <dir>
 
   dev     edit the content in <dir> locally (no sign-in)
   build   build the CMS for a deploy; files go to <dir>, the CMS answers under <path>
   check   validate bark.config.yml and every entry (for CI)
 
-  --adapter defaults to netlify when NETLIFY is set, otherwise node.`;
+  --adapter defaults to netlify when NETLIFY is set, otherwise node.
+  --content lets build read Settings → Site (live reload) from bark.config.yml.`;
 
 class UsageError extends Error {}
 
@@ -86,7 +88,7 @@ async function dev({ content, port = '5173' }) {
 	});
 }
 
-async function build({ base, out, adapter }) {
+async function build({ base, out, adapter, content }) {
 	if (!base) throw new UsageError('--base is required, e.g. --base /admin');
 	if (!out) throw new UsageError('--out is required, e.g. --out dist/admin');
 	base = normalizeBase(base);
@@ -98,6 +100,9 @@ async function build({ base, out, adapter }) {
 		throw new UsageError(`--out must end with the base path (${base}), e.g. dist${base}`);
 	}
 
+	// Feature 012: read the setting first, so a broken config fails before the slow build
+	const liveReload = await liveReloadSetting(content);
+
 	console.log(`[bark] building for ${adapter} under ${base || '/'}`);
 	await run(['build'], { BARK_BASE_PATH: base, BARK_ADAPTER: adapter, NETLIFY: adapter === 'netlify' ? 'true' : '' });
 
@@ -106,12 +111,14 @@ async function build({ base, out, adapter }) {
 
 	if (adapter === 'node') {
 		cpSync(join(PKG, 'build'), target, { recursive: true });
+		writeVersion(join(target, 'client'), liveReload);
 		console.log(`[bark] Node server in ${out} — start it with: node ${out}`);
 		return;
 	}
 
 	// Netlify: static files under the base path…
 	cpSync(join(PKG, 'build', base), target, { recursive: true });
+	writeVersion(target, liveReload);
 
 	// …and the function, renamed so it can't clash with a SvelteKit site's own function.
 	const from = join(PKG, '.netlify', 'v1');
@@ -130,6 +137,33 @@ async function build({ base, out, adapter }) {
 	mergeNetlifyConfig(join(from, 'config.json'), join(to, 'config.json'));
 
 	console.log(`[bark] CMS files in ${out}, Netlify function in .netlify/v1/functions/bark-render.mjs`);
+}
+
+/** Feature 012: Settings → Site → Live reload, from the project's bark.config.yml. */
+async function liveReloadSetting(content) {
+	if (!content) {
+		console.log('[bark] live reload: off (add --content <dir> so the build can read Settings → Site)');
+		return false;
+	}
+	const { tsImport } = await import('tsx/esm/api');
+	const cms = await tsImport(join(PKG, 'src/lib/server/cms/index.ts'), import.meta.url);
+	let config;
+	try {
+		config = await cms.loadConfig(new cms.LocalFiles(resolve(PROJECT, content)));
+	} catch (e) {
+		throw new UsageError(`${content}/bark.config.yml: ${e.message}`);
+	}
+	console.log(`[bark] live reload: ${config.site.liveReload ? 'on' : 'off'}`);
+	return config.site.liveReload;
+}
+
+/**
+ * Next to live-reload.js (a static file of Bark): the deploy id and the setting.
+ * Open pages of the site compare the id and reload when it changes.
+ */
+function writeVersion(dir, liveReload) {
+	const id = process.env.DEPLOY_ID || process.env.COMMIT_REF || randomUUID();
+	writeFileSync(join(dir, 'version.json'), JSON.stringify({ id, liveReload }) + '\n');
 }
 
 /** Keep the project's own Netlify settings and add Bark's cache headers. */

@@ -35,6 +35,7 @@ const html = `<!doctype html>
 <h2>Characters</h2>
 <ul>${characters.map((c) => `<li><strong>${esc(c.title)}</strong> — ${esc(c.role)}</li>`).join('')}</ul>
 <p><a href="/admin">Edit in Bark</a></p>
+<script src="/admin/live-reload.js" defer></script>
 </body>
 </html>
 `;
