@@ -5,7 +5,7 @@ The automated scenarios run against a fake GitHub. Do this once by hand before t
 ## Setup
 
 - [ ] A **test content repo** (private), e.g. `barkhalla/bark-test-content`, with a `bark.config.yml` and a few entries.
-- [ ] A **GitHub App** for the test site (README, "Deploying to Netlify"), installed **only** on that repo.
+- [ ] A **GitHub App** for the test site (docs/deploying.md, "Netlify with GitHub sign-in"), installed **only** on that repo.
 - [ ] Three GitHub accounts: you (Admin), one with **Write** (Editor), one with **Read** (no access). A second account of yours or a colleague's is enough.
 - [ ] A Netlify site with the CMS at `/admin` and the variables set. `SESSION_SECRET` from `openssl rand -base64 32`.
 
@@ -36,5 +36,5 @@ The automated scenarios run against a fake GitHub. Do this once by hand before t
 
 ## The public site
 
-- [ ] Put `<script>alert(1)</script>` in an entry body as Editor, let the site rebuild → the site shows the text or drops it, no alert. If an alert appears, the site needs a sanitizer (README, "Feature 011").
+- [ ] Put `<script>alert(1)</script>` in an entry body as Editor, let the site rebuild → the site shows the text or drops it, no alert. If an alert appears, the site needs a sanitizer (docs/security.md).
 - [ ] `https://YOUR-SITE/` is your site, untouched; only `/admin` is Bark.

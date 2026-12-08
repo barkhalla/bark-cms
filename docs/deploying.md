@@ -1,0 +1,91 @@
+# Deploying
+
+## How Bark fits into a project
+
+```
+┌─────────────────┐   writes files     ┌──────────────────────────┐   reads files    ┌──────────────────┐
+│ Bark (a package)│ ──(git commits)──▶ │ your project's repo      │ ◀──(at build)─── │ your project's   │
+│                 │                    │  src/content/            │                  │ site / game      │
+│ forms, sign-in, │                    │   bark.config.yml        │                  │ (knows nothing   │
+│ Settings        │                    │   posts/*.md             │                  │  about Bark)     │
+└─────────────────┘                    └──────────────────────────┘                  └──────────────────┘
+```
+
+Your site reads Markdown files at build time and never imports Bark. Bark writes those files, either on disk (`bark dev`) or as commits through the GitHub API (deployed).
+
+## The `bark` command
+
+```bash
+npm i -D github:barkhalla/bark-cms
+
+npx bark dev   --content src/content [--port 5173]                    # edit locally, no sign-in
+npx bark check --content src/content                                  # validate content (CI)
+npx bark build --base /admin --out dist/admin [--adapter netlify|node] [--content src/content]
+```
+
+`bark build` adds the CMS to your site's build, so the project's build becomes:
+
+```json
+"build": "<your site's build> && bark build --base /admin --out dist/admin --content src/content"
+```
+
+Run the site's build first, so it can't clean away the CMS. On Netlify, `bark build` writes the static files to `dist/admin` and a function `bark-render.mjs` that only answers `/admin` and `/admin/*`, so `site.com/` stays your site. `--adapter` defaults to `netlify` when `NETLIFY` is set, otherwise `node`. `--content` lets the build read Settings → Site (live reload).
+
+`--base` can be any path (`/studio`, `/cms`): every link, form, redirect, cookie and the GitHub callback follow it.
+
+[`examples/site`](../examples/site) is a complete example: `build.mjs` reads `src/content` with 30 lines of code and no Bark import, then `bark build` adds the CMS.
+
+## Local mode and GitHub mode
+
+| | Local mode | GitHub mode |
+|---|---|---|
+| When | `bark dev`, or a built server with `BARK_LOCAL=1` | `GITHUB_REPO=owner/name` is set |
+| Content | files on disk | files in the GitHub repo, read and written through the GitHub API |
+| Sign-in | none, you're Admin | "Sign in with GitHub" |
+| Who can do what | everything | **Write** → Editor (entries, Media) · **Maintain/Admin** → Admin (+ Settings) · less → no access |
+| A save is | a file write | a commit by the signed-in person |
+
+The role is checked with GitHub on **every request**: if you remove someone from the repo, their next click is refused. Two people saving the same entry can't overwrite each other, because every form carries the file's version (its git blob SHA).
+
+A built server never falls back to local mode on its own. Without `GITHUB_REPO` (and without `BARK_LOCAL=1`), every request gets a 503 that names what's missing.
+
+## Netlify with GitHub sign-in
+
+1. **Create a GitHub App** (GitHub → Settings → Developer settings → GitHub Apps → New):
+   - Callback URL: `https://YOUR-SITE.netlify.app/admin/auth/callback` (your `--base` + `/auth/callback`)
+   - Webhook: untick "Active"
+   - Repository permissions: **Contents: Read and write** (Metadata: Read-only is added automatically)
+   - Create it, then **generate a client secret**. Note the **Client ID**. Bark doesn't need the private key.
+2. **Install the app** on the content repository only (the app's page → Install App → Only select repositories).
+3. **Set environment variables** in Netlify (Site configuration → Environment variables). Mark the two secrets as secret:
+
+   | Variable | Value |
+   |---|---|
+   | `GITHUB_REPO` | `owner/name` of the content repo |
+   | `GITHUB_BRANCH` | branch to edit, default `main` |
+   | `GITHUB_CONTENT_DIR` | folder with `bark.config.yml` inside that repo, e.g. `src/content` (default: repo root) |
+   | `GITHUB_CLIENT_ID` | from step 1 |
+   | `GITHUB_CLIENT_SECRET` | from step 1 (secret) |
+   | `SESSION_SECRET` | at least 32 characters, e.g. `openssl rand -base64 32` (secret) |
+
+4. **Give people access** by adding them to the content repo on GitHub: **Write** for editors, **Maintain** for admins.
+
+If the public site is built from the content repo, every save in Bark is a commit, so Netlify rebuilds the site automatically.
+
+If Netlify keeps serving an older Bark after you update it, use **Trigger deploy → Clear cache and deploy site** once.
+
+**Before going live**, walk through the checklist in [`specs/011-production-hardening/quickstart.md`](../specs/011-production-hardening/quickstart.md) against the real GitHub and Netlify.
+
+## A Node server
+
+`bark build --adapter node --out cms-server --base /studio` writes a plain Node server: start it with `node cms-server`. Set the same environment variables as above, and also `BODY_SIZE_LIMIT=5M`, because adapter-node refuses bodies over 512 KB on its own and image uploads may be 4 MB.
+
+## Versions
+
+Bark follows semver for the file format: `bark.config.yml` plus the Markdown files ([the contract](../specs/001-content-collections/contracts/bark-config.md)). While it's **0.x**:
+
+- `0.1.x` patch releases: fixes and UI changes; content stays compatible. Sites can update freely.
+- `0.2.0`, `0.3.0` …: may change the file format. Read the release notes before updating a site.
+- `1.0.0`: the format is declared stable. From then on only a major release may break sites.
+
+Pin a version with a tag, e.g. `github:barkhalla/bark-cms#v0.1.0`, once tags are published. Releasing: `npm version minor && git push --follow-tags`.

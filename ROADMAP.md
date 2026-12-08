@@ -14,6 +14,19 @@ See `specs/008-select-fields/`. Still open from the original idea: a `reference`
 
 See `specs/009-media/`. `media: { folder, url }` is set explicitly (no default: SvelteKit serves `static/`, Vite and Astro `public/`). Limit 4 MB per image, because Netlify functions take 6 MB per request and the body arrives base64-encoded. Later: subfolders, non-image files.
 
+### `bark.config.yml` keeps the formatting of lines Settings didn't touch
+
+Found on the test project: adding one field in Settings rewrote `[Steam, itch.io]` as `[ Steam, itch.io ]` elsewhere in the file. Nothing breaks, but it's noise in every diff, and the spec promises untouched lines stay as they are.
+
+### Before tagging
+
+- Walk through `specs/011-production-hardening/quickstart.md` once against the real GitHub and Netlify (sections 1 and 2.1 done on bark-cms-example.netlify.app, 2026-12-08).
+- Tag `v0.1.0` with release notes; the test project switches to `github:barkhalla/bark-cms#v0.1.0`.
+
+## After 0.1.0
+
+*(Moved here 2026-12-08: nothing depends on it, and sites without videos or builds don't need it. 0.1.0 is everything that fits in the repo.)*
+
 ### 010 · External storage for big files (videos, game builds)
 
 We will need this for sure: trailers, press kits and downloadable builds don't belong in git, and they don't fit through a function either (Netlify functions take at most 6 MB per request, and base64 adds a third on top).
@@ -35,7 +48,7 @@ The pattern is the one already running in `keenanprojects` (`packages/shared/src
   ```
 
   `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET`, `FILES_LINK_SECRET` in `src/env.ts`, all optional: without them the `file` field falls back to a plain URL input, and `bark dev` works offline. On Netlify, add `R2_BUCKET` to `SECRETS_SCAN_OMIT_KEYS` (the bucket name isn't a secret, and the scan would fail the build).
-- **Bucket setup** (documented in the README, done once in the Cloudflare dashboard → R2 → bucket → Settings):
+- **Bucket setup** (to be documented in docs/deploying.md, done once in the Cloudflare dashboard → R2 → bucket → Settings):
   - An API token with Object Read & Write on that bucket only.
   - **CORS policy with the CMS URL.** Without it the browser's `PUT` is blocked. List every origin the CMS runs on (the production site, Netlify deploy previews if editors use them, and `localhost` for `bark dev`). Origins are scheme + host + port, without the `/admin` path:
 
@@ -59,12 +72,8 @@ The pattern is the one already running in `keenanprojects` (`packages/shared/src
 - **Open questions for `/speckit-clarify`**: keep old versions of a build or overwrite; which field types are private by default.
 - **Testing**: a fake S3 server in `features/support/` (presigned PUT, HEAD, copy, DELETE), like the fake GitHub, so the scenarios run offline.
 
-### Before going live
-
-Walk through `specs/011-production-hardening/quickstart.md` once against the real GitHub and Netlify.
-
 ## Later
 
-- Entry search and draft filter (the "Your turn" exercise in the README).
+- Entry search and draft filter (the "Your first feature" exercise in CONTRIBUTING.md).
 - Deleting an entry with the same `ConfirmDialog` as Settings.
 - A review workflow: editors open pull requests instead of committing to main (deferred in 003, clarification Q2).

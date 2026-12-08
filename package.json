@@ -1,7 +1,8 @@
 {
 	"name": "bark-cms",
 	"version": "0.1.0",
-	"description": "A small git-based CMS: collections in bark.config.yml, content as Markdown files. Built spec-first.",
+	"description": "A small CMS for sites whose content lives in a Git repository: forms for editors, Markdown files and commits in your repo.",
+	"license": "MIT",
 	"repository": {
 		"type": "git",
 		"url": "git+https://github.com/barkhalla/bark-cms.git"
@@ -24,7 +25,8 @@
 		"static",
 		"vite.config.ts",
 		"tsconfig.json",
-		"README.md"
+		"README.md",
+		"LICENSE"
 	],
 	"imports": {
 		"#lib": "./src/lib/index.js",
