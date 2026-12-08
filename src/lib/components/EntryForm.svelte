@@ -2,6 +2,8 @@
 	import { enhance } from '$app/forms';
 	import type { Field } from '#lib/server/cms/config.ts';
 	import { previewSrc, type MediaInfo } from '#lib/media.ts';
+	import type { SaveState } from '#lib/save-state.svelte.ts';
+	import type { SubmitFunction } from '$app/forms';
 
 	interface Props {
 		fields: Field[];
@@ -14,9 +16,23 @@
 		media?: MediaInfo | null;
 		/** Feature 014: the top bar's Save button points at the form by this id */
 		id?: string;
+		/** Feature 016: where the entry stands, shown in the top bar */
+		save?: SaveState;
 	}
 
-	let { fields, values, errors = {}, action = '', sha, media = null, id: formId = 'entry-form' }: Props = $props();
+	let { fields, values, errors = {}, action = '', sha, media = null, id: formId = 'entry-form', save }: Props = $props();
+
+	// Feature 016: say "Saving…" before the server answers, and keep what was
+	// typed when it doesn't (FR-1602, FR-1603).
+	const submit: SubmitFunction = () => {
+		save?.start();
+		return async ({ result, update }) => {
+			if (result.type === 'error') return save?.failed(); // no answer: leave the form as it is
+			await update({ reset: false });
+			if (result.type === 'failure') save?.failed();
+			else save?.done();
+		};
+	};
 
 	/** Feature 014: these go to the details column, the rest stays in the main one */
 	const DETAIL_TYPES = ['date', 'select', 'boolean'];
@@ -35,7 +51,9 @@
 	class="entry-form"
 	method="POST"
 	{action}
-	use:enhance
+	use:enhance={submit}
+	oninput={() => save?.changed()}
+	onchange={() => save?.changed()}
 	novalidate
 	enctype={hasImages ? 'multipart/form-data' : undefined}
 >
