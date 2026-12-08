@@ -38,6 +38,16 @@
 	const DETAIL_TYPES = ['date', 'select', 'boolean'];
 	const mainFields = $derived(fields.filter((f) => !DETAIL_TYPES.includes(f.type)));
 	const detailFields = $derived(fields.filter((f) => DETAIL_TYPES.includes(f.type)));
+	// the first main field, when it is text, is the entry's title: large, and it wraps
+	const titleField = $derived(mainFields[0]?.type === 'string' ? mainFields[0].name : undefined);
+
+	// Enter in the title saves, as in any one-line field
+	function titleKey(e: KeyboardEvent) {
+		if (e.key === 'Enter' && !e.isComposing) {
+			e.preventDefault();
+			(e.currentTarget as HTMLTextAreaElement).form?.requestSubmit();
+		}
+	}
 
 	const hasImages = $derived(fields.some((f) => f.type === 'image'));
 	const asList = (v: unknown) => (Array.isArray(v) ? v.map(String) : v ? [String(v)] : []);
@@ -102,7 +112,20 @@
 				<label for={id}>
 					{field.label}{#if field.required}{@render required()}{/if}
 				</label>
-				{#if field.type === 'string'}
+				{#if field.type === 'string' && field.name === titleField}
+					{@const title = String(values[field.name] ?? '')}
+					<!-- a textarea so a long title wraps; rows is the fallback where field-sizing is not supported -->
+					<textarea
+						{id}
+						class="title"
+						name={field.name}
+						rows={Math.min(4, Math.max(1, Math.ceil(title.length / 38)))}
+						required={field.required}
+						aria-invalid={!!error}
+						aria-describedby={describedby}
+						onkeydown={titleKey}>{title}</textarea
+					>
+				{:else if field.type === 'string'}
 					<input
 						{id}
 						type="text"
@@ -206,6 +229,43 @@
 	}
 
 	/* The first text field is the entry's title: set large */
+	textarea.title {
+		display: block;
+		width: 100%;
+		box-sizing: border-box;
+		min-height: 0;
+		field-sizing: content;
+		resize: none;
+		overflow: hidden;
+		border: 0;
+		border-bottom: 1px solid var(--rule);
+		border-radius: 0;
+		background: transparent;
+		font-family: var(--font-text);
+		font-size: 1.9rem;
+		font-weight: 600;
+		line-height: 1.2;
+		letter-spacing: -0.01em;
+		padding: 0.4rem 0 0.5rem; /* as the one-line field it replaces */
+		color: var(--ink);
+	}
+
+	@supports (field-sizing: content) {
+		textarea.title {
+			height: auto;
+		}
+	}
+
+	.invalid textarea.title {
+		border-bottom-color: var(--error);
+	}
+
+	:global(html[data-theme='soft']) textarea.title {
+		padding: 0;
+		border: 0;
+		background: transparent;
+	}
+
 	.editor-main > .field:first-of-type input[type='text'] {
 		font-family: var(--font-text);
 		font-size: 1.9rem;

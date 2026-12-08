@@ -193,6 +193,22 @@
 		box-shadow: var(--accent-shadow);
 	}
 
+	/* Soft: the highlight is the search field's box (same edges, same text inset) */
+	:global(html[data-theme='soft']) ul {
+		padding-inline: 1rem;
+	}
+
+	:global(html[data-theme='soft']) li a {
+		margin: 2px 0;
+		padding-inline: 0.75rem;
+		border: 1px solid transparent;
+	}
+
+	:global(html[data-theme='soft']) li a[aria-current='page'] {
+		border-color: var(--rule);
+		box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
+	}
+
 	time {
 		font-size: 0.75rem;
 		opacity: 0.7;

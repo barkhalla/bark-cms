@@ -326,6 +326,19 @@
 		box-shadow: var(--accent-shadow);
 	}
 
+	/* Soft: the search field is a box, so the highlight is the same box: its
+	   edges on the field's edges, the text where the field's text starts */
+	:global(html[data-theme='soft']) :is(.collections, .links) a {
+		margin: 2px 0;
+		padding-inline: 0.75rem;
+		border: 1px solid transparent;
+	}
+
+	:global(html[data-theme='soft']) :is(.collections, .links) a[aria-current='page'] {
+		border-color: var(--rule);
+		box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
+	}
+
 	.none {
 		font-size: 0.85rem;
 		font-style: italic;

@@ -98,3 +98,27 @@ Then('the {string} folder is empty', function (this: BarkWorld, folder: string) 
 Then('the request is refused as not found', function (this: BarkWorld) {
 	assert.ok(this.notFound);
 });
+
+// Long titles: a line break typed into the wrapping title field
+When(
+	'the editor creates a {string} entry titled {string} and {string} on two lines',
+	async function (this: BarkWorld, name: string, first: string, second: string) {
+		const collection = (await this.store.collection(name))!;
+		const form = await this.formFor(name, { title: `${first}\n${second}`, date: "2026-12-01" });
+		this.lastSave = await this.store.create(name, formToValues(collection, form));
+		if (this.lastSave.ok) this.lastFile = `${collection.folder}/${this.lastSave.slug}.md`;
+	}
+);
+
+Then('the title field shows all of its text on more than one line', async function (this: BarkWorld) {
+	const title = this.page!.getByLabel('Title').first();
+	const m = await title.evaluate((el) => ({
+		lineHeight: parseFloat(getComputedStyle(el).lineHeight),
+		height: el.clientHeight,
+		scroll: el.scrollHeight,
+		width: el.clientWidth,
+		scrollWidth: el.scrollWidth
+	}));
+	assert.ok(m.scroll <= m.height + 1 && m.scrollWidth <= m.width + 1, `cut off: ${JSON.stringify(m)}`);
+	assert.ok(m.height > m.lineHeight * 1.5, `one line only: ${JSON.stringify(m)}`);
+});
