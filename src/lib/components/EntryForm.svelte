@@ -203,6 +203,22 @@
 
 	.image-inputs {
 		flex: 1;
+		min-width: 0; /* the file input must not push the page wider (feature 013) */
+	}
+
+	.image-inputs input[type='file'] {
+		max-width: 100%;
+	}
+
+	@media (max-width: 40rem) {
+		.image {
+			gap: 0.9rem;
+		}
+
+		.image img {
+			width: 4.5rem;
+			height: 4.5rem;
+		}
 	}
 
 	.upload {

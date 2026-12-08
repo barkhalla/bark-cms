@@ -85,9 +85,14 @@
 
 	.row {
 		display: flex;
+		flex-wrap: wrap; /* phones: the button goes under the file input (feature 013) */
 		gap: 1rem;
 		align-items: center;
 		justify-content: space-between;
+	}
+
+	.row input[type='file'] {
+		max-width: 100%;
 	}
 
 	.hint {
