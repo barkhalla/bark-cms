@@ -1,0 +1,21 @@
+import { getStore } from '#lib/server/store.ts';
+import type { LayoutServerLoad } from './$types';
+
+// Feature 017: in Panes the collection's entries stay beside every page of it.
+// In the Sidebar layout nothing is loaded here (FR-1704).
+export const load: LayoutServerLoad = async ({ params, parent, locals }) => {
+	const { look, configError } = await parent();
+	if (look.layout !== 'panes' || configError) return { pane: null };
+
+	const store = getStore(locals);
+	const collection = await store.collection(params.collection);
+	if (!collection) return { pane: null }; // the page itself says "not found"
+
+	return {
+		pane: {
+			name: collection.name,
+			label: collection.label,
+			entries: await store.list(collection.name)
+		}
+	};
+};

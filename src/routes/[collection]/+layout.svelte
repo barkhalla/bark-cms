@@ -1,0 +1,211 @@
+<script lang="ts">
+	import { resolve } from '$app/paths';
+	import { page } from '$app/state';
+	import type { LayoutProps } from './$types';
+
+	// Feature 017: Panes. From 64rem up the entries stand in their own column;
+	// below that this layout adds nothing and the pages look as in the Sidebar
+	// layout (FR-1703). Only CSS decides, so it works without JavaScript.
+	let { data, children }: LayoutProps = $props();
+
+	let filter = $state('');
+	const entries = $derived.by(() => {
+		const all = data.pane?.entries ?? [];
+		const q = filter.trim().toLowerCase();
+		return q ? all.filter((e) => (e.title ?? e.slug).toLowerCase().includes(q)) : all;
+	});
+	const onList = $derived(page.route.id === '/[collection]');
+</script>
+
+{#if data.pane}
+	{@const pane = data.pane}
+	<div class="panes" data-panes>
+		<section class="pane" data-entries-pane aria-labelledby="pane-title">
+			<div class="pane-head">
+				<h2 id="pane-title">{pane.label}</h2>
+				<a class="new" href={resolve('/[collection]/new', { collection: pane.name })} aria-label="New {pane.label} entry" title="New entry">
+					<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
+				</a>
+			</div>
+			<div class="pane-filter needs-js">
+				<label class="visually-hidden" for="pane-filter">Search {pane.label}</label>
+				<input id="pane-filter" type="search" placeholder="Search {pane.label}" bind:value={filter} autocomplete="off" />
+			</div>
+			<ul data-pane-entries>
+				{#each entries as entry (entry.slug)}
+					<li>
+						{#if entry.error}
+							<span class="unreadable">{entry.slug} <span class="muted">— unreadable</span></span>
+						{:else}
+							<a
+								href={resolve('/[collection]/[slug]', { collection: pane.name, slug: entry.slug })}
+								aria-current={page.params.slug === entry.slug ? 'page' : undefined}
+							>
+								<span class="title">{entry.title}</span>
+								{#if entry.date}<time datetime={entry.date}>{entry.date}</time>{/if}
+							</a>
+						{/if}
+					</li>
+				{:else}
+					<li class="none">{filter ? `Nothing matches “${filter}”.` : 'No entries yet.'}</li>
+				{/each}
+			</ul>
+		</section>
+
+		<div class="pane-main">
+			{#if onList}
+				<div class="choose">
+					<p>Choose an entry, or <a href={resolve('/[collection]/new', { collection: pane.name })}>create a new one</a>.</p>
+				</div>
+				<div class="list-narrow">{@render children()}</div>
+			{:else}
+				{@render children()}
+			{/if}
+		</div>
+	</div>
+{:else}
+	{@render children()}
+{/if}
+
+<style>
+	/* below 64rem: as if this layout were not there */
+	.panes,
+	.pane-main {
+		display: contents;
+	}
+
+	.pane,
+	.choose {
+		display: none;
+	}
+
+	@media (min-width: 64rem) {
+		.panes {
+			display: grid;
+			grid-template-columns: 15rem minmax(0, 1fr);
+			min-height: 100vh;
+		}
+
+		.pane {
+			position: sticky;
+			top: 0;
+			height: 100vh;
+			box-sizing: border-box;
+			display: flex;
+			flex-direction: column;
+			border-right: 1px solid var(--soft);
+		}
+
+		.pane-main {
+			display: block;
+			min-width: 0;
+			padding: 0 var(--gutter) 5rem;
+		}
+
+		.list-narrow {
+			display: none;
+		}
+
+		.choose {
+			display: grid;
+			place-items: center;
+			min-height: 60vh;
+			color: var(--muted);
+			text-align: center;
+		}
+	}
+
+	.pane-head {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 0.5rem;
+		min-height: 4.25rem;
+		box-sizing: border-box;
+		padding: 0.6rem 1rem;
+		border-bottom: 1px solid var(--soft);
+	}
+
+	h2 {
+		margin: 0;
+		font-size: 1.05rem;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+
+	.new {
+		display: grid;
+		place-items: center;
+		flex: none;
+		width: 2.2rem;
+		height: 2.2rem;
+		border-radius: var(--radius);
+		background: var(--ink);
+		color: var(--paper);
+	}
+
+	.new svg {
+		fill: none;
+		stroke: currentColor;
+		stroke-width: 2;
+		stroke-linecap: round;
+	}
+
+	.pane-filter {
+		padding: 0.75rem 1rem 0.25rem;
+		font-size: 0.85rem;
+	}
+
+	ul {
+		flex: 1;
+		overflow-y: auto;
+		list-style: none;
+		margin: 0;
+		padding: 0.5rem 0.5rem 2rem;
+	}
+
+	li a,
+	.unreadable,
+	.none {
+		display: flex;
+		flex-direction: column;
+		gap: 0.1rem;
+		padding: 0.55rem 0.5rem;
+		border-radius: var(--radius);
+		font-family: var(--font-ui);
+		font-size: var(--ui-size);
+		line-height: 1.35;
+	}
+
+	li a {
+		color: var(--ink);
+		text-decoration: none;
+	}
+
+	li a:hover {
+		background: var(--hover);
+	}
+
+	li a[aria-current='page'] {
+		background: var(--accent);
+		color: var(--accent-ink);
+		box-shadow: var(--accent-shadow);
+	}
+
+	time {
+		font-size: 0.75rem;
+		opacity: 0.7;
+	}
+
+	.none,
+	.unreadable {
+		color: var(--muted);
+	}
+
+	@media (scripting: none) {
+		.needs-js {
+			display: none;
+		}
+	}
+</style>

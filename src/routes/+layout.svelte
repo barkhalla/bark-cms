@@ -25,7 +25,9 @@
 
 	// Feature 016: while the next page loads, say so. Opening a collection gets
 	// placeholder rows in the shape of entries; anything else just the line.
-	const loadingList = $derived(navigating.to?.route.id === '/[collection]');
+	const panes = $derived(data.look.layout === 'panes');
+	// in Panes the list stays in its pane while the next page loads: only the line then
+	const loadingList = $derived(!panes && navigating.to?.route.id === '/[collection]');
 	const loadingLabel = $derived(
 		loadingList ? (data.collections.find((c) => c.name === navigating.to?.params?.collection)?.label ?? '') : ''
 	);
@@ -62,7 +64,32 @@
 		<main>{@render children()}</main>
 	</div>
 {:else}
-	<div class="shell" class:open={menuOpen}>
+	<div class="shell" class:open={menuOpen} class:panes>
+		{#if panes}
+			<!-- Feature 017: the rail, shown only where Panes applies (from 64rem); below it the sidebar has the same links -->
+			<nav class="rail" data-rail aria-label="Bark">
+				<a class="rail-brand" href={resolve('/')} aria-label="Bark CMS, all collections"><Logo size={22} /></a>
+				{#if data.media}
+					<a href={resolve('/media')} aria-current={here(resolve('/media')) ? 'page' : undefined}>
+						<svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2" /><circle cx="9" cy="10" r="2" /><path d="m21 16-5-5-9 9" /></svg>
+						<span class="visually-hidden">Media</span>
+					</a>
+				{/if}
+				{#if data.user.role === 'admin'}
+					<a href={resolve('/settings')} aria-current={here(resolve('/settings')) ? 'page' : undefined}>
+						<svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3" /><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1" /></svg>
+						<span class="visually-hidden">Settings</span>
+					</a>
+				{/if}
+				{#if !data.user.local}
+					<form method="POST" action={resolve('/auth/signout')} class="rail-who">
+						<button type="submit" class="avatar" aria-label="Sign out, {data.user.name} ({data.user.role === 'admin' ? 'Admin' : 'Editor'})" title="Sign out">
+							{data.user.name.slice(0, 1).toUpperCase()}
+						</button>
+					</form>
+				{/if}
+			</nav>
+		{/if}
 		<div class="topbar">
 				<button
 					type="button"
@@ -404,6 +431,102 @@
 
 	.scrim {
 		display: none;
+	}
+
+	/* --- Feature 017: Panes, from 64rem up (FR-1703) ------------------------ */
+
+	.rail {
+		display: none;
+	}
+
+	@media (min-width: 64rem) {
+		.shell.panes {
+			grid-template-columns: 3.5rem 11rem minmax(0, 1fr);
+		}
+
+		.panes .rail {
+			position: sticky;
+			top: 0;
+			height: 100vh;
+			box-sizing: border-box;
+			display: flex;
+			flex-direction: column;
+			align-items: center;
+			gap: 0.35rem;
+			padding: 1.25rem 0;
+			border-right: 1px solid var(--soft);
+			background: var(--sidebar-bg);
+		}
+
+		.rail a,
+		.rail .avatar {
+			display: grid;
+			place-items: center;
+			width: 2.4rem;
+			height: 2.4rem;
+			border-radius: var(--radius);
+			color: var(--ink);
+			text-decoration: none;
+		}
+
+		.rail .rail-brand {
+			margin-bottom: 0.9rem;
+			overflow: hidden;
+		}
+
+		/* the mark only: the word does not fit the rail */
+		.rail-brand :global(.word) {
+			display: none;
+		}
+
+		.rail a:hover {
+			background: var(--hover);
+		}
+
+		.rail a[aria-current='page'] {
+			background: var(--accent);
+			color: var(--accent-ink);
+			box-shadow: var(--accent-shadow);
+		}
+
+		.rail svg {
+			fill: none;
+			stroke: currentColor;
+			stroke-width: 1.8;
+			stroke-linecap: round;
+			stroke-linejoin: round;
+		}
+
+		.rail-who {
+			margin-top: auto;
+		}
+
+		.rail .avatar {
+			min-height: 0;
+			padding: 0;
+			border: 0;
+			border-radius: 50%;
+			background: var(--hover);
+			font-weight: 600;
+		}
+
+		/* the sidebar is now only the collections */
+		.panes .sidebar {
+			padding-top: 1.5rem;
+			padding-inline: 0.75rem;
+			border-right-color: var(--soft);
+		}
+
+		.panes .sidebar-head,
+		.panes .sidebar .group:not(.grow),
+		.panes .who {
+			display: none;
+		}
+
+		.content:has(:global([data-panes])) {
+			max-width: none;
+			padding: 0;
+		}
 	}
 
 	/* --- Tablets and phones (FR-1406) -------------------------------------- */

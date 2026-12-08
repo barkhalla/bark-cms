@@ -282,12 +282,12 @@ export class SchemaEditor {
 	// --- Look (feature 015) --------------------------------------------------------
 
 	/** Defaults (classic, system) are not written; `site` goes when nothing is left in it. */
-	setLook(input: Look, opts: SchemaOptions = {}): Promise<SchemaResult> {
-		return this.apply(opts, `Change Bark's look to ${input.theme}, ${input.appearance}`, (doc) => {
-			const keys: [string, string, string][] = [
-				['theme', input.theme, DEFAULT_LOOK.theme],
-				['appearance', input.appearance, DEFAULT_LOOK.appearance]
-			];
+	/** Only the given parts change (feature 017 sets the layout on its own). */
+	setLook(input: Partial<Look>, opts: SchemaOptions = {}): Promise<SchemaResult> {
+		const given = (Object.keys(DEFAULT_LOOK) as (keyof Look)[]).filter((key) => input[key] !== undefined);
+		const summary = given.map((key) => input[key]).join(', ');
+		return this.apply(opts, `Change Bark's look to ${summary}`, (doc) => {
+			const keys = given.map((key) => [key, input[key]!, DEFAULT_LOOK[key]] as const);
 			for (const [key, value, fallback] of keys) {
 				if (value !== fallback) {
 					topMap(doc, 'site').set(key, value);

@@ -20,7 +20,7 @@ export const load: LayoutServerLoad = async ({ locals }) => {
 			collections: collections.map(({ name, label }) => ({ name, label })),
 			media: !!media,
 			configError: null,
-			look: fallback({ theme: site.theme, appearance: site.appearance })
+			look: fallback({ theme: site.theme, appearance: site.appearance, layout: site.layout })
 		};
 	} catch (e) {
 		// Constitution IV: show the message, not a stack trace.

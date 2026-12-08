@@ -47,6 +47,7 @@ Feature: Themes and dark mode
       | key        | value  | message                                      |
       | theme      | purple | site.theme must be classic or soft           |
       | appearance | dim    | site.appearance must be system, light or dark |
+      | layout     | tabs   | site.layout must be sidebar or panes          |
 
   @ui @US1
   Scenario: Saving the look in Settings changes every page
