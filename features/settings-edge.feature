@@ -7,6 +7,31 @@ Feature: Schema editor edge cases
     When the editor adds a "boolean" field labelled "Featured" to "posts"
     Then the configuration file still contains "# Bark configuration"
 
+  Scenario Outline: Lines a save didn't touch keep their spacing (<style>)
+    Given the configuration file contains:
+      """
+      lists:
+        platforms: <list>
+
+      collections:
+        - name: posts
+          folder: posts
+          fields:
+            - <title>
+            - <game>
+      """
+    When the editor adds a "boolean" field labelled "Featured" to "posts"
+    Then the configuration file still contains "platforms: <list>"
+    And the configuration file still contains "- <title>"
+    And the configuration file still contains "- <game>"
+
+    Examples:
+      | style                    | list               | title                         | game                                                       |
+      | lists tight, maps spaced | [Steam, itch.io]   | { name: title, type: string } | { name: game, type: select, options: [Dimenshaper, Hexactly] } |
+      | both spaced              | [ Steam, itch.io ] | { name: title, type: string } | { name: game, type: select, options: [ Dimenshaper, Hexactly ] } |
+      | both tight               | [Steam, itch.io]   | {name: title, type: string}   | {name: game, type: select, options: [Dimenshaper, Hexactly]} |
+      | lists spaced, maps tight | [ Steam, itch.io ] | {name: title, type: string}   | {name: game, type: select, options: [ Dimenshaper, Hexactly ]} |
+
   Scenario: A config changed by hand in the meantime is not overwritten
     Given the default blog configuration
     And the editor has the settings open
