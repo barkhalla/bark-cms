@@ -3,7 +3,7 @@
 	"private": true,
 	"type": "module",
 	"scripts": {
-		"build": "node build.mjs && bark build --base /admin --out dist/admin",
+		"build": "node build.mjs && bark build --base /admin --out dist/admin --content src/content",
 		"cms": "bark dev --content src/content",
 		"check": "bark check --content src/content"
 	},

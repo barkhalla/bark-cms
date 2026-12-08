@@ -41,6 +41,7 @@ Moin!
 | duplicate option *(added in 008)* | `Field "<field>" in collection "<name>" lists "<option>" twice` |
 | image field without media *(added in 009)* | `Collection "<name>" has an image field: set the media folder in Settings (media: folder and url)` |
 | media folder outside the root *(added in 009)* | `The media folder must stay inside the content root` |
+| `site.live_reload` not a boolean *(added in 012)* | `site.live_reload must be true or false` |
 
 ## Added in 008 and 009
 
@@ -62,3 +63,10 @@ collections:
 ```
 
 `media` is a reserved collection name (the Media page).
+
+## Added in 012
+
+```yaml
+site:                        # optional
+  live_reload: true          # open pages of the site reload on a new deploy; off when missing
+```

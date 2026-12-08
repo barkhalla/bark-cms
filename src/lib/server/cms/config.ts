@@ -38,6 +38,8 @@ export interface Config {
 	/** Feature 008: shared lists of options, by name */
 	lists: Record<string, string[]>;
 	media?: Media;
+	/** Feature 012: settings that concern the site, not the CMS */
+	site: { liveReload: boolean };
 }
 
 /** Collection names taken by Bark's own pages. */
@@ -68,6 +70,7 @@ export function validateConfig(raw: unknown): Config {
 	}
 	const lists = validateLists((raw as { lists?: unknown }).lists);
 	const media = validateMedia((raw as { media?: unknown }).media);
+	const site = validateSite((raw as { site?: unknown }).site);
 
 	const names = new Set<string>();
 	const collections = list.map((c: Record<string, unknown>): Collection => {
@@ -147,7 +150,15 @@ export function validateConfig(raw: unknown): Config {
 		return { name, label: String(c.label ?? name), folder, fields };
 	});
 
-	return { collections, lists, ...(media ? { media } : {}) };
+	return { collections, lists, site, ...(media ? { media } : {}) };
+}
+
+function validateSite(raw: unknown): Config['site'] {
+	const live = (raw as { live_reload?: unknown } | null | undefined)?.live_reload;
+	if (live !== undefined && typeof live !== 'boolean') {
+		throw new ConfigError('site.live_reload must be true or false');
+	}
+	return { liveReload: live === true };
 }
 
 /** A folder inside the content root, without leading "./" or trailing "/". */

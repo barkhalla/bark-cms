@@ -262,6 +262,22 @@ export class SchemaEditor {
 		});
 	}
 
+	// --- Site (feature 012) -------------------------------------------------------
+
+	/** On: `site: { live_reload: true }`. Off: the key goes, and `site` with it when empty. */
+	setSite(input: { liveReload: boolean }, opts: SchemaOptions = {}): Promise<SchemaResult> {
+		return this.apply(opts, `Turn live reload ${input.liveReload ? 'on' : 'off'}`, (doc) => {
+			if (input.liveReload) {
+				topMap(doc, 'site').set('live_reload', true);
+				return;
+			}
+			const site = doc.get('site');
+			if (!isMap(site)) return;
+			site.delete('live_reload');
+			if (site.items.length === 0) doc.delete('site');
+		});
+	}
+
 	// --- Raw text (US6) --------------------------------------------------------
 
 	async saveRaw(text: string, opts: SchemaOptions = {}): Promise<SchemaResult> {

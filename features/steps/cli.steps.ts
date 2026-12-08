@@ -50,6 +50,34 @@ When(
 	}
 );
 
+Given('live reload is on in the project\'s content', function (this: BarkWorld) {
+	const file = join(this.project!, 'src/content/bark.config.yml');
+	writeFileSync(file, `site:\n  live_reload: true\n\n${readFileSync(file, 'utf8')}`);
+});
+
+When(
+	'the developer runs {string} with DEPLOY_ID {string}',
+	{ timeout: 180_000 },
+	function (this: BarkWorld, command: string, id: string) {
+		const result = spawnSync(process.execPath, [BIN, ...command.split(' ').slice(1)], {
+			cwd: this.project,
+			encoding: 'utf8',
+			env: { ...process.env, NODE_OPTIONS: '', NETLIFY: '', DEPLOY_ID: id }
+		});
+		this.cli = { status: result.status, output: result.stdout + result.stderr };
+	}
+);
+
+Then(
+	/^the project file "([^"]+)" says live reload is (on|off)(?: with id "([^"]+)")?$/,
+	function (this: BarkWorld, file: string, state: string, id?: string) {
+		const version = JSON.parse(readFileSync(join(this.project!, file), 'utf8'));
+		assert.equal(version.liveReload, state === 'on');
+		assert.ok(typeof version.id === 'string' && version.id.length > 0, 'no deploy id');
+		if (id) assert.equal(version.id, id);
+	}
+);
+
 Given(
 	/^the project file "([^"]+)" contains "(.*)"$/,
 	function (this: BarkWorld, file: string, text: string) {

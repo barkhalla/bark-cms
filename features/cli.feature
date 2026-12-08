@@ -54,6 +54,23 @@ Feature: The bark command in another project
     When the developer runs "bark build --base /studio --out cms-server --adapter node"
     Then the command succeeds
     And the project has the file "cms-server/index.js"
+    And the project file "cms-server/client/version.json" says live reload is off
+
+  @F012 @US2
+  Scenario: The build publishes the deploy id for live reload
+    Given live reload is on in the project's content
+    When the developer runs "bark build --base /admin --out dist/admin --adapter netlify --content src/content" with DEPLOY_ID "abc"
+    Then the command succeeds
+    And the project file "dist/admin/version.json" says live reload is on with id "abc"
+    And the project has the file "dist/admin/live-reload.js"
+
+  @F012 @US2
+  Scenario: Without --content, live reload stays off
+    When the developer runs "bark build --base /admin --out dist/admin --adapter netlify"
+    Then the command succeeds
+    And the project file "dist/admin/version.json" says live reload is off
+    And it prints "live reload: off"
+
 
   @US1
   Scenario Outline: Wrong usage is explained
