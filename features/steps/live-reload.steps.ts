@@ -92,6 +92,11 @@ When('a new deploy goes live and the tab becomes visible', async function (this:
 	await becomeVisible(this);
 });
 
+When('a new deploy turns live reload on and the tab becomes visible', async function (this: BarkWorld) {
+	deploy(this, 'second', true);
+	await becomeVisible(this);
+});
+
 Then(/^the page has (not )?reloaded$/, function (this: BarkWorld, not?: string) {
 	assert.equal(this.loads, not ? 1 : 2);
 });
