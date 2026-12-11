@@ -1,7 +1,7 @@
 import { parse } from 'yaml';
 import type { Files } from './files';
 
-export const FIELD_TYPES = ['string', 'text', 'date', 'boolean', 'markdown', 'select', 'image'] as const;
+export const FIELD_TYPES = ['string', 'text', 'date', 'boolean', 'markdown', 'select', 'image', 'reference'] as const;
 export type FieldType = (typeof FIELD_TYPES)[number];
 
 export interface Field {
@@ -13,8 +13,17 @@ export interface Field {
 	options?: string[];
 	/** select: the name of the shared list the options come from */
 	list?: string;
-	/** select: several values, stored as a YAML list */
+	/** select, reference: several values, stored as a YAML list */
 	multiple?: boolean;
+	/** reference (feature 019): the collection whose entries are the choices */
+	collection?: string;
+	/** reference: that collection's label, for messages */
+	collectionLabel?: string;
+	/**
+	 * reference: slug → title of the entries, filled in when a form is built or
+	 * checked (ContentStore.withChoices); `options` then holds the slugs.
+	 */
+	labels?: Record<string, string>;
 	/** image (feature 009): show a miniature in the entry list */
 	preview?: boolean;
 }
@@ -152,6 +161,14 @@ export function validateConfig(raw: unknown): Config {
 				}
 				field.multiple = f.multiple === true;
 			}
+			if (type === 'reference') {
+				// Feature 019: the target is checked once every collection is known
+				if (typeof f.collection !== 'string' || !f.collection.trim()) {
+					throw new ConfigError(`${where} needs a collection to point to`);
+				}
+				field.collection = f.collection.trim();
+				field.multiple = f.multiple === true;
+			}
 			if (type === 'image') {
 				if (!media) {
 					throw new ConfigError(
@@ -168,6 +185,20 @@ export function validateConfig(raw: unknown): Config {
 
 		return { name, label: String(c.label ?? name), folder, fields };
 	});
+
+	// Feature 019: a reference points to a collection that exists
+	for (const c of collections) {
+		for (const f of c.fields) {
+			if (f.type !== 'reference') continue;
+			const target = collections.find((t) => t.name === f.collection);
+			if (!target) {
+				throw new ConfigError(
+					`Field "${f.name}" in collection "${c.name}" points to the collection "${f.collection}", which is not defined`
+				);
+			}
+			f.collectionLabel = target.label;
+		}
+	}
 
 	return { collections, lists, site, ...(media ? { media } : {}) };
 }

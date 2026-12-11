@@ -13,7 +13,8 @@
 		boolean: 'Yes / no',
 		markdown: 'Markdown',
 		select: 'Choice',
-		image: 'Image'
+		image: 'Image',
+		reference: 'Entry from a collection'
 	};
 
 	const here = $derived(resolve('/settings/[collection]', { collection: data.collection.name }));
@@ -110,7 +111,7 @@
 								<label class="check">
 									<input type="checkbox" name="required" checked={field.required} /> Required
 								</label>
-								<label class="check only-select">
+								<label class="check only-choice">
 									<input type="checkbox" name="multiple" checked={field.multiple} /> Several values
 								</label>
 								<label class="check only-image">
@@ -165,7 +166,7 @@
 		<div class="bar">
 			<div class="checks">
 				<label class="check"><input type="checkbox" name="required" /> Required</label>
-				<label class="check only-select"><input type="checkbox" name="multiple" /> Several values</label>
+				<label class="check only-choice"><input type="checkbox" name="multiple" /> Several values</label>
 				<label class="check only-image"><input type="checkbox" name="preview" /> Preview in the entry list</label>
 			</div>
 			<button type="submit">Add field</button>
@@ -203,6 +204,19 @@
 				{/each}
 			</select>
 			<p class="muted hint small">Edit shared lists on the <a href={resolve('/settings')}>Settings</a> page.</p>
+		</div>
+	</div>
+	<!-- Feature 019 -->
+	<div class="cols two only-reference extras">
+		<div class="f">
+			<label for="{prefix}-collection">Entries from</label>
+			<select id="{prefix}-collection" name="collection">
+				<option value="">—</option>
+				{#each data.collections as c (c.name)}
+					<option value={c.name} selected={field?.collection === c.name}>{c.label}</option>
+				{/each}
+			</select>
+			<p class="muted hint small">The editor picks an entry by its title; the file keeps its file name.</p>
 		</div>
 	</div>
 	{#if !data.hasMedia}
@@ -567,15 +581,19 @@
 
 	/* Type-specific inputs: hidden unless their type is the chosen one */
 	.only-select,
+	.only-reference,
+	.only-choice,
 	.only-image {
 		display: none;
 	}
 
-	form:has(select[name='type'] option[value='select']:checked) .only-select {
+	form:has(select[name='type'] option[value='select']:checked) .only-select,
+	form:has(select[name='type'] option[value='reference']:checked) .only-reference {
 		display: grid;
 	}
 
-	form:has(select[name='type'] option[value='select']:checked) label.only-select,
+	form:has(select[name='type'] option[value='select']:checked) label.only-choice,
+	form:has(select[name='type'] option[value='reference']:checked) label.only-choice,
 	form:has(select[name='type'] option[value='image']:checked) label.only-image {
 		display: inline-flex;
 	}

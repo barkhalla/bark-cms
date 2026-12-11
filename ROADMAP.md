@@ -21,7 +21,11 @@ Decided 2026-12-11, before 0.1.0. Opening an entry someone else is editing shows
 
 ### 008 · `select` fields and shared lists ✅ built
 
-See `specs/008-select-fields/`. Still open from the original idea: a `reference` type that points to entries of another collection (e.g. a character's home location).
+See `specs/008-select-fields/`.
+
+### 019 · Reference fields ✅ built
+
+Decided 2026-12-11, before 0.1.0 (#23). `type: reference, collection: locations` points to entries of another collection: the editor picks by title, the file stores the slug; `multiple: true` stores a list. See `specs/019-reference-fields/`.
 
 ### 009 · Media in the repo (small files) ✅ built
 

@@ -37,7 +37,7 @@
 	};
 
 	/** Feature 014: these go to the details column, the rest stays in the main one */
-	const DETAIL_TYPES = ['date', 'select', 'boolean'];
+	const DETAIL_TYPES = ['date', 'select', 'reference', 'boolean'];
 	const mainFields = $derived(fields.filter((f) => !DETAIL_TYPES.includes(f.type)));
 	const detailFields = $derived(fields.filter((f) => DETAIL_TYPES.includes(f.type)));
 	// the first main field, when it is text, is the entry's title: large, and it wraps
@@ -55,6 +55,9 @@
 	const asList = (v: unknown) => (Array.isArray(v) ? v.map(String) : v ? [String(v)] : []);
 	/** Feature 008: stored values that are no longer options stay visible, so saving keeps them */
 	const extra = (field: Field) => asList(values[field.name]).filter((v) => !field.options?.includes(v));
+	/** Feature 019: a reference shows the entry's title, a select its value */
+	const labelOf = (field: Field, value: string) => field.labels?.[value] ?? value;
+	const missing = (field: Field) => (field.type === 'reference' ? ' (missing)' : ' (not in the list)');
 </script>
 
 <!-- Works as a plain HTML form; use:enhance only avoids the full page reload (FR-012). -->
@@ -96,7 +99,7 @@
 					<input type="checkbox" name={field.name} checked={values[field.name] === true} />
 					{field.label}
 				</label>
-			{:else if field.type === 'select' && field.multiple}
+			{:else if (field.type === 'select' || field.type === 'reference') && field.multiple}
 				<fieldset aria-describedby={describedby}>
 					<legend>
 						{field.label}{#if field.required}{@render required()}{/if}
@@ -109,7 +112,7 @@
 								value={option}
 								checked={asList(values[field.name]).includes(option)}
 							/>
-							{option}{#if !field.options?.includes(option)}<span class="muted"> (not in the list)</span>{/if}
+							{labelOf(field, option)}{#if !field.options?.includes(option)}<span class="muted">{missing(field)}</span>{/if}
 						</label>
 					{/each}
 				</fieldset>
@@ -150,15 +153,15 @@
 						aria-invalid={!!error}
 						aria-describedby={describedby}
 					/>
-				{:else if field.type === 'select'}
+				{:else if field.type === 'select' || field.type === 'reference'}
 					{@const current = String(values[field.name] ?? '')}
 					<select {id} name={field.name} required={field.required} aria-invalid={!!error} aria-describedby={describedby}>
 						<option value="">—</option>
 						{#each field.options ?? [] as option (option)}
-							<option value={option} selected={option === current}>{option}</option>
+							<option value={option} selected={option === current}>{labelOf(field, option)}</option>
 						{/each}
 						{#each extra(field) as option (option)}
-							<option value={option} selected>{option} (not in the list)</option>
+							<option value={option} selected>{option}{missing(field)}</option>
 						{/each}
 					</select>
 				{:else if field.type === 'image'}

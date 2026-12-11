@@ -21,8 +21,10 @@ export interface FieldInput {
 	required?: boolean;
 	/** select (feature 008): the options, or the name of a shared list */
 	options?: string[] | string;
-	/** select: several values */
+	/** select, reference: several values */
 	multiple?: boolean;
+	/** reference (feature 019): the collection it points to */
+	collection?: string;
 	/** image (feature 009): miniature in the entry list */
 	preview?: boolean;
 }
@@ -137,8 +139,14 @@ export class SchemaEditor {
 
 	/** Removes the collection from the config only; its files stay (FR-106). */
 	removeCollection(name: string, opts: SchemaOptions = {}): Promise<SchemaResult> {
-		return this.apply(opts, `Remove collection "${name}"`, (doc) => {
+		return this.apply(opts, `Remove collection "${name}"`, (doc, before) => {
 			requireConfirmation(opts);
+			// Feature 019: the config would become invalid
+			const users = before.collections.flatMap((c) =>
+				c.fields.filter((f) => f.type === 'reference' && f.collection === name).map((f) => `${c.name}.${f.name}`)
+			);
+			const label = before.collections.find((c) => c.name === name)?.label ?? name;
+			if (users.length) throw new Refused(`${label} is used by ${users.join(', ')}: change those fields first`);
 			const items = collections(doc).items;
 			items.splice(items.indexOf(findCollection(doc, name)), 1);
 		});
@@ -404,10 +412,19 @@ function failure(e: unknown): SchemaResult {
  * preview for image. Switching type drops the others (spec 008 edge case).
  */
 function setTypeOptions(doc: Document, node: YAMLMap, type: FieldType, input: FieldInput) {
-	if (type !== 'select') {
-		node.delete('options');
-		node.delete('multiple');
-	} else {
+	if (type !== 'reference') node.delete('collection');
+	else if (input.collection !== undefined) {
+		// Feature 019; validation names a missing or unknown collection
+		if (input.collection.trim()) node.set('collection', input.collection.trim());
+		else node.delete('collection');
+	}
+	if (type !== 'select') node.delete('options');
+	if (type !== 'select' && type !== 'reference') node.delete('multiple');
+	else if (input.multiple !== undefined) {
+		if (input.multiple) node.set('multiple', true);
+		else node.delete('multiple');
+	}
+	if (type === 'select') {
 		if (input.options !== undefined) {
 			if (typeof input.options === 'string') node.set('options', input.options.trim());
 			else {
@@ -419,10 +436,6 @@ function setTypeOptions(doc: Document, node: YAMLMap, type: FieldType, input: Fi
 					node.set('options', seq);
 				}
 			}
-		}
-		if (input.multiple !== undefined) {
-			if (input.multiple) node.set('multiple', true);
-			else node.delete('multiple');
 		}
 	}
 	if (type !== 'image') node.delete('preview');
