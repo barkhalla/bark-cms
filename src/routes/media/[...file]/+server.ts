@@ -6,7 +6,7 @@ import type { RequestHandler } from './$types';
 /**
  * FR-907: the CMS serves the media folder itself, through the same storage
  * (disk or GitHub), so previews never depend on the site being deployed.
- * Only images directly in the folder; the sign-in check in hooks applies.
+ * Files in the folder and its subfolders (feature 027); the sign-in check in hooks applies.
  */
 export const GET: RequestHandler = async ({ params, locals }) => {
 	const media = await getStore(locals).media();

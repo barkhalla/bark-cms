@@ -238,6 +238,15 @@ export class FakeGitHub {
 			return send(res, 200, { type: 'file', path, sha: gitBlobSha(bytes), content: bytes.toString('base64') });
 		}
 
+		// Feature 027: GET /git/trees/<branch>?recursive=1
+		if (p.startsWith(`${repoBase}/git/trees/`) && req.method === 'GET') {
+			const ref = decodeURIComponent(p.slice(`${repoBase}/git/trees/`.length));
+			const files = this.commits.get(ref === this.branch ? this.head : ref)?.files;
+			if (!files) return send(res, 404, { message: 'Not Found' });
+			const tree = [...files.entries()].map(([path, b]) => ({ type: 'blob', path, sha: gitBlobSha(b), size: b.length }));
+			return send(res, 200, { tree, truncated: false });
+		}
+
 		if (p === `${repoBase}/git/ref/heads/${this.branch}`) return send(res, 200, { object: { sha: this.head } });
 
 		if (p.startsWith(`${repoBase}/git/commits/`) && req.method === 'GET') {

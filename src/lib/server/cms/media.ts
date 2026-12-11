@@ -80,6 +80,12 @@ export function isSafeMediaName(name: string): boolean {
 	return /^[A-Za-z0-9][A-Za-z0-9._ -]*$/.test(name) && !name.includes('..');
 }
 
+/** Feature 027: a file in the media folder or a subfolder of it, "my-work/alien.mp3"; every part plain. */
+export function isSafeMediaPath(name: string): boolean {
+	const parts = name.split('/');
+	return parts.length <= 6 && parts.every(isSafeMediaName);
+}
+
 const nameOf = (path: string) => path.split('/').pop()!;
 
 /**
@@ -105,7 +111,7 @@ export class MediaLibrary {
 		const prefix = `${this.media.url}/`;
 		if (!value.startsWith(prefix)) return null;
 		const name = value.slice(prefix.length);
-		return isSafeMediaName(name) ? name : null;
+		return isSafeMediaPath(name) ? name : null;
 	}
 
 	/** Is this value under the media URL at all (even if the rest is malformed)? */
@@ -117,12 +123,18 @@ export class MediaLibrary {
 		return joinPath(this.media.folder, name);
 	}
 
+	/** "static/uploads/my-work/alien.mp3" → "my-work/alien.mp3" */
+	nameIn(path: string): string {
+		return path.slice(joinPath(this.media.folder).length + 1);
+	}
+
+	/** Feature 027: subfolders too, as uploads made in Sveltia or by hand often are. */
 	async listed(): Promise<ListedFile[]> {
-		return (await this.files.list(this.media.folder)).filter((f) => isSafeMediaName(nameOf(f.path)));
+		return (await this.files.listAll(this.media.folder)).filter((f) => isSafeMediaPath(this.nameIn(f.path)));
 	}
 
 	async read(name: string) {
-		if (!isSafeMediaName(name) || !contentType(name)) return null;
+		if (!isSafeMediaPath(name) || !contentType(name)) return null;
 		return this.files.readBytes(this.pathOf(name));
 	}
 
@@ -130,7 +142,7 @@ export class MediaLibrary {
 		const usage = await this.usage();
 		return (await this.listed())
 			.map((f) => {
-				const name = nameOf(f.path);
+				const name = this.nameIn(f.path);
 				const url = this.urlOf(name);
 				return { name, url, size: f.size, usedBy: usage.get(url) ?? [] };
 			})
@@ -147,7 +159,7 @@ export class MediaLibrary {
 		const type = sniffImage(bytes);
 		if (!type) return { ok: false, error: `${label} must be a PNG, JPEG, GIF, WebP or AVIF image` };
 
-		const existing = new Map((taken ?? (await this.listed())).map((f) => [nameOf(f.path), f.sha]));
+		const existing = new Map((taken ?? (await this.listed())).map((f) => [this.nameIn(f.path), f.sha]));
 		const base = slugify(file.name.replace(/\.[^.]*$/, ''));
 		const sha = gitBlobSha(bytes);
 		for (let n = 1; ; n++) {
@@ -172,7 +184,7 @@ export class MediaLibrary {
 		if (!mime || !accepts(accept, mime, `x.${ext}`)) {
 			return { ok: false, error: `${label} can't be a .${ext} file${accept ? ` (${accept})` : ''}` };
 		}
-		const existing = new Map((taken ?? (await this.listed())).map((f) => [nameOf(f.path), f.sha]));
+		const existing = new Map((taken ?? (await this.listed())).map((f) => [this.nameIn(f.path), f.sha]));
 		const base = slugify(file.name.replace(/\.[^.]*$/, '')) || 'file';
 		const sha = gitBlobSha(bytes);
 		for (let n = 1; ; n++) {
@@ -202,7 +214,7 @@ export class MediaLibrary {
 	/** FR-906: only files no entry uses, only after confirmation. Admin-only is checked by the route. */
 	async remove(name: string, confirmed: boolean): Promise<MediaResult> {
 		if (!confirmed) return { ok: false, error: 'Tick the box to confirm.' };
-		const file = (await this.listed()).find((f) => nameOf(f.path) === name);
+		const file = (await this.listed()).find((f) => this.nameIn(f.path) === name);
 		if (!file) return { ok: false, error: `${name} is not in the media folder` };
 		const users = (await this.usage()).get(this.urlOf(name)) ?? [];
 		if (users.length) return { ok: false, error: `${name} is used by ${users.join(', ')}` };

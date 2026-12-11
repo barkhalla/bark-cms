@@ -20,6 +20,7 @@ export function previewSrc(value: string, media: Pick<MediaInfo, 'url'>): string
 	const prefix = `${media.url}/`;
 	if (!value.startsWith(prefix)) return null;
 	const file = value.slice(prefix.length);
-	if (!file || file.includes('/') || file.includes('..')) return null;
-	return resolve('/media/[file]', { file });
+	// Feature 027: subfolders too; every part a plain name
+	if (!file || file.split('/').some((part) => !part || part.startsWith('.'))) return null;
+	return resolve('/media/[...file]', { file });
 }

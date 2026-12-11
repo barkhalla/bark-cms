@@ -41,7 +41,11 @@
 		<ul class="files">
 			{#each data.files as file (file.name)}
 				<li>
-					<img src={resolve('/media/[file]', { file: file.name })} alt={file.name} loading="lazy" />
+					{#if /\.(png|jpe?g|gif|webp|avif)$/i.test(file.name)}
+						<img src={resolve('/media/[...file]', { file: file.name })} alt={file.name} loading="lazy" />
+					{:else}
+						<span class="kind" aria-hidden="true">{file.name.split('.').pop()?.toUpperCase()}</span>
+					{/if}
 					<div class="meta">
 						<code>{file.url}</code>
 						<span class="muted">
@@ -116,12 +120,22 @@
 		border-bottom: 1px solid var(--rule);
 	}
 
-	.files img {
+	.files img,
+	.kind {
 		width: 3.5rem;
 		height: 3.5rem;
 		object-fit: contain;
 		border: 1px solid var(--rule);
 		background: var(--hover);
+	}
+
+	/* Feature 027: songs and PDFs show their type instead of a picture */
+	.kind {
+		display: grid;
+		place-items: center;
+		font-size: 0.75rem;
+		font-weight: 600;
+		color: var(--muted);
 	}
 
 	.meta {

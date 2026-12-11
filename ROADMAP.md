@@ -27,6 +27,10 @@ See `specs/008-select-fields/`.
 
 Decided 2026-12-11, before 0.1.0 (#23). `type: reference, collection: locations` points to entries of another collection: the editor picks by title, the file stores the slug; `multiple: true` stores a list. See `specs/019-reference-fields/`.
 
+### 027 · Files in subfolders of the media folder ✅ built
+
+Decided 2026-12-11: emotionalproducer keeps its uploads in `static/uploads/my-work/`, `solution/`… (made in Sveltia), and Bark showed them without previews and `bark check` called them missing. The media folder is now read with its subfolders: listed, previewed, served, accepted in fields, removable when unused. Uploads still go to the folder itself. See `specs/027-media-subfolders/`. Later: choosing the folder an upload goes to.
+
 ### 025 · Big files in a bucket (R2, S3) ✅ built
 
 Decided 2026-12-11 for keenan-music-player, whose songs already live on Cloudflare R2. `storage:` names an S3-compatible bucket and `storage: bucket` sends a file field there; the browser uploads straight to it with a one-time link signed on the server, so the keys never reach the editors (Sveltia keeps the secret in each browser). Checked against the real R2 bucket. See `specs/025-bucket-uploads/`. Later: listing and choosing files already in the bucket.
@@ -49,7 +53,7 @@ Decided 2026-12-11, before 0.1.0: what juanma-onse-portfolio uses in Sveltia CMS
 
 ### 009 · Media in the repo (small files) ✅ built
 
-See `specs/009-media/`. `media: { folder, url }` is set explicitly (no default: SvelteKit serves `static/`, Vite and Astro `public/`). Limit 4 MB per image, because Netlify functions take 6 MB per request and the body arrives base64-encoded. Later: subfolders, non-image files.
+See `specs/009-media/`. `media: { folder, url }` is set explicitly (no default: SvelteKit serves `static/`, Vite and Astro `public/`). Limit 4 MB per image, because Netlify functions take 6 MB per request and the body arrives base64-encoded. Subfolders: 027. Non-image files: 022.
 
 ### `bark.config.yml` keeps the formatting of lines Settings didn't touch
 
