@@ -32,6 +32,25 @@ Feature: Schema editor edge cases
       | both tight               | [Steam, itch.io]   | {name: title, type: string}   | {name: game, type: select, options: [Dimenshaper, Hexactly]} |
       | lists spaced, maps tight | [ Steam, itch.io ] | {name: title, type: string}   | {name: game, type: select, options: [ Dimenshaper, Hexactly ]} |
 
+  Scenario: Site settings go below the comment that opens the file
+    Given the configuration file contains:
+      """
+      # The contract between this site and Bark.
+      collections:
+        - name: posts
+          folder: posts
+          fields:
+            - { name: title, type: string }
+      """
+    When the admin sets the layout to "panes"
+    Then the configuration file starts with:
+      """
+      # The contract between this site and Bark.
+      site:
+        layout: panes
+      collections:
+      """
+
   Scenario: A config changed by hand in the meantime is not overwritten
     Given the default blog configuration
     And the editor has the settings open
