@@ -1,0 +1,55 @@
+@F023 @cli
+Feature: bark init sets Bark up in a project
+  Spec: specs/023-bark-init/spec.md
+
+  Background:
+    Given a site project with the package file:
+      """
+      { "name": "portfolio", "scripts": { "build": "astro build" }, "dependencies": { "astro": "^4.0.0" } }
+      """
+    And the project file "src/i18n/en.json" contains:
+      """
+      { "HERO": "Hello, I am Kseniia", "ABOUT": "<p>A longer text with markup.</p>", "EXPERIENCE": { "DELOITTE": { "COMPANY": "Deloitte", "TIMELINE": "2026" }, "PM": { "COMPANY": "Payever", "TIMELINE": "2021" } }, "nav.home": "Home" }
+      """
+    And the project file "src/i18n/de.json" contains:
+      """
+      { "HERO": "Hallo, ich bin Kseniia", "ABOUT": "<p>Ein längerer Text.</p>", "EXPERIENCE": { "DELOITTE": { "COMPANY": "Deloitte", "TIMELINE": "2026" }, "PM": { "COMPANY": "Payever", "TIMELINE": "2021" } }, "nav.home": "Start" }
+      """
+
+  @US1
+  Scenario: Text files become single pages, and the content passes the check
+    When the developer runs "bark init --yes --no-install --skip-github --repo owner/portfolio --site https://example.com"
+    Then the command succeeds
+    And it prints "Texts: Deutsch (src/i18n/de.json), English (src/i18n/en.json)"
+    And it prints "nav.home"
+    And the project file "bark.config.yml" still contains "fields: *fields"
+    When the developer runs "bark check --content ."
+    Then it prints "✓ 1 collections, 2 entries"
+
+  @US1
+  Scenario: Bark is added to the build without losing the site's own build
+    When the developer runs "bark init --yes --no-install --skip-github --repo owner/portfolio --site https://example.com"
+    Then the project file "package.json" still contains "astro build && bark build --base /admin --out dist/admin --content ."
+    And the project file "package.json" still contains "bark dev --content ."
+    And the project file ".gitignore" still contains ".netlify"
+
+  @US1
+  Scenario: A configuration that is already there is kept
+    Given the project file "bark.config.yml" contains:
+      """
+      collections:
+        - { name: texts, label: Mine, files: [{ name: en, label: English, file: src/i18n/en.json, fields: [{ name: HERO, label: Hero, type: string }] }] }
+      """
+    When the developer runs "bark init --yes --no-install --skip-github --repo owner/portfolio --site https://example.com"
+    Then it prints "Kept bark.config.yml"
+    And the project file "bark.config.yml" still contains "label: Mine"
+
+  @US2
+  Scenario: The GitHub App is created from a filled-in form, and only its client id and secret are kept
+    When the developer runs "bark init --yes --no-install --repo barkhalla/site --site https://example.com" and creates the GitHub App
+    Then the command succeeds
+    And GitHub was asked for an app with the callback "https://example.com/admin/auth/callback" and "contents" set to "write"
+    And it prints "Iv1.fakeclientid"
+    And it prints "fake-client-secret"
+    And it prints "SESSION_SECRET"
+    And no file in the project contains "fake-client-secret"
