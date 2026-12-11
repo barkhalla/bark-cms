@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { spawn, spawnSync, type ChildProcess } from 'node:child_process';
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
+import { pathToFileURL } from 'node:url';
 import { dirname, join, resolve } from 'node:path';
 import { After, Given, Then, When } from '@cucumber/cucumber';
 import { fakeGitHub } from '../support/fake-github';
@@ -151,6 +152,32 @@ Then(
 		assert.ok(fn.includes(`"path": ["${a}", "${b}"]`), fn.slice(0, 400));
 		assert.ok(fn.includes('../bark/'), 'function should import from .netlify/v1/bark');
 		assert.ok(existsSync(join(this.project!, '.netlify/v1/bark/serverless.js')));
+	}
+);
+
+// On Netlify the function's imports resolve from the site's node_modules, which may
+// hold another SvelteKit (a 2.x site crashed on "./env"). Copied alone into an empty
+// folder, the function must still start: everything but Node's modules is built in.
+Then(
+	"the project's Netlify function {string} runs without any node_modules",
+	{ timeout: 30_000 },
+	async function (this: BarkWorld, name: string) {
+		const alone = mkdtempSync(join(tmpdir(), 'bark-function-'));
+		cpSync(join(this.project!, '.netlify/v1'), join(alone, '.netlify/v1'), { recursive: true });
+		const run = spawnSync(
+			process.execPath,
+			[
+				'--input-type=module',
+				'-e',
+				`const f = await import(${JSON.stringify(pathToFileURL(join(alone, '.netlify/v1/functions', name)).href)});
+				const res = await f.default(new Request('https://site.example/admin/'), { ip: '127.0.0.1', geo: {}, waitUntil() {} });
+				console.log('status', res.status);`
+			],
+			{ cwd: alone, encoding: 'utf8', env: { PATH: process.env.PATH ?? '' } }
+		);
+		rmSync(alone, { recursive: true, force: true });
+		// No GITHUB_REPO: a running function answers "not set up yet"
+		assert.match(run.stdout, /status 503/, run.stderr.slice(0, 600));
 	}
 );
 

@@ -41,6 +41,7 @@ Feature: The bark command in another project
     And the project has the folder "dist/admin/_app"
     And the project file "dist/index.html" still contains "<h1>Barkhalla</h1>"
     And the project's Netlify function "bark-render.mjs" only answers "/admin" and "/admin/*"
+    And the project's Netlify function "bark-render.mjs" runs without any node_modules
 
   @US1
   Scenario: Building twice gives the same result
