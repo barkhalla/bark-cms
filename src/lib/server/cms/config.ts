@@ -46,6 +46,8 @@ export interface Field {
 	labels?: Record<string, string>;
 	/** image (feature 009): show a miniature in the entry list */
 	preview?: boolean;
+	/** markdown (feature 031): `plain` keeps the text box instead of the formatted editor */
+	editor?: 'plain';
 	/** Feature 022: shown under the field */
 	hint?: string;
 	/** Feature 022: the value a new entry (or a new item) starts with */
@@ -406,6 +408,10 @@ function parseFields(raw: unknown, owner: string, ctx: Ctx): Field[] {
 					if (!storage) throw new ConfigError(`${where} goes to the bucket: set it first (storage: bucket, public_url…)`);
 					field.bucket = true;
 				} else if (f.storage !== 'repository') throw new ConfigError(`${where}: storage is bucket or repository`);
+			}
+			if (f.editor !== undefined) {
+				if (type !== 'markdown' || f.editor !== 'plain') throw new ConfigError(`${where}: editor: plain is for markdown fields`);
+				field.editor = 'plain';
 			}
 			if (type === 'image' && !field.bucket) {
 				if (!media) {

@@ -2,7 +2,13 @@
 // Each top-level block keeps the text it was read from; writing back uses that
 // text for every block nobody changed, so a save without edits is byte for byte.
 import MarkdownIt from 'markdown-it';
-import type Token from 'markdown-it/lib/token.mjs';
+// the tokens' shape, as both markdown-it's own types and prosemirror-markdown's see it
+interface Token {
+	type: string;
+	markup: string;
+	hidden: boolean;
+	children: Token[] | null;
+}
 import { Schema, type Mark, type Node, type NodeSpec } from 'prosemirror-model';
 import { MarkdownParser, MarkdownSerializer, MarkdownSerializerState } from 'prosemirror-markdown';
 
@@ -89,7 +95,7 @@ function tokenizer() {
 		state.pos += m[0].length;
 		return true;
 	});
-	md.renderer.rules.footnote_ref = (tokens, i) => `<sup>${md.utils.escapeHtml(tokens[i].meta.label)}</sup>`;
+	md.renderer.rules.footnote_ref = (tokens, i) => `<sup>${md.utils.escapeHtml(String(tokens[i].meta?.label ?? ''))}</sup>`;
 	return md;
 }
 
@@ -114,7 +120,7 @@ const parser = new MarkdownParser(schema, md, {
 	image: { node: 'image', getAttrs: (tok) => ({ src: tok.attrGet('src'), title: tok.attrGet('title') || null, alt: tok.children?.[0]?.content || null }) },
 	hardbreak: { node: 'hard_break' },
 	softbreak: { node: 'soft_break' },
-	footnote_ref: { node: 'footnote', getAttrs: (tok) => ({ label: tok.meta.label }) },
+	footnote_ref: { node: 'footnote', getAttrs: (tok) => ({ label: tok.meta?.label }) },
 	em: { mark: 'em', getAttrs: (tok) => ({ markup: tok.markup }) },
 	strong: { mark: 'strong', getAttrs: (tok) => ({ markup: tok.markup }) },
 	link: { mark: 'link', getAttrs: (tok) => ({ href: tok.attrGet('href'), title: tok.attrGet('title') || null, auto: tok.markup === 'autolink' }) },
@@ -314,7 +320,7 @@ const serializer = new MarkdownSerializer(
 
 /** One block as Markdown, ending with a new line. */
 function writeBlock(node: Node): string {
-	const state = new State(serializer.nodes, serializer.marks, {});
+	const state = new (State as unknown as new (...a: unknown[]) => State & { out: string })(serializer.nodes, serializer.marks, {});
 	state.renderContent(schema.nodes.doc.create({}, node));
 	return state.out.replace(/\n*$/, '\n');
 }

@@ -17,6 +17,7 @@
 
 <script lang="ts">
 	import Fields from './Fields.svelte';
+	import MarkdownField from './MarkdownField.svelte';
 	import type { Field } from '#lib/server/cms/config.ts';
 	import { previewSrc } from '#lib/media.ts';
 	import { resolve } from '$app/paths';
@@ -326,8 +327,10 @@
 						{/if}
 					</div>
 				</div>
+			{:else if field.type === 'markdown'}
+				<MarkdownField {id} {name} value={text(values[field.name])} label={field.label ?? field.name} required={field.required} invalid={!!error} {describedby} plain={field.editor === 'plain'} />
 			{:else}
-				<textarea {id} {name} rows={field.type === 'markdown' ? 14 : 4} required={field.required} aria-invalid={!!error} aria-describedby={describedby}
+				<textarea {id} {name} rows="4" required={field.required} aria-invalid={!!error} aria-describedby={describedby}
 					>{text(values[field.name])}</textarea
 				>
 			{/if}
