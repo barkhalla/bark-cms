@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
 	import { previewSrc } from '#lib/media.ts';
+	import Avatar from '#lib/components/Avatar.svelte';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
@@ -35,6 +36,7 @@
 						{#if src}<img class="thumb" {src} alt="" loading="lazy" />{/if}
 						<span>{entry.title}</span>
 					</a>
+					{#if data.editing[entry.slug]}{@render faces(data.editing[entry.slug])}{/if}
 					{#if entry.date}<time class="muted" datetime={entry.date}>{entry.date}</time>{/if}
 				{/if}
 			</li>
@@ -42,7 +44,22 @@
 	</ol>
 {/if}
 
+{#snippet faces(people: { login: string; name: string; avatar: string | null }[])}
+	<!-- Feature 018: who is editing this entry right now -->
+	<span class="editing" data-editing>
+		{#each people as person (person.login)}<Avatar name={person.name} avatar={person.avatar} size={22} label="{person.name} is editing" />{/each}
+	</span>
+{/snippet}
+
 <style>
+	/* right before the date; the space goes between it and the title */
+	.editing {
+		display: inline-flex;
+		flex: none;
+		gap: 2px;
+		margin-left: auto;
+	}
+
 	.head {
 		display: flex;
 		justify-content: space-between;

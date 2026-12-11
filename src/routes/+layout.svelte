@@ -5,6 +5,7 @@
 	import '../app.css';
 	import favicon from '#lib/assets/favicon.svg';
 	import Logo from '#lib/components/Logo.svelte';
+	import Avatar from '#lib/components/Avatar.svelte';
 	import type { LayoutProps } from './$types';
 
 	let { data, children }: LayoutProps = $props();
@@ -84,7 +85,7 @@
 				{#if !data.user.local}
 					<!-- The account menu: a native popover, so it opens without JavaScript too -->
 					<button type="button" class="avatar rail-who" popovertarget="bark-account" aria-label="Account, {data.user.name}">
-						{data.user.name.slice(0, 1).toUpperCase()}
+						<Avatar name={data.user.name} avatar={data.user.avatar} size={38} />
 					</button>
 					<div id="bark-account" class="account" popover data-account-menu>
 						<p class="account-name">{data.user.name}</p>

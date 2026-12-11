@@ -49,6 +49,8 @@ export class BarkWorld extends World<{ backend?: Backend }> {
 	mediaResult?: { ok: true } | { ok: false; error: string };
 
 	page?: Page; // only set in @ui scenarios
+	/** Feature 018: other people, each in their own browser, by login */
+	others: Record<string, Page> = {};
 	/** origin + CMS base path */
 	baseUrl = '';
 	origin = '';

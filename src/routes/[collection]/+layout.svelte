@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
+	import Avatar from '#lib/components/Avatar.svelte';
 	import type { LayoutProps } from './$types';
 
 	// Feature 017: Panes. From 64rem up the entries stand in their own column;
@@ -40,9 +41,15 @@
 							<a
 								href={resolve('/[collection]/[slug]', { collection: pane.name, slug: entry.slug })}
 								aria-current={page.params.slug === entry.slug ? 'page' : undefined}
+								class:busy={pane.editing[entry.slug]}
 							>
 								<span class="title">{entry.title}</span>
 								{#if entry.date}<time datetime={entry.date}>{entry.date}</time>{/if}
+								{#if pane.editing[entry.slug]}
+									<span class="editing" data-editing>
+										{#each pane.editing[entry.slug] as person (person.login)}<Avatar name={person.name} avatar={person.avatar} size={20} label="{person.name} is editing" />{/each}
+									</span>
+								{/if}
 							</a>
 						{/if}
 					</li>
@@ -68,6 +75,21 @@
 {/if}
 
 <style>
+	/* Feature 018: at the right of the entry, the title keeps clear of it */
+	.editing {
+		position: absolute;
+		top: 50%;
+		right: 0.5rem;
+		display: inline-flex;
+		gap: 2px;
+		translate: 0 -50%;
+	}
+
+	li a.busy {
+		position: relative;
+		padding-right: 2.25rem;
+	}
+
 	/* below 64rem: as if this layout were not there */
 	.panes,
 	.pane-main {

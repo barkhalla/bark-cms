@@ -18,9 +18,11 @@
 		id?: string;
 		/** Feature 016: where the entry stands, shown in the top bar */
 		save?: SaveState;
+		/** Feature 018: someone else is editing; the fields can be read, not changed */
+		readOnly?: boolean;
 	}
 
-	let { fields, values, errors = {}, action = '', sha, media = null, id: formId = 'entry-form', save }: Props = $props();
+	let { fields, values, errors = {}, action = '', sha, media = null, id: formId = 'entry-form', save, readOnly = false }: Props = $props();
 
 	// Feature 016: say "Saving…" before the server answers, and keep what was
 	// typed when it doesn't (FR-1602, FR-1603).
@@ -67,6 +69,8 @@
 	novalidate
 	enctype={hasImages ? 'multipart/form-data' : undefined}
 >
+	<!-- one disabled fieldset turns every field read-only, and takes no room -->
+	<fieldset class="lock" disabled={readOnly}>
 	<div class="editor-main">
 		{#if errors._}<p class="notice" role="alert">{errors._}</p>{/if}
 		{#if sha}<input type="hidden" name="sha" value={sha} />{/if}
@@ -77,6 +81,7 @@
 			{#each detailFields as field (field.name)}{@render input(field)}{/each}
 		</div>
 	{/if}
+	</fieldset>
 </form>
 
 {#snippet required()}<span class="req" aria-hidden="true">&nbsp;· required</span>{/snippet}
@@ -200,6 +205,10 @@
 {/snippet}
 
 <style>
+	.lock {
+		display: contents;
+	}
+
 	/* Feature 014: the form's two columns are items of the page's .editor-grid */
 	.entry-form {
 		display: contents;

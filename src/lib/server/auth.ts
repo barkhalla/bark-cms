@@ -15,6 +15,8 @@ const SESSION_HOURS = 8; // like GitHub App user tokens
 export interface Session {
 	login: string;
 	name: string;
+	/** GitHub avatar URL (feature 018); missing in sessions from before it */
+	avatar?: string | null;
 	token: string;
 	exp: number;
 }
@@ -22,6 +24,7 @@ export interface Session {
 export interface User {
 	login: string;
 	name: string;
+	avatar: string | null;
 	role: Role;
 	/** null in local mode */
 	token: string | null;

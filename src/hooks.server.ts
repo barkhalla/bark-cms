@@ -9,6 +9,7 @@ import {
   readSession,
 } from "#lib/server/auth.ts";
 import { DEFAULT_LOOK, type Look } from "#lib/server/cms/config.ts";
+import { clearPresence } from "#lib/server/presence.ts";
 import {
   ConfigError,
   fetchRole,
@@ -98,6 +99,7 @@ const guard: Handle = async ({ event, resolve }) => {
     event.locals.user = {
       login: "local",
       name: "Local",
+      avatar: null,
       role: "admin",
       token: null,
     };
@@ -106,6 +108,12 @@ const guard: Handle = async ({ event, resolve }) => {
 
   event.locals.user = null;
   if (PUBLIC.some((p) => path.startsWith(p))) return resolve(event);
+
+  // Tests only (feature 018): the test server runs every scenario in one process
+  if (process.env.BARK_TEST_HOOKS === "1" && path === "/__test/reset") {
+    await clearPresence();
+    return new Response(null, { status: 204 });
+  }
 
   const isRead =
     event.request.method === "GET" || event.request.method === "HEAD";
@@ -135,6 +143,7 @@ const guard: Handle = async ({ event, resolve }) => {
   event.locals.user = {
     login: session.login,
     name: session.name,
+    avatar: session.avatar ?? null,
     role,
     token: session.token,
   };

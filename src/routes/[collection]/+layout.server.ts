@@ -1,4 +1,5 @@
 import { getStore } from '#lib/server/store.ts';
+import { editingIn } from '#lib/server/presence.ts';
 import type { LayoutServerLoad } from './$types';
 
 // Feature 017: in Panes the collection's entries stay beside every page of it.
@@ -15,7 +16,9 @@ export const load: LayoutServerLoad = async ({ params, parent, locals }) => {
 		pane: {
 			name: collection.name,
 			label: collection.label,
-			entries: await store.list(collection.name)
+			entries: await store.list(collection.name),
+			// Feature 018: as of loading the pane; the editor itself stays current
+			editing: locals.user?.token ? await editingIn(collection.name, locals.user.login) : {}
 		}
 	};
 };
