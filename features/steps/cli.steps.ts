@@ -4,6 +4,7 @@ import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symli
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { After, Given, Then, When } from '@cucumber/cucumber';
+import { fakeGitHub } from '../support/fake-github';
 import type { BarkWorld } from '../support/world';
 
 const BARK = resolve('.'); // the Bark repository = the package under test
@@ -186,3 +187,54 @@ function write(world: BarkWorld, file: string, text: string) {
 	mkdirSync(dirname(path), { recursive: true });
 	writeFileSync(path, text);
 }
+
+// --- Feature 023: bark init ---------------------------------------------------
+
+Given('a site project with the package file:', function (this: BarkWorld, text: string) {
+	this.project = mkdtempSync(join(tmpdir(), 'bark-init-'));
+	write(this, 'package.json', text + '\n');
+});
+
+When(
+	'the developer runs {string} and creates the GitHub App',
+	{ timeout: 60_000 },
+	async function (this: BarkWorld, command: string) {
+		const child = spawn(process.execPath, [BIN, ...command.split(' ').slice(1), '--no-open'], {
+			cwd: this.project,
+			env: { ...process.env, NODE_OPTIONS: '', BARK_GITHUB_WEB: fakeGitHub.url, BARK_GITHUB_API: fakeGitHub.url }
+		});
+		let output = '';
+		const exited = new Promise<number | null>((done) => child.on('exit', done));
+		const local = await new Promise<string>((found, fail) => {
+			const read = (chunk: Buffer) => {
+				output += chunk;
+				const m = output.match(/open (http:\/\/localhost:\d+\/)/);
+				if (m) found(m[1]);
+			};
+			child.stdout.on('data', read);
+			child.stderr.on('data', read);
+			child.on('exit', () => fail(new Error(output)));
+		});
+		// what the browser does: the local page posts the manifest to GitHub, which sends it back
+		const html = await (await fetch(local)).text();
+		const action = html.match(/action="([^"]+)"/)![1].replaceAll('&amp;', '&');
+		const manifest = html.match(/name="manifest" value="([^"]+)"/)![1].replace(/&#(\d+);/g, (_, c) => String.fromCharCode(Number(c)));
+		await fetch(action, { method: 'POST', body: new URLSearchParams({ manifest }) });
+		const status = await exited;
+		this.cli = { status, output };
+	}
+);
+
+Then(
+	'GitHub was asked for an app with the callback {string} and {string} set to {string}',
+	function (this: BarkWorld, callback: string, permission: string, level: string) {
+		const m = fakeGitHub.lastManifest as { callback_urls: string[]; default_permissions: Record<string, string> };
+		assert.deepEqual(m.callback_urls, [callback]);
+		assert.equal(m.default_permissions[permission], level);
+	}
+);
+
+Then('no file in the project contains {string}', function (this: BarkWorld, text: string) {
+	const found = spawnSync('grep', ['-rl', text, '.'], { cwd: this.project, encoding: 'utf8' }).stdout.trim();
+	assert.equal(found, '', `found in ${found}`);
+});
