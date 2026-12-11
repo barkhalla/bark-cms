@@ -1,11 +1,18 @@
 import { ConfigError } from '#lib/server/cms/index.ts';
 import { DEFAULT_LOOK, type Look } from '#lib/server/cms/config.ts';
 import { getStore } from '#lib/server/store.ts';
+import { githubRepo } from '#lib/server/auth.ts';
 import type { LayoutServerLoad } from './$types';
 
 export const load: LayoutServerLoad = async ({ locals }) => {
 	const user = locals.user
-		? { name: locals.user.name, role: locals.user.role, local: !locals.user.token }
+		? {
+				name: locals.user.name,
+				login: locals.user.login,
+				role: locals.user.role,
+				local: !locals.user.token,
+				repo: githubRepo()?.repo ?? null
+			}
 		: null;
 	const fallback = (look: Look = DEFAULT_LOOK) => {
 		locals.look = look; // hooks.server.ts puts it on <html> (FR-1503)

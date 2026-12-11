@@ -125,3 +125,22 @@ Then('the CMS does not answer {string}', async function (this: BarkWorld, path: 
 	const response = await this.page!.request.get(this.origin + path, { maxRedirects: 0 });
 	assert.equal(response.status(), 404);
 });
+
+const accountMenu = (w: BarkWorld) => w.page!.locator('[data-account-menu]');
+
+When('they open the account menu', async function (this: BarkWorld) {
+	await this.page!.locator('[data-rail]').getByRole('button', { name: /^Account/ }).click();
+	await accountMenu(this).waitFor({ state: 'visible', timeout: 3000 });
+});
+
+Then(
+	'the account menu shows {string}, {string} and {string}',
+	async function (this: BarkWorld, name: string, login: string, role: string) {
+		const text = await accountMenu(this).innerText();
+		for (const part of [name, login, role]) assert.ok(text.includes(part), `"${part}" is not in: ${text}`);
+	}
+);
+
+Then('the account menu is closed', async function (this: BarkWorld) {
+	await accountMenu(this).waitFor({ state: 'hidden', timeout: 3000 });
+});

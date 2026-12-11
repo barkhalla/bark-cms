@@ -37,6 +37,27 @@ Feature: Sign-in and roles on the hosted CMS
     And the editor opens "/posts" in the browser
     Then they are on the sign-in page
 
+  @US1
+  Scenario: In Panes, the account menu says who is signed in before signing out
+    Given the layout is set to "panes"
+    And the browser is 1440 by 900 px
+    And "max" signs in with GitHub
+    When they open the account menu
+    Then the account menu shows "Max", "@max" and "Admin"
+    When they sign out
+    And the editor opens "/posts" in the browser
+    Then they are on the sign-in page
+
+  @US1 @js
+  Scenario: The account menu also works with JavaScript on
+    Given the layout is set to "panes"
+    And the browser is 1440 by 900 px
+    And "ana" signs in with GitHub
+    When they open the account menu
+    Then the account menu shows "Ana", "@ana" and "Editor"
+    When they press Escape
+    Then the account menu is closed
+
   @US2
   Scenario: Editors can create entries
     Given "ana" signs in with GitHub
