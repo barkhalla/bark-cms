@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
 	import Logo from '#lib/components/Logo.svelte';
+	import Version from '#lib/components/Version.svelte';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
@@ -62,11 +63,18 @@
 				Use the GitHub account that has access to this repository. Write access lets you edit entries;
 				Maintain or Admin also opens Settings.
 			</p>
+			<div class="version-line"><Version /></div>
 		</div>
 	</main>
 </div>
 
 <style>
+	.version-line {
+		margin-top: 0.5rem;
+		padding-top: 0.85rem;
+		border-top: 1px solid var(--soft);
+	}
+
 	.signin {
 		display: flex;
 		flex-wrap: wrap;
