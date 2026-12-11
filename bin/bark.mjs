@@ -4,6 +4,7 @@
 //   bark dev   --content src/content [--port 5173]
 //   bark build --base /admin --out dist/admin [--adapter netlify|node]
 //   bark check --content src/content
+//   bark init  (asks; or --repo, --branch, --site, --base, --content, --yes …)
 //
 // Bark builds and runs inside its OWN package folder (both SvelteKit adapters
 // delete their output folders relative to the working directory) and then
@@ -24,15 +25,22 @@ Usage:
   bark dev   --content <dir> [--port <n>]
   bark build --base <path> --out <dir> [--adapter netlify|node] [--content <dir>]
   bark check --content <dir>
+  bark init  [--repo owner/name] [--branch main] [--site https://…] [--base /admin]
+             [--content <dir>] [--out <dir>] [--yes] [--no-install] [--skip-github]
 
   dev     edit the content in <dir> locally (no sign-in)
   build   build the CMS for a deploy; files go to <dir>, the CMS answers under <path>
   check   validate bark.config.yml and every entry (for CI)
+  init    set Bark up in this project: config, package.json, GitHub App, secrets
 
   --adapter defaults to netlify when NETLIFY is set, otherwise node.
   --content lets build read Settings → Site (live reload) from bark.config.yml.`;
 
 class UsageError extends Error {}
+
+const VALUE_FLAGS = ['content', 'port', 'base', 'out', 'adapter', 'repo', 'branch', 'site'];
+/** Feature 023: flags of `bark init` that are on or off */
+const SWITCHES = ['yes', 'no-install', 'skip-github', 'no-open'];
 
 function parse(argv) {
 	const [command, ...rest] = argv;
@@ -41,7 +49,11 @@ function parse(argv) {
 		const arg = rest[i];
 		if (!arg.startsWith('--')) throw new UsageError(`Unexpected argument: ${arg}`);
 		const [key, inline] = arg.slice(2).split('=');
-		if (!['content', 'port', 'base', 'out', 'adapter'].includes(key)) {
+		if (SWITCHES.includes(key)) {
+			flags[key] = true;
+			continue;
+		}
+		if (!VALUE_FLAGS.includes(key)) {
 			throw new UsageError(`Unknown flag: --${key}`);
 		}
 		flags[key] = inline ?? rest[++i];
@@ -198,6 +210,15 @@ try {
 	if (command === 'dev') await dev(flags);
 	else if (command === 'build') await build(flags);
 	else if (command === 'check') await check(flags);
+	else if (command === 'init') {
+		const { init, InitError } = await import('./init.mjs');
+		try {
+			await init(PROJECT, flags);
+		} catch (e) {
+			if (e instanceof InitError) throw new UsageError(e.message);
+			throw e;
+		}
+	}
 	else throw new UsageError(command ? `Unknown command: ${command}` : 'No command given');
 } catch (e) {
 	if (e instanceof UsageError) {

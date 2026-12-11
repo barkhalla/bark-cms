@@ -13,6 +13,23 @@
 
 Your site reads Markdown files at build time and never imports Bark. Bark writes those files, either on disk (`bark dev`) or as commits through the GitHub API (deployed).
 
+## The quick way: `bark init`
+
+In the root of your site:
+
+```bash
+npx github:barkhalla/bark-cms init
+```
+
+It asks a few questions (the answers it found are in brackets), then:
+
+1. writes a starter `bark.config.yml` from your content: a collection per folder of Markdown files, and single pages for JSON or YAML files in folders like `content`, `data` or `i18n`. An existing config is kept.
+2. adds Bark to `package.json`: the dependency, `npm run cms` to edit locally, and `bark build` after your site's build.
+3. creates the GitHub App: your browser opens GitHub with the form filled in, you click **Create GitHub App**, then install it on the repository.
+4. hands over the environment variables: set in Netlify if the Netlify CLI is linked to the site, otherwise printed once for you to paste. Secrets are never written to a file.
+
+Then commit, push, and give editors access to the repository. The rest of this page is what `bark init` does for you, step by step.
+
 ## The `bark` command
 
 ```bash
@@ -20,6 +37,7 @@ npm i -D github:barkhalla/bark-cms
 
 npx bark dev   --content src/content [--port 5173]                    # edit locally, no sign-in
 npx bark check --content src/content                                  # validate content (CI)
+npx bark init                                                         # set Bark up in this project
 npx bark build --base /admin --out dist/admin [--adapter netlify|node] [--content src/content]
 ```
 
