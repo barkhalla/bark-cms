@@ -73,3 +73,5 @@ Bark owes its shape to [Pages CMS](https://github.com/pagescms/pagescms) and [Sv
 ## License
 
 [MIT](LICENSE)
+
+The licence covers the code. The name "Bark CMS" and the Bark logo belong to Barkhalla Studios and aren't part of it: fork and adapt the code as you like, but give your version its own name and logo.
