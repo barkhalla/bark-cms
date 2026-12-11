@@ -24,7 +24,8 @@ export const load: LayoutServerLoad = async ({ locals }) => {
 
 	try {
 		const store = getStore(locals);
-		const { collections, media, site } = await store.config();
+		const { collections, media, site, storage } = await store.config();
+		if (storage) locals.bucket = { endpoint: storage.endpoint, publicUrl: new URL(storage.publicUrl).origin };
 		// Feature 024: what is missing in each translated page, by language
 		const gaps = await Promise.all(collections.map((c) => (c.pages?.some((p) => p.localized) ? store.missingIn(c) : {})));
 		return {

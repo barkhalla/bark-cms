@@ -18,6 +18,7 @@ import {
 	type SchemaResult
 } from '../../src/lib/server/cms/index';
 import { fakeGitHub } from './fake-github';
+import { FAKE_S3_KEY, fakeS3 } from './fake-s3';
 
 export const FAKE_GITHUB_PORT = 4400;
 
@@ -171,14 +172,20 @@ setWorldConstructor(BarkWorld);
 // The fake GitHub runs for the whole test run (cheap; @ui servers need a fixed port).
 BeforeAll(async function () {
 	await fakeGitHub.start(FAKE_GITHUB_PORT);
+	await fakeS3.start();
+	// Feature 025: the store in the tests reads the bucket keys from here
+	process.env.S3_ACCESS_KEY_ID = FAKE_S3_KEY;
+	process.env.S3_SECRET_ACCESS_KEY = 'test-secret-key';
 });
 
 AfterAll(async function () {
 	await fakeGitHub.stop();
+	await fakeS3.stop();
 });
 
 Before(function (this: BarkWorld) {
 	fakeGitHub.reset();
+	fakeS3.reset();
 	fakeGitHub.addUser({ login: 'manuel', name: 'Manuel', role: 'admin' });
 });
 

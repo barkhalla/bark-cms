@@ -83,6 +83,53 @@
 		job.finally(() => ctx.pending.delete(job));
 	}
 
+	/** Feature 025: how an upload to the bucket goes, by input id */
+	let sent = $state<Record<string, string>>({});
+	const mb = (n: number) => `${(n / 1024 / 1024).toFixed(1)} MB`;
+
+	/**
+	 * Feature 025: straight from the browser to the bucket, with a one-time link
+	 * from the server. The field then holds the file's address. If that fails
+	 * (the bucket doesn't allow this address yet, say), the file stays in the
+	 * form and goes with it when saving.
+	 */
+	function toBucket(e: Event, id: string) {
+		const input = e.currentTarget as HTMLInputElement;
+		const file = input.files?.[0];
+		const field = document.getElementById(id) as HTMLInputElement | null;
+		if (!file || !field) return;
+		sent[id] = `Uploading ${file.name}…`;
+		const job = (async () => {
+			const res = await fetch(resolve('/media/upload-url'), {
+				method: 'POST',
+				headers: { 'content-type': 'application/json' },
+				body: JSON.stringify({ name: file.name, type: file.type, size: file.size })
+			});
+			if (!res.ok) throw new Error((await res.text()).replace(/<[^>]+>/g, '').trim().slice(0, 200) || `error ${res.status}`);
+			const link = (await res.json()) as { url: string; headers: Record<string, string>; publicUrl: string };
+			await new Promise<void>((done, fail) => {
+				const xhr = new XMLHttpRequest();
+				xhr.open('PUT', link.url);
+				for (const [k, v] of Object.entries(link.headers)) xhr.setRequestHeader(k, v);
+				xhr.upload.onprogress = (p) => {
+					if (p.lengthComputable) sent[id] = `Uploading ${file.name}… ${Math.round((p.loaded / p.total) * 100)}% of ${mb(file.size)}`;
+				};
+				xhr.onload = () => (xhr.status < 300 ? done() : fail(new Error(`the storage answered ${xhr.status}`)));
+				xhr.onerror = () => fail(new Error('the storage could not be reached from this page'));
+				xhr.send(file);
+			});
+			if (input.files?.[0] !== file) return;
+			field.value = link.publicUrl;
+			input.value = '';
+			sent[id] = `Uploaded ${file.name} (${mb(file.size)}). Save to keep it in the page.`;
+			ctx.changed();
+		})().catch((err: Error) => {
+			sent[id] = `Couldn’t upload it straight away (${err.message}). It will go with the page when you save.`;
+		});
+		ctx.pending.add(job);
+		job.finally(() => ctx.pending.delete(job));
+	}
+
 	// Feature 022: rows are dragged by their handle (JavaScript only; the arrows do the same without it)
 	let dragging = $state<{ path: string; key: string } | null>(null);
 	let over = $state<string | null>(null);
@@ -225,7 +272,8 @@
 				{/if}
 			{:else if field.type === 'image' || field.type === 'file'}
 				{@const current = text(values[field.name])}
-				{@const src = ctx.media ? previewSrc(current, ctx.media) : null}
+				{@const inBucket = !!field.bucket && !!ctx.media?.bucket && current.startsWith(`${ctx.media.bucket.publicUrl}/`)}
+				{@const src = inBucket ? current : ctx.media ? previewSrc(current, ctx.media) : null}
 				{@const image = field.type === 'image'}
 				<div class="image" class:file={!image}>
 					{#if src && image}
@@ -264,6 +312,12 @@
 								PNG, JPEG, GIF, WebP or AVIF{ctx.media?.transform
 									? `. Photos become WebP, at most ${ctx.media.transform.maxSize} px`
 									: ', up to 4 MB'}. It’s saved with the entry.
+							</p>
+						{:else if field.bucket}
+							<input id="{id}-upload" type="file" name="{name}__upload" accept={field.accept} onchange={(e) => toBucket(e, id)} />
+							{#if sent[id]}<p class="muted hint" role="status">{sent[id]}</p>{/if}
+							<p class="muted hint">
+								Goes to the file storage, not the repository{ctx.media?.bucket ? `, up to ${Math.round(ctx.media.bucket.maxSize / 1024 / 1024)} MB` : ''}.
 							</p>
 						{:else}
 							<input id="{id}-upload" type="file" name="{name}__upload" accept={field.accept} />

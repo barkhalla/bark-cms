@@ -55,6 +55,8 @@ export interface Field {
 	step?: number;
 	/** file: what the file input accepts, e.g. "audio/mpeg" or "audio/*,application/pdf" */
 	accept?: string;
+	/** Feature 025: `storage: bucket`, the file goes to the S3-compatible bucket, not the repository */
+	bucket?: boolean;
 	/** object, list: the fields of the group or of each item */
 	fields?: Field[];
 	/** list with `types`: the kinds of sections that can be added */
@@ -119,6 +121,21 @@ export interface Media {
 	transform?: Transform;
 }
 
+/** Feature 025: an S3-compatible bucket for big files (Cloudflare R2, Amazon S3, Backblaze B2…) */
+export interface Storage {
+	/** "https://<account>.r2.cloudflarestorage.com", never with a trailing "/" */
+	endpoint: string;
+	bucket: string;
+	/** "auto" for R2 */
+	region: string;
+	/** where the site serves the files: "https://media.example.com" */
+	publicUrl: string;
+	/** "" or "assets/songs/" */
+	prefix: string;
+	/** in bytes */
+	maxSize: number;
+}
+
 export interface Transform {
 	format: 'webp';
 	/** 1–100 */
@@ -154,6 +171,8 @@ export interface Config {
 	media?: Media;
 	/** Feature 024 */
 	i18n?: I18n;
+	/** Feature 025 */
+	storage?: Storage;
 	/** Feature 012: settings that concern the site; feature 015: how Bark looks */
 	site: Site;
 }
@@ -207,6 +226,7 @@ export function validateConfig(raw: unknown): Config {
 	const media = validateMedia((raw as { media?: unknown }).media);
 	const site = validateSite((raw as { site?: unknown }).site);
 	const i18n = validateI18n((raw as { i18n?: unknown }).i18n);
+	const storage = validateStorage((raw as { storage?: unknown }).storage);
 
 	const names = new Set<string>();
 	const collections = list.map((c: Record<string, unknown>): Collection => {
@@ -221,7 +241,7 @@ export function validateConfig(raw: unknown): Config {
 		names.add(name);
 
 		const label = String(c.label ?? name);
-		const ctx: Ctx = { lists, listLabels, media };
+		const ctx: Ctx = { lists, listLabels, media, storage };
 
 		// Feature 022: single pages
 		if (c.files !== undefined) {
@@ -303,7 +323,8 @@ export function validateConfig(raw: unknown): Config {
 		...(Object.keys(listLabels).length ? { listLabels } : {}),
 		site,
 		...(media ? { media } : {}),
-		...(i18n ? { i18n } : {})
+		...(i18n ? { i18n } : {}),
+		...(storage ? { storage } : {})
 	};
 }
 
@@ -311,6 +332,7 @@ interface Ctx {
 	lists: Record<string, string[]>;
 	listLabels: Record<string, Record<string, string>>;
 	media?: Media;
+	storage?: Storage;
 }
 
 /** Every field, the ones inside groups, items and sections too. */
@@ -324,7 +346,7 @@ function parseFields(raw: unknown, owner: string, ctx: Ctx): Field[] {
 		throw new ConfigError(`${owner[0].toUpperCase()}${owner.slice(1)} needs at least one field`);
 	}
 	const name = owner;
-	const { media } = ctx;
+	const { media, storage } = ctx;
 	const lists = ctx.lists;
 	const fieldNames = new Set<string>();
 	return raw.map((f: Record<string, unknown>): Field => {
@@ -375,7 +397,14 @@ function parseFields(raw: unknown, owner: string, ctx: Ctx): Field[] {
 				field.collection = f.collection.trim();
 				field.multiple = f.multiple === true;
 			}
-			if (type === 'image') {
+			if (f.storage !== undefined) {
+				if (type !== 'file' && type !== 'image') throw new ConfigError(`${where}: only file and image fields can go to the bucket`);
+				if (f.storage === 'bucket') {
+					if (!storage) throw new ConfigError(`${where} goes to the bucket: set it first (storage: bucket, public_url…)`);
+					field.bucket = true;
+				} else if (f.storage !== 'repository') throw new ConfigError(`${where}: storage is bucket or repository`);
+			}
+			if (type === 'image' && !field.bucket) {
 				if (!media) {
 					throw new ConfigError(
 						`${name[0].toUpperCase()}${name.slice(1)} has an image field: set the media folder in Settings (media: folder and url)`
@@ -385,7 +414,7 @@ function parseFields(raw: unknown, owner: string, ctx: Ctx): Field[] {
 			}
 			// Feature 022
 			if (type === 'file') {
-				if (!media) {
+				if (!media && !field.bucket) {
 					throw new ConfigError(`${name[0].toUpperCase()}${name.slice(1)} has a file field: set the media folder in Settings (media: folder and url)`);
 				}
 				if (f.accept !== undefined) field.accept = String(f.accept).trim();
@@ -589,6 +618,41 @@ function validateMedia(raw: unknown): Media | undefined {
 		throw new ConfigError('The media URL must start with "/" or "https://", e.g. /media');
 	}
 	return { folder, url, ...(m.transform != null ? { transform: validateTransform(m.transform) } : {}) };
+}
+
+/**
+ * Feature 025:
+ *   storage: { account_id: …, bucket: keenan-music, public_url: https://media.example.com, prefix: assets/songs/ }
+ * `account_id` is Cloudflare R2's; any other S3 service gives `endpoint` (and `region`).
+ */
+function validateStorage(raw: unknown): Storage | undefined {
+	if (raw == null) return undefined;
+	const s = (typeof raw === 'object' && !Array.isArray(raw) ? raw : {}) as Record<string, unknown>;
+	const text = (v: unknown) => (typeof v === 'string' || typeof v === 'number' ? String(v).trim() : '');
+	const bucket = text(s.bucket);
+	if (!/^[a-z0-9][a-z0-9.-]{1,62}$/.test(bucket)) throw new ConfigError('storage needs its bucket name, e.g. bucket: my-files');
+	let endpoint = text(s.endpoint).replace(/\/+$/, '');
+	const account = text(s.account_id);
+	if (!endpoint && account) {
+		if (!/^[a-f0-9]{32}$/.test(account)) throw new ConfigError('storage: account_id is the 32-character Cloudflare account ID');
+		const eu = s.jurisdiction === 'eu' ? '.eu' : '';
+		endpoint = `https://${account}${eu}.r2.cloudflarestorage.com`;
+	}
+	if (!/^https?:\/\/[^/]+$/.test(endpoint)) throw new ConfigError('storage needs account_id (Cloudflare R2) or endpoint, e.g. endpoint: https://s3.eu-central-1.amazonaws.com');
+	const publicUrl = text(s.public_url).replace(/\/+$/, '');
+	if (!/^https?:\/\/[^/]+/.test(publicUrl)) throw new ConfigError('storage needs the public_url the site serves the files from, e.g. https://media.example.com');
+	const prefix = text(s.prefix).replace(/^\/+/, '');
+	if (prefix.split('/').includes('..')) throw new ConfigError('storage: the prefix must not contain ".."');
+	const maxMb = s.max_size_mb ?? 500;
+	if (typeof maxMb !== 'number' || !(maxMb > 0) || maxMb > 5000) throw new ConfigError('storage: max_size_mb must be a number of megabytes up to 5000');
+	return {
+		endpoint,
+		bucket,
+		region: text(s.region) || (account ? 'auto' : 'us-east-1'),
+		publicUrl,
+		prefix: prefix && !prefix.endsWith('/') ? `${prefix}/` : prefix,
+		maxSize: Math.round(maxMb * 1024 * 1024)
+	};
 }
 
 /** Feature 022 (FR-2207) */

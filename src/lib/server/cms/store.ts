@@ -5,6 +5,7 @@ import { defaultData, toValues, type Values } from '../../structures.ts';
 import { applyFields, fileSlots, setAt } from './values';
 import { ConflictError, joinPath, type Change, type Expect, type Files } from './files';
 import { MediaLibrary } from './media';
+import { Bucket, bucketKeys, NO_KEYS } from './bucket';
 import { parseMarkdown, serializeMarkdown, type Frontmatter } from './frontmatter';
 import { isSafeSlug, slugify } from './slug';
 
@@ -113,6 +114,15 @@ export class ContentStore {
 		const config = await this.config();
 		if (!config.media) throw new ConfigError('Set the media folder in Settings first (media: folder and url)');
 		return new MediaLibrary(this.files, config as Config & { media: Media });
+	}
+
+	/** Feature 025: the bucket for big files, with its keys from the environment. */
+	async bucket(): Promise<Bucket> {
+		const { storage } = await this.config();
+		if (!storage) throw new ConfigError('No bucket is set up (storage: in the configuration)');
+		const keys = bucketKeys();
+		if (!keys) throw new ConfigError(NO_KEYS);
+		return new Bucket(storage, keys);
 	}
 
 	/** FR-003: newest first if there is a date field, otherwise A–Z by title. */
@@ -242,12 +252,30 @@ export class ContentStore {
 		const errors: Record<string, string> = {};
 		const out: FieldValues = structuredClone(values);
 		const slots = fileSlots(fields, out);
-		if (!slots.length) return { values: out, changes, expect, errors };
+		// Feature 025: a file field that goes to the bucket, sent with the form (no JavaScript)
+		for (const slot of slots.filter((s) => s.field.bucket)) {
+			const file = uploads[slot.path];
+			if (!file || file.size === 0) continue;
+			try {
+				const bucket = await this.bucket();
+				if (file.size > bucket.storage.maxSize) {
+					errors[slot.path] = `${slot.label} is larger than ${Math.round(bucket.storage.maxSize / 1024 / 1024)} MB`;
+					continue;
+				}
+				const key = await bucket.freeKey(file.name);
+				await bucket.put(key, new Uint8Array(await file.arrayBuffer()), file.type);
+				setAt(fields, out, slot.path, bucket.publicUrlOf(key));
+			} catch (e) {
+				errors[slot.path] = `${slot.label}: ${(e as Error).message}`;
+			}
+		}
+		const local = slots.filter((s) => !s.field.bucket);
+		if (!local.length) return { values: out, changes, expect, errors };
 
 		const media = await this.media();
 		const listed = await media.listed();
 		const before = new Set(strings(existing));
-		for (const slot of slots) {
+		for (const slot of local) {
 			const file = uploads[slot.path];
 			if (file && file.size > 0) {
 				const prepared =

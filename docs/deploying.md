@@ -85,6 +85,7 @@ A built server never falls back to local mode on its own. Without `GITHUB_REPO` 
    | `GITHUB_CLIENT_ID` | from step 1 |
    | `GITHUB_CLIENT_SECRET` | from step 1 (secret) |
    | `SESSION_SECRET` | at least 32 characters, e.g. `openssl rand -base64 32` (secret) |
+   | `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY` | only with a file storage bucket (`storage:` in the configuration): the bucket's API token, read and write (the secret one is secret). `R2_ACCESS_KEY_ID` and `R2_SECRET_ACCESS_KEY` work too. |
 
 4. **Give people access** by adding them to the content repo on GitHub: **Write** for editors, **Maintain** for admins.
 

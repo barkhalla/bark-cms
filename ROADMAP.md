@@ -27,6 +27,10 @@ See `specs/008-select-fields/`.
 
 Decided 2026-12-11, before 0.1.0 (#23). `type: reference, collection: locations` points to entries of another collection: the editor picks by title, the file stores the slug; `multiple: true` stores a list. See `specs/019-reference-fields/`.
 
+### 025 · Big files in a bucket (R2, S3) ✅ built
+
+Decided 2026-12-11 for keenan-music-player, whose songs already live on Cloudflare R2. `storage:` names an S3-compatible bucket and `storage: bucket` sends a file field there; the browser uploads straight to it with a one-time link signed on the server, so the keys never reach the editors (Sveltia keeps the secret in each browser). Checked against the real R2 bucket. See `specs/025-bucket-uploads/`. Later: listing and choosing files already in the bucket.
+
 ### 026 · Labelled choices, colors, lists of plain values ✅ built
 
 Decided 2026-12-11, comparing the two Keenan sites' Sveltia configs with Bark. Select options as `{ label, value }`, `type: color`, lists of plain values (`field:`), `min`/`max` items and `allow_add: false`. `bark init` writes lists of plain values instead of leaving them out. See `specs/026-field-gaps/`.

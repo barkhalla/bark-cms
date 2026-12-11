@@ -275,6 +275,32 @@ With `transform` (**Settings → Media → When a photo is uploaded**), the brow
 
 A `file` field uploads into the same folder: audio (MP3, M4A, AAC, WAV, OGG, FLAC, Opus), video (MP4, WebM), PDF, ZIP, TXT or CSV, up to 4 MB. `accept` narrows it, as in an HTML file input: `audio/mpeg`, `audio/*`, `.pdf`. An audio file gets a player in the form.
 
+### Big files in a bucket
+
+Songs and videos are too big for a repository. A file storage bucket — Cloudflare R2, Amazon S3, Backblaze B2 or anything else that speaks S3 — takes them instead, and the page stores the file's public address:
+
+```yaml
+storage:
+  account_id: f13fd43e1f73b57376173b1b59caff8e   # Cloudflare R2; any other service gives endpoint: (and region:)
+  bucket: keenan-music
+  public_url: https://media.beat-heart-player.com # where the site serves the files
+  prefix: assets/songs/                           # optional: the folder in the bucket
+  max_size_mb: 500                                # optional, 500 if left out
+collections:
+  - name: music
+    files:
+      - name: songs
+        file: content/songs.json
+        fields:
+          - { name: cover, label: Cover, type: image }                        # in the repository, as before
+          - { name: audio, label: Audio file, type: file, storage: bucket }   # in the bucket
+```
+
+- The keys stay on the server, in `S3_ACCESS_KEY_ID` and `S3_SECRET_ACCESS_KEY` (`R2_…` works too). `bark dev` reads just these two from the project's `.env` or `.env.local`. Editors never see them.
+- Choosing a file uploads it straight from the browser to the bucket, with a link from Bark that works once, for 15 minutes; Saving waits for it. A name already in the bucket gets a number: `wisdom-2.mp3`.
+- For that, the bucket needs a CORS rule that lets Bark's address send `PUT` with a `content-type` header. Without it, or without JavaScript, the file goes with the page and Bark passes it on, up to 4 MB on Netlify (no limit with `bark dev`).
+- Files are never deleted from the bucket by Bark.
+
 ## Live reload for your site
 
 Every save in Bark is a commit, and the commit rebuilds the site. With **Settings → Publishing → Live reload** ticked, pages that are open reload by themselves once the new deploy is live.
