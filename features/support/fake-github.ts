@@ -95,6 +95,11 @@ export class FakeGitHub {
 		this.head = this.addCommit(this.head, files, `Set ${path}`, author);
 	}
 
+	removeFile(path: string) {
+		const files = new Map(this.files());
+		if (files.delete(path)) this.head = this.addCommit(this.head, files, `Remove ${path}`, 'setup');
+	}
+
 	history(path: string) {
 		const out: Commit[] = [];
 		for (let c = this.commits.get(this.head); c; c = c.parent ? this.commits.get(c.parent) : undefined) {

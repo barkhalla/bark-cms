@@ -181,7 +181,9 @@
 											<li>
 												<a
 													href={resolve('/[collection]/[slug]', { collection: collection.name, slug: p.name })}
-													aria-current={collection.name === current && p.name === currentPage ? 'page' : undefined}>{p.label}</a
+													aria-current={collection.name === current && p.name === currentPage ? 'page' : undefined}
+													>{p.label}{#each p.missing as m (m.code)}<span class="gaps" aria-hidden="true">{m.code} {m.n}</span
+														><span class="visually-hidden">, {m.n} missing in {m.label}</span>{/each}</a
 												>
 											</li>
 										{/each}
@@ -374,6 +376,20 @@
 		text-decoration: none;
 		line-height: 1.3;
 		overflow-wrap: anywhere;
+	}
+
+	/* Feature 024: "DE 1", one missing text in German */
+	.gaps {
+		margin-left: auto;
+		padding-left: 0.75rem;
+		font-family: ui-monospace, Menlo, monospace;
+		font-size: 0.75rem;
+		text-transform: uppercase;
+		white-space: nowrap;
+	}
+
+	.gaps ~ .gaps {
+		padding-left: 0.4rem;
 	}
 
 	/* Feature 022: a collection of single pages is a small heading over its pages */

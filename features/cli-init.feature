@@ -17,14 +17,37 @@ Feature: bark init sets Bark up in a project
       """
 
   @US1
-  Scenario: Text files become single pages, and the content passes the check
+  Scenario: A file per language becomes one page in two languages, and the content passes the check
     When the developer runs "bark init --yes --no-install --skip-github --repo owner/portfolio --site https://example.com"
     Then the command succeeds
-    And it prints "Texts: Deutsch (src/i18n/de.json), English (src/i18n/en.json)"
+    And it prints "Texts: Site texts (src/i18n/{locale}.json)"
+    And it prints "Languages: en, de (en is the one the others are translated from)"
     And it prints "nav.home"
-    And the project file "bark.config.yml" still contains "fields: *fields"
+    And the project file "bark.config.yml" still contains "locales: [ en, de ]"
     When the developer runs "bark check --content ."
     Then it prints "✓ 1 collections, 2 entries"
+
+  @US1
+  Scenario: Text files that aren't languages become single pages that share their fields
+    Given the project file "src/i18n/en.json" contains:
+      """
+      { "HERO": "Hello" }
+      """
+    And the project file "src/i18n/de.json" contains:
+      """
+      { "HERO": "Hallo" }
+      """
+    And the project file "src/data/home.json" contains:
+      """
+      { "title": "Home", "intro": "Hi" }
+      """
+    And the project file "src/data/about.json" contains:
+      """
+      { "title": "About", "intro": "Me" }
+      """
+    When the developer runs "bark init --yes --no-install --skip-github --repo owner/portfolio --site https://example.com"
+    Then it prints "About (src/data/about.json), Home (src/data/home.json)"
+    And the project file "bark.config.yml" still contains "fields: *fields"
 
   @US1
   Scenario: Bark is added to the build without losing the site's own build

@@ -55,6 +55,7 @@
 	onMount(() => {
 		save.ready = true;
 		if (data.saved) save.flash(); // arriving from a save (or from "New entry")
+		else if (pending) save.changed(); // a button was used before the page was ready: not saved yet
 	});
 </script>
 
@@ -121,7 +122,7 @@
 		</div>
 	{/if}
 
-	<div class="editor-grid">
+	<div class="editor-grid" class:translated={!!data.translation}>
 		<EntryForm
 			fields={data.fields}
 			{values}
@@ -133,10 +134,16 @@
 			{save}
 			{readOnly}
 			titled={!data.page}
+			translation={data.translation}
 		/>
 
 		<div class="editor-meta" data-details>
-			{#if data.page}
+			{#if data.translation}
+				<p class="file">
+					<span class="caption">Files</span>
+					{#each data.translation.files as f (f.code)}<code>/{f.path}</code>{#if !f.exists}<span class="muted"> · saving creates it</span>{/if}<br />{/each}
+				</p>
+			{:else if data.page}
 				<p class="file"><span class="caption">File</span> <code>/{data.page.file}</code></p>
 				{#if !data.page.exists}<p class="muted small">This file doesn’t exist yet. Saving creates it.</p>{/if}
 			{:else}
@@ -215,6 +222,18 @@
 	.failed {
 		color: var(--error);
 		font-style: normal;
+	}
+
+	/* Feature 024: both languages need the width; the files go below */
+	.editor-grid.translated {
+		display: block;
+	}
+
+	.editor-grid.translated .editor-meta {
+		margin-top: 2.5rem;
+		padding: 1.5rem 0 0;
+		border-left: 0;
+		border-top: 1px solid var(--soft);
 	}
 
 	.file {
