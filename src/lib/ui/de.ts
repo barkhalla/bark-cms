@@ -357,4 +357,9 @@ export const de: Messages = {
 	"md.linkAddress": "Linkadresse",
 	"md.addLink": "Link hinzufügen",
 	"md.cancel": "Abbrechen",
+	"list.filter": "Anzeigen",
+	"list.all": "Alle",
+	"list.noneShown": "Keine Einträge mit dieser Markierung.",
+	"list.showAll": "Alle anzeigen",
+	"settings.field.badge": "In der Eintragsliste zeigen",
 };

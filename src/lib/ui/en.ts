@@ -358,6 +358,11 @@ export const en = {
 	"md.linkAddress": "Link address",
 	"md.addLink": "Add link",
 	"md.cancel": "Cancel",
+	"list.filter": "Show",
+	"list.all": "All",
+	"list.noneShown": "No entries with this badge.",
+	"list.showAll": "Show all",
+	"settings.field.badge": "Show in the entry list",
 } satisfies Record<string, string | ((p: Params) => string)>;
 
 export type Key = keyof typeof en;

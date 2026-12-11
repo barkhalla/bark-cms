@@ -47,7 +47,13 @@
 								class:busy={pane.editing[entry.slug]}
 							>
 								<span class="title">{entry.title}</span>
-								{#if entry.date}<time datetime={entry.date}>{entry.date}</time>{/if}
+								{#if entry.badges}
+									<!-- Feature 032: the badges and the date on one line, as on a phone -->
+									<span class="tags">
+										<span class="badges" data-badges>{#each entry.badges as b (b.key)}<span class="badge">{b.text}</span>{/each}</span>
+										{#if entry.date}<time datetime={entry.date}>{entry.date}</time>{/if}
+									</span>
+								{:else if entry.date}<time datetime={entry.date}>{entry.date}</time>{/if}
 								{#if pane.editing[entry.slug]}
 									<span class="editing" data-editing>
 										{#each pane.editing[entry.slug] as person (person.login)}<Avatar name={person.name} avatar={person.avatar} size={20} label={t('presence.isEditing', { name: person.name })} />{/each}
@@ -237,6 +243,20 @@
 	time {
 		font-size: 0.75rem;
 		opacity: 0.7;
+	}
+
+	.tags {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 0.25rem 0.5rem;
+		margin-top: 0.15rem;
+	}
+
+	.badges {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.25rem;
 	}
 
 	.none,

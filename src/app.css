@@ -396,3 +396,27 @@ html[data-theme='soft'] textarea {
 		animation-duration: 3s;
 	}
 }
+
+/* Feature 032: a field's badge in the entry list and the Panes column */
+.badge {
+	display: inline-block;
+	padding: 0.1rem 0.35rem;
+	border: 1px solid currentColor;
+	font-family: var(--font-ui);
+	font-size: 0.6rem;
+	line-height: 1.35;
+	letter-spacing: 0.08em;
+	text-transform: uppercase;
+	white-space: nowrap;
+}
+
+[data-theme='soft'] .badge {
+	padding: 0.15rem 0.5rem;
+	border: 0;
+	border-radius: 999px;
+	background: var(--soft);
+	font-size: 0.65rem;
+	font-weight: 600;
+	letter-spacing: 0.02em;
+	text-transform: none;
+}

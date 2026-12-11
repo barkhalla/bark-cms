@@ -23,6 +23,16 @@ export const FIELD_TYPES = [
 export const STRUCTURE_TYPES: FieldType[] = ['object', 'list'];
 export type FieldType = (typeof FIELD_TYPES)[number];
 
+/** Feature 032: what a field shows in the entry list. */
+export interface Badge {
+	/** boolean: the badge's text when ticked (the field's label unless named) */
+	yes?: string;
+	/** boolean: a filter for unticked entries; never shown on a row */
+	no?: string;
+	/** select: only these options get a badge (all if absent) */
+	values?: string[];
+}
+
 export interface Field {
 	name: string;
 	label: string;
@@ -48,6 +58,11 @@ export interface Field {
 	preview?: boolean;
 	/** markdown (feature 031): `plain` keeps the text box instead of the formatted editor */
 	editor?: 'plain';
+	/**
+	 * Feature 032: shown in the entry list. boolean: `true`, or `{ yes, no }` to
+	 * name both states (`no` only in the filter); select: `true` or the options to show.
+	 */
+	badge?: Badge;
 	/** Feature 022: shown under the field */
 	hint?: string;
 	/** Feature 022: the value a new entry (or a new item) starts with */
@@ -413,6 +428,7 @@ function parseFields(raw: unknown, owner: string, ctx: Ctx): Field[] {
 				if (type !== 'markdown' || f.editor !== 'plain') throw new ConfigError(`${where}: editor: plain is for markdown fields`);
 				field.editor = 'plain';
 			}
+			if (f.badge !== undefined && f.badge !== false) field.badge = readBadge(f.badge, field, where);
 			if (type === 'image' && !field.bucket) {
 				if (!media) {
 					throw new ConfigError(
@@ -682,4 +698,32 @@ function validateTransform(raw: unknown): Transform {
 		throw new ConfigError('media transform: max_size must be a whole number of pixels from 100 to 10000');
 	}
 	return { format, quality, maxSize };
+}
+
+/** Feature 032: `badge` on a yes/no or choice field. */
+function readBadge(raw: unknown, field: Field, where: string): Badge {
+	if (field.type === 'boolean') {
+		if (raw === true) return {};
+		if (raw && typeof raw === 'object' && !Array.isArray(raw)) {
+			const { yes, no, ...rest } = raw as Record<string, unknown>;
+			if (Object.keys(rest).length || (yes !== undefined && typeof yes !== 'string') || (no !== undefined && typeof no !== 'string')) {
+				throw new ConfigError(`${where}: badge takes true or { yes, no }`);
+			}
+			return { ...(yes ? { yes: String(yes) } : {}), ...(no ? { no: String(no) } : {}) };
+		}
+		throw new ConfigError(`${where}: badge takes true or { yes, no }`);
+	}
+	if (field.type === 'select') {
+		if (raw === true) return {};
+		if (Array.isArray(raw) && raw.length) {
+			// an option may be named by its value or by its label (feature 026)
+			const byLabel = new Map(Object.entries(field.labels ?? {}).map(([v, l]) => [l, v]));
+			const values = raw.map((v) => (field.options?.includes(String(v)) ? String(v) : (byLabel.get(String(v)) ?? String(v))));
+			const unknown = values.filter((v) => !field.options?.includes(v));
+			if (unknown.length) throw new ConfigError(`${where}: badge names ${unknown.map((v) => `"${v}"`).join(', ')}, which is not one of its options`);
+			return { values };
+		}
+		throw new ConfigError(`${where}: badge takes true or a list of its options`);
+	}
+	throw new ConfigError(`${where}: badge is for yes/no and choice fields`);
 }
