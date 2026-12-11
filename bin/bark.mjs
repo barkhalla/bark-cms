@@ -160,7 +160,7 @@ async function build({ base, out, adapter, content }) {
 	const from = join(PKG, '.netlify', 'v1');
 	const to = join(PROJECT, '.netlify', 'v1');
 	rmSync(join(to, 'bark'), { recursive: true, force: true });
-	cpSync(join(from, 'sveltekit'), join(to, 'bark'), { recursive: true });
+	await bundleFunction(join(from, 'sveltekit'), join(to, 'bark'));
 	// The server code is ES modules; say so even if the project isn't "type": "module".
 	writeFileSync(join(to, 'bark', 'package.json'), '{ "type": "module" }\n');
 	mkdirSync(join(to, 'functions'), { recursive: true });
@@ -173,6 +173,40 @@ async function build({ base, out, adapter, content }) {
 	mergeNetlifyConfig(join(from, 'config.json'), join(to, 'config.json'));
 
 	console.log(`[bark] CMS files in ${out}, Netlify function in .netlify/v1/functions/bark-render.mjs`);
+}
+
+/**
+ * The function's code with every package it imports (SvelteKit, Svelte, yaml…)
+ * built in. On Netlify a bare import resolves from the project's node_modules,
+ * where the site may have another SvelteKit (2.x on keenan-music-player:
+ * "Package subpath './env' is not defined"). Bundled, only Node's own modules
+ * are left to import. Bundled here, in Bark's folder, with Bark's versions.
+ */
+async function bundleFunction(from, to) {
+	const { build } = await import('vite');
+	await build({
+		configFile: false,
+		root: PKG,
+		logLevel: 'warn',
+		publicDir: false,
+		ssr: { noExternal: true, target: 'node' },
+		build: {
+			ssr: true,
+			outDir: to,
+			emptyOutDir: true,
+			target: 'node22',
+			minify: false,
+			sourcemap: false,
+			copyPublicDir: false,
+			rollupOptions: {
+				input: {
+					serverless: join(from, 'serverless.js'),
+					'server-sveltekit-render': join(from, 'server-sveltekit-render.js')
+				},
+				output: { format: 'es', entryFileNames: '[name].js', chunkFileNames: 'chunks/[name]-[hash].js' }
+			}
+		}
+	});
 }
 
 /** Feature 012: Settings → Site → Live reload, from the project's bark.config.yml. */
