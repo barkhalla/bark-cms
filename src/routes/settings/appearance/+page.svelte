@@ -1,30 +1,32 @@
 <script lang="ts">
 	import { LANGS, LANG_NAMES } from '#lib/ui/index.ts';
+	import { ui } from '#lib/ui/context.ts';
 	import type { PageProps } from './$types';
 
 	let { data, form }: PageProps = $props();
+	const { t } = ui();
 
 	const errorFor = (action: string) => (form?.action === action ? form.error : undefined);
 </script>
 
-<p class="crumb-line">Settings / Site</p>
+<p class="crumb-line">{t('nav.settings')} / {t('settings.group.site')}</p>
 <div class="head">
-	<h1>Appearance</h1>
+	<h1>{t('settings.appearance')}</h1>
 </div>
-<p class="lead">How Bark looks for everyone who edits this site.</p>
+<p class="lead">{t('settings.look.lead')}</p>
 
 {#if data.saved && !form?.error}
-	<p class="notice" role="status">Saved.</p>
+	<p class="notice" role="status">{t('save.savedDot')}</p>
 {/if}
 
 <form method="POST" action="?/saveLook" class="panel look">
 	{#if errorFor('saveLook')}<p class="notice" role="alert">{errorFor('saveLook')}</p>{/if}
 	<input type="hidden" name="version" value={data.version} />
 	<fieldset>
-		<legend>Layout</legend>
-		<p class="muted small">How the screen is arranged on wide screens. Tablets and phones always use the sidebar.</p>
+		<legend>{t('settings.look.layout')}</legend>
+		<p class="muted small">{t('settings.look.layoutHint')}</p>
 		<div class="choices">
-			{#each [{ value: 'sidebar', label: 'Sidebar', hint: 'Collections on the left; a collection opens as a list.' }, { value: 'panes', label: 'Panes', hint: 'Collections, entries and the editor side by side.' }] as l (l.value)}
+			{#each [{ value: 'sidebar', label: t('settings.layout.sidebar'), hint: t('settings.look.sidebarHint') }, { value: 'panes', label: t('settings.layout.panes'), hint: t('settings.look.panesHint') }] as l (l.value)}
 				<label class="choice-card">
 					<span class="sample layout {l.value}" aria-hidden="true">
 						<span class="col"></span>{#if l.value === 'panes'}<span class="col list"></span>{/if}<span class="page"></span>
@@ -38,25 +40,25 @@
 		</div>
 	</fieldset>
 	<fieldset>
-		<legend>Theme</legend>
+		<legend>{t('settings.look.theme')}</legend>
 		<div class="choices">
-			{#each [{ value: 'classic', label: 'Classic', hint: 'Black on white, sharp lines, Lora throughout.' }, { value: 'soft', label: 'Soft', hint: 'Warm greys, rounded fields, a sans-serif for controls.' }] as t (t.value)}
+			{#each [{ value: 'classic', label: t('settings.theme.classic'), hint: t('settings.look.classicHint') }, { value: 'soft', label: t('settings.theme.soft'), hint: t('settings.look.softHint') }] as th (th.value)}
 				<label class="choice-card">
-					<span class="sample {t.value}" aria-hidden="true"><span class="aa">Aa</span><span class="btn">Save</span><span class="field"></span></span>
+					<span class="sample {th.value}" aria-hidden="true"><span class="aa">Aa</span><span class="btn">{t('save.button.save')}</span><span class="field"></span></span>
 					<span class="choice-text">
-						<input type="radio" name="theme" value={t.value} checked={data.look.theme === t.value} aria-describedby="theme-{t.value}-hint" />
+						<input type="radio" name="theme" value={th.value} checked={data.look.theme === th.value} aria-describedby="theme-{th.value}-hint" />
 						<!-- the name is the label; the hint is its description -->
-						<span><strong>{t.label}</strong><span class="muted small" id="theme-{t.value}-hint" aria-hidden="true">{t.hint}</span></span>
+						<span><strong>{th.label}</strong><span class="muted small" id="theme-{th.value}-hint" aria-hidden="true">{th.hint}</span></span>
 					</span>
 				</label>
 			{/each}
 		</div>
 	</fieldset>
 	<fieldset>
-		<legend>Light or dark</legend>
-		<p class="muted small">Light or dark. Each theme has both.</p>
+		<legend>{t('settings.look.mode')}</legend>
+		<p class="muted small">{t('settings.look.modeHint')}</p>
 		<div class="pills">
-			{#each [{ value: 'system', label: 'Match the computer' }, { value: 'light', label: 'Always light' }, { value: 'dark', label: 'Always dark' }] as a (a.value)}
+			{#each [{ value: 'system', label: t('settings.look.system') }, { value: 'light', label: t('settings.look.light') }, { value: 'dark', label: t('settings.look.dark') }] as a (a.value)}
 				<label class="pill">
 					<input type="radio" name="appearance" value={a.value} checked={data.look.appearance === a.value} />
 					{a.label}
@@ -64,7 +66,7 @@
 			{/each}
 		</div>
 	</fieldset>
-	<button type="submit">Save appearance</button>
+	<button type="submit">{t('settings.look.save')}</button>
 </form>
 
 <!-- Feature 029: Bark's own language; the site's content is never translated -->
@@ -72,15 +74,12 @@
 	{#if errorFor('saveLanguage')}<p class="notice" role="alert">{errorFor('saveLanguage')}</p>{/if}
 	<input type="hidden" name="version" value={data.version} />
 	<fieldset>
-		<legend>Bark's language</legend>
-		<p class="muted small">
-			The language of Bark's menus, buttons and messages, for everyone who edits this site. The site's content
-			is not translated. Settings stays in English.
-		</p>
+		<legend>{t('settings.lang.title')}</legend>
+		<p class="muted small">{t('settings.lang.hint')}</p>
 		<div class="pills">
 			<label class="pill">
 				<input type="radio" name="language" value="" checked={!data.language} />
-				Each person's browser
+				{t('settings.lang.browser')}
 			</label>
 			{#each LANGS as l (l)}
 				<label class="pill" lang={l}>
@@ -89,9 +88,9 @@
 				</label>
 			{/each}
 		</div>
-		<p class="muted small">With "Each person's browser", a browser in another language gets English.</p>
+		<p class="muted small">{t('settings.lang.fallback')}</p>
 	</fieldset>
-	<button type="submit">Save language</button>
+	<button type="submit">{t('settings.lang.save')}</button>
 </form>
 
 <style>

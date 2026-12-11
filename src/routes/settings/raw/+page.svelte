@@ -1,27 +1,29 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
+	import { ui } from '#lib/ui/context.ts';
 	import type { PageProps } from './$types';
 
 	let { data, form }: PageProps = $props();
+	const { t } = ui();
 </script>
 
-<p class="crumb"><a href={resolve('/settings')}>← Settings</a></p>
+<p class="crumb"><a href={resolve('/settings')}>← {t('nav.settings')}</a></p>
 <h1>bark.config.yml</h1>
 
 {#if form?.error}
 	<p class="notice" role="alert">{form.error}</p>
 {:else if data.saved}
-	<p class="notice" role="status">Saved.</p>
+	<p class="notice" role="status">{t('save.savedDot')}</p>
 {/if}
 
 <form method="POST">
 	<input type="hidden" name="version" value={data.version} />
-	<label for="text">Configuration</label>
+	<label for="text">{t('settings.raw.label')}</label>
 	<textarea id="text" name="text" rows="28" spellcheck="false"
 		>{form?.text ?? data.text}</textarea
 	>
-	<p class="muted hint">Checked before saving. Invalid configuration is never written.</p>
-	<button type="submit">Save</button>
+	<p class="muted hint">{t('settings.raw.hint')}</p>
+	<button type="submit">{t('save.button.save')}</button>
 </form>
 
 <style>

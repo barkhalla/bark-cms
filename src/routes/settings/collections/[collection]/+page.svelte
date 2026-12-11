@@ -1,30 +1,34 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
 	import ConfirmDialog from '#lib/components/ConfirmDialog.svelte';
+	import { ui } from '#lib/ui/context.ts';
+	import type { Key } from '#lib/ui/index.ts';
 	import type { PageProps } from './$types';
 
 	let { data, form }: PageProps = $props();
+	const { t } = ui();
 
 	const errorFor = (action: string) => (form?.action === action ? form.error : undefined);
-	const typeLabels: Record<string, string> = {
-		string: 'Short text',
-		text: 'Long text',
-		date: 'Date',
-		boolean: 'Yes / no',
-		markdown: 'Markdown',
-		select: 'Choice',
-		image: 'Image',
-		reference: 'Entry from a collection',
+	const typeKeys: Record<string, Key> = {
+		string: 'type.string',
+		text: 'type.text',
+		date: 'type.date',
+		boolean: 'type.boolean',
+		markdown: 'type.markdown',
+		select: 'type.select',
+		image: 'type.image',
+		reference: 'type.reference',
 		// Feature 022
-		number: 'Number',
-		file: 'File',
-		object: 'Group',
-		list: 'Repeating items'
+		number: 'type.number',
+		file: 'type.file',
+		object: 'type.object',
+		list: 'type.list'
 	};
-	const typeOf = (field: { type: string; types?: unknown[] }) => (field.type === 'list' && field.types ? 'Sections' : typeLabels[field.type]);
+	const typeLabel = (type: string) => (typeKeys[type] ? t(typeKeys[type]) : type);
+	const typeOf = (field: { type: string; types?: unknown[] }) => (field.type === 'list' && field.types ? t('type.sections') : typeLabel(field.type));
 	/** Feature 022: groups, items and sections hold fields of their own, written in bark.config.yml */
 	const STRUCTURES = ['object', 'list'];
-	const simpleTypes = $derived(data.types.filter((t) => !STRUCTURES.includes(t)));
+	const simpleTypes = $derived(data.types.filter((ty) => !STRUCTURES.includes(ty)));
 
 	const here = $derived(resolve('/settings/collections/[collection]', { collection: data.collection.name }));
 	const removeHref = (what: string) => `${here}?remove=${encodeURIComponent(what)}`;
@@ -32,26 +36,26 @@
 	const isOpen = (name: string) => data.open === name || errorFor(`field:${name}`) !== undefined;
 </script>
 
-<p class="crumb"><a href={resolve('/settings/collections')}>← Collections</a></p>
+<p class="crumb"><a href={resolve('/settings/collections')}>← {t('settings.collections')}</a></p>
 <div class="head">
 	<h1>{data.collection.label}</h1>
-	{#if !data.singles}<a href={resolve('/[collection]', { collection: data.collection.name })}>Open entries</a>{/if}
+	{#if !data.singles}<a href={resolve('/[collection]', { collection: data.collection.name })}>{t('settings.field.openEntries')}</a>{/if}
 </div>
 
 {#if data.saved && !form?.error}
-	<p class="notice" role="status">Saved.</p>
+	<p class="notice" role="status">{t('save.savedDot')}</p>
 {/if}
 
 {#if data.singles}
 	<!-- Feature 022 -->
 	<section>
 		<header>
-			<h2>Single pages</h2>
-			<p>Each page is one file, edited as one screen. Their fields are written in the configuration.</p>
+			<h2>{t('settings.col.singlePages')}</h2>
+			<p>{t('settings.single.lead')}</p>
 		</header>
 		<div class="scroll">
 			<table class="singles">
-				<thead><tr><th scope="col">Page</th><th scope="col">File</th><th scope="col" class="num">Fields</th></tr></thead>
+				<thead><tr><th scope="col">{t('settings.single.page')}</th><th scope="col">{t('entry.file')}</th><th scope="col" class="num">{t('settings.col.fields')}</th></tr></thead>
 				<tbody>
 					{#each data.singles as p (p.file)}
 						<tr><th scope="row">{p.label}</th><td><code>{p.file}</code></td><td class="num">{p.fields}</td></tr>
@@ -59,45 +63,45 @@
 				</tbody>
 			</table>
 		</div>
-		<p class="muted small"><a href={resolve('/settings/raw')}>Edit bark.config.yml</a> to add pages or change their fields.</p>
+		<p class="muted small"><a href={resolve('/settings/raw')}>{t('settings.single.editRaw')}</a>{t('settings.single.toAdd')}</p>
 	</section>
 {:else}
 <!-- Each section flows top to bottom: title, one line, then its content -->
 <section>
 	<header>
-		<h2>Collection</h2>
-		<p>Its name in the menu and its folder in the repo. Changing the folder moves the files.</p>
+		<h2>{t('settings.col.collection')}</h2>
+		<p>{t('settings.field.collectionLead')}</p>
 	</header>
 	<form method="POST" action="?/updateCollection" class="panel">
 		<input type="hidden" name="version" value={data.version} />
 		{#if errorFor('updateCollection')}<p class="notice" role="alert">{errorFor('updateCollection')}</p>{/if}
 		<div class="cols two">
 			<div class="f">
-				<label for="c-label">Label</label>
+				<label for="c-label">{t('settings.col.label')}</label>
 				<input id="c-label" name="label" type="text" value={data.collection.label} />
 			</div>
 			<div class="f">
-				<label for="c-folder">Folder</label>
+				<label for="c-folder">{t('settings.col.folder')}</label>
 				<input id="c-folder" name="folder" type="text" value={data.collection.folder} />
 			</div>
 		</div>
 		<div class="bar">
-			<p class="muted hint">Name <code>{data.collection.name}</code> · used in URLs, can’t change</p>
-			<button type="submit">Save collection</button>
+			<p class="muted hint">{t('settings.col.name')} <code>{data.collection.name}</code> · {t('settings.field.nameFixed')}</p>
+			<button type="submit">{t('settings.field.saveCollection')}</button>
 		</div>
 	</form>
 </section>
 
 <section>
 	<header>
-		<h2>Fields</h2>
-		<p>The form editors fill in, top to bottom. Open a row to edit it.</p>
+		<h2>{t('settings.col.fields')}</h2>
+		<p>{t('settings.field.lead')}</p>
 	</header>
 
 	<!-- The field table: one <details> per row; the shared name keeps one open at a time -->
 	<div class="table">
 		<div class="row th" aria-hidden="true">
-			<span>Label</span><span>Key</span><span>Type</span><span>Required</span><span></span>
+			<span>{t('settings.col.label')}</span><span>{t('settings.field.key')}</span><span>{t('settings.field.type')}</span><span>{t('settings.field.required')}</span><span></span>
 		</div>
 		{#each data.collection.fields as field, i (field.name)}
 			{@const error = errorFor(`field:${field.name}`)}
@@ -107,7 +111,7 @@
 					<span data-cell="key" class="key">{field.name}</span>
 					<span data-cell="type">{typeOf(field)}</span>
 					<span data-cell="required" data-required={field.required}>
-						{#if field.required}<span class="wide">Yes</span><span class="narrow">Required</span>{:else}—{/if}
+						{#if field.required}<span class="wide">{t('settings.field.yes')}</span><span class="narrow">{t('settings.field.required')}</span>{:else}—{/if}
 					</span>
 					<span class="chevron" aria-hidden="true"></span>
 				</summary>
@@ -118,21 +122,21 @@
 						<input type="hidden" name="field" value={field.name} />
 						<div class="cols three">
 							<div class="f">
-								<label for="f-{i}-label">Label</label>
+								<label for="f-{i}-label">{t('settings.col.label')}</label>
 								<input id="f-{i}-label" name="label" type="text" value={field.label} />
 							</div>
 							<div class="f">
-								<label for="f-{i}-name">Key</label>
+								<label for="f-{i}-name">{t('settings.field.key')}</label>
 								<input id="f-{i}-name" name="name" type="text" value={field.name} class="mono" />
 							</div>
 							<div class="f">
-								<label for="f-{i}-type">Type</label>
+								<label for="f-{i}-type">{t('settings.field.type')}</label>
 								{#if STRUCTURES.includes(field.type)}
 									<input id="f-{i}-type" type="text" value={typeOf(field)} readonly />
 								{:else}
 									<select id="f-{i}-type" name="type">
-										{#each simpleTypes as t (t)}
-											<option value={t} selected={t === field.type}>{typeLabels[t]}</option>
+										{#each simpleTypes as ty (ty)}
+											<option value={ty} selected={ty === field.type}>{typeLabel(ty)}</option>
 										{/each}
 									</select>
 								{/if}
@@ -140,38 +144,38 @@
 						</div>
 						{#if STRUCTURES.includes(field.type)}
 							<p class="muted structure-note">
-								Its fields are written in the configuration: <a href={resolve('/settings/raw')}>edit bark.config.yml</a>.
+								{t('settings.field.structureNote')} <a href={resolve('/settings/raw')}>{t('settings.single.editRawLower')}</a>.
 							</p>
 						{/if}
 						{@render typeExtras(`f-${i}`, field)}
 						<div class="bar">
 							<div class="checks">
 								<label class="check">
-									<input type="checkbox" name="required" checked={field.required} /> Required
+									<input type="checkbox" name="required" checked={field.required} /> {t('settings.field.required')}
 								</label>
 								<label class="check only-choice">
-									<input type="checkbox" name="multiple" checked={field.multiple} /> Several values
+									<input type="checkbox" name="multiple" checked={field.multiple} /> {t('settings.field.multiple')}
 								</label>
 								<label class="check only-image">
-									<input type="checkbox" name="preview" checked={field.preview} /> Preview in the entry list
+									<input type="checkbox" name="preview" checked={field.preview} /> {t('settings.field.preview')}
 								</label>
 							</div>
-							<button type="submit">Save</button>
+							<button type="submit">{t('save.button.save')}</button>
 						</div>
 					</form>
 					<div class="foot">
 						<form method="POST" action="?/moveField">
 							<input type="hidden" name="version" value={data.version} />
 							<input type="hidden" name="field" value={field.name} />
-							<button class="link" name="direction" value="up" disabled={i === 0}>↑ Move up</button>
+							<button class="link" name="direction" value="up" disabled={i === 0}>↑ {t('settings.field.up')}</button>
 							<button
 								class="link"
 								name="direction"
 								value="down"
-								disabled={i === data.collection.fields.length - 1}>↓ Move down</button
+								disabled={i === data.collection.fields.length - 1}>↓ {t('settings.field.down')}</button
 							>
 						</form>
-						<a href={removeHref(field.name)} data-sveltekit-reset="false">Remove field…</a>
+						<a href={removeHref(field.name)} data-sveltekit-reset="false">{t('settings.field.removeDots')}</a>
 					</div>
 				</div>
 			</details>
@@ -179,23 +183,23 @@
 	</div>
 
 	<form method="POST" action="?/addField" class="panel add">
-		<h3>Add a field</h3>
+		<h3>{t('settings.field.addTitle')}</h3>
 		{#if errorFor('addField')}<p class="notice" role="alert">{errorFor('addField')}</p>{/if}
 		<input type="hidden" name="version" value={data.version} />
 		<div class="cols three">
 			<div class="f">
-				<label for="n-label">Label</label>
-				<input id="n-label" name="label" type="text" placeholder="Steam link" />
+				<label for="n-label">{t('settings.col.label')}</label>
+				<input id="n-label" name="label" type="text" placeholder={t('settings.field.labelExample')} />
 			</div>
 			<div class="f">
-				<label for="n-name">Key <span class="opt">optional</span></label>
-				<input id="n-name" name="name" type="text" placeholder="from the label" class="mono" />
+				<label for="n-name">{t('settings.field.key')} <span class="opt">{t('settings.optional')}</span></label>
+				<input id="n-name" name="name" type="text" placeholder={t('settings.col.fromLabel')} class="mono" />
 			</div>
 			<div class="f">
-				<label for="n-type">Type</label>
+				<label for="n-type">{t('settings.field.type')}</label>
 				<select id="n-type" name="type">
-					{#each simpleTypes as t (t)}
-						<option value={t}>{typeLabels[t]}</option>
+					{#each simpleTypes as ty (ty)}
+						<option value={ty}>{typeLabel(ty)}</option>
 					{/each}
 				</select>
 			</div>
@@ -203,11 +207,11 @@
 		{@render typeExtras('n')}
 		<div class="bar">
 			<div class="checks">
-				<label class="check"><input type="checkbox" name="required" /> Required</label>
-				<label class="check only-choice"><input type="checkbox" name="multiple" /> Several values</label>
-				<label class="check only-image"><input type="checkbox" name="preview" /> Preview in the entry list</label>
+				<label class="check"><input type="checkbox" name="required" /> {t('settings.field.required')}</label>
+				<label class="check only-choice"><input type="checkbox" name="multiple" /> {t('settings.field.multiple')}</label>
+				<label class="check only-image"><input type="checkbox" name="preview" /> {t('settings.field.preview')}</label>
 			</div>
-			<button type="submit">Add field</button>
+			<button type="submit">{t('settings.field.add')}</button>
 		</div>
 	</form>
 </section>
@@ -215,11 +219,11 @@
 
 <section data-danger>
 	<header>
-		<h2>Danger zone</h2>
-		<p>Removes the collection from Bark. Its files stay in the repo.</p>
+		<h2>{t('settings.danger.title')}</h2>
+		<p>{t('settings.danger.lead')}</p>
 	</header>
 	{#if errorFor('removeCollection')}<p class="notice" role="alert">{errorFor('removeCollection')}</p>{/if}
-	<a class="button quiet" href={removeHref('collection')} data-sveltekit-reset="false">Remove collection…</a>
+	<a class="button quiet" href={removeHref('collection')} data-sveltekit-reset="false">{t('settings.danger.removeDots')}</a>
 </section>
 
 <!--
@@ -229,53 +233,49 @@
 {#snippet typeExtras(prefix: string, field?: (typeof data.collection.fields)[number])}
 	<div class="cols two only-select extras">
 		<div class="f">
-			<label for="{prefix}-options">Options</label>
-			<textarea id="{prefix}-options" name="options" rows="4" placeholder="One per line"
+			<label for="{prefix}-options">{t('settings.field.options')}</label>
+			<textarea id="{prefix}-options" name="options" rows="4" placeholder={t('settings.field.onePerLine')}
 				>{field && !field.list ? (field.options ?? []).join('\n') : ''}</textarea
 			>
 		</div>
 		<div class="f">
-			<label for="{prefix}-list">Or a shared list</label>
+			<label for="{prefix}-list">{t('settings.field.orList')}</label>
 			<select id="{prefix}-list" name="list">
 				<option value="">—</option>
 				{#each data.lists as list (list)}
 					<option value={list} selected={field?.list === list}>{list}</option>
 				{/each}
 			</select>
-			<p class="muted hint small">Edit shared lists in <a href={resolve('/settings/lists')}>Settings → Shared lists</a>.</p>
+			<p class="muted hint small">{t('settings.field.editListsIn')} <a href={resolve('/settings/lists')}>{t('nav.settings')} → {t('settings.lists')}</a>.</p>
 		</div>
 	</div>
 	<!-- Feature 019 -->
 	<div class="cols two only-reference extras">
 		<div class="f">
-			<label for="{prefix}-collection">Entries from</label>
+			<label for="{prefix}-collection">{t('settings.field.entriesFrom')}</label>
 			<select id="{prefix}-collection" name="collection">
 				<option value="">—</option>
 				{#each data.collections as c (c.name)}
 					<option value={c.name} selected={field?.collection === c.name}>{c.label}</option>
 				{/each}
 			</select>
-			<p class="muted hint small">The editor picks an entry by its title; the file keeps its file name.</p>
+			<p class="muted hint small">{t('settings.field.referenceHint')}</p>
 		</div>
 	</div>
 	{#if !data.hasMedia}
 		<p class="muted hint small only-image extras">
-			Image fields need a media folder: set it in <a href={resolve('/settings/media')}>Settings → Media</a> first.
+			{t('settings.field.needsMedia')} <a href={resolve('/settings/media')}>{t('nav.settings')} → {t('nav.media')}</a>.
 		</p>
 	{/if}
 {/snippet}
 
 {#if data.removing}
-	<ConfirmDialog title="Remove “{data.removing.label}”?" cancelHref={here}>
+	<ConfirmDialog title={t('media.removeTitle', { name: data.removing.label })} cancelHref={here}>
 		{#if data.removing.kind === 'field'}
-			<p>
-				The field disappears from the form. Existing entries keep their values in their files, so
-				you can add it back later.
-			</p>
+			<p>{t('settings.field.removeBody')}</p>
 		{:else}
 			<p>
-				“{data.removing.label}” disappears from the menu. Its files stay in
-				<code>/{data.collection.folder}</code>, so you can add it back later.
+				{t('settings.danger.removeBefore', { name: data.removing.label })} <code>/{data.collection.folder}</code>{t('settings.danger.removeAfter')}
 			</p>
 		{/if}
 		<form
@@ -286,8 +286,8 @@
 			<input type="hidden" name="version" value={data.version} />
 			<input type="hidden" name="field" value={data.removing.name} />
 			<input type="hidden" name="confirm" value="yes" />
-			<a href={here} class="button quiet">Cancel</a>
-			<button type="submit">{data.removing.kind === 'field' ? 'Remove field' : 'Remove collection'}</button>
+			<a href={here} class="button quiet">{t('common.cancel')}</a>
+			<button type="submit">{data.removing.kind === 'field' ? t('settings.field.remove') : t('settings.danger.remove')}</button>
 		</form>
 	</ConfirmDialog>
 {/if}

@@ -1,23 +1,25 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
 	import { SETTINGS_MENU } from '#lib/settings-menu.ts';
+	import { ui } from '#lib/ui/context.ts';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
+	const { t } = ui();
 </script>
 
-<h1>Settings</h1>
-<p class="lead">Everything here is saved in <code>bark.config.yml</code>, one commit per change.</p>
+<h1>{t('nav.settings')}</h1>
+<p class="lead">{t('settings.leadBefore')} <code>bark.config.yml</code>{t('settings.leadAfter')}</p>
 
 <!-- Feature 020: on a phone this is the settings menu; on a wide screen, an overview -->
-<nav aria-label="Settings pages" class="overview" data-settings-overview>
+<nav aria-label={t('settings.pages')} class="overview" data-settings-overview>
 	{#each SETTINGS_MENU as group (group.group)}
-		<h2 class="caption">{group.group}</h2>
+		<h2 class="caption">{t(group.group)}</h2>
 		<ul>
 			{#each group.pages as p (p.page)}
 				<li>
 					<a href={resolve(`/settings/${p.page}`)}>
-						<span class="label">{p.label}</span>
+						<span class="label">{t(p.label)}</span>
 						<span class="summary">{data.summaries[p.page]}</span>
 						<span class="chevron" aria-hidden="true">›</span>
 					</a>

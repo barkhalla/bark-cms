@@ -4,19 +4,22 @@ import type { PageServerLoad } from './$types';
 // Feature 020: the Settings overview. Each row says how this part is set up
 // now, so the page answers "how is this site set up?" at a glance.
 export const load: PageServerLoad = async ({ locals, url }) => {
-	const { collections, lists, media, site } = await getStore(locals).config();
+	const store = getStore(locals);
+	const { collections, lists, media, site } = await store.config();
+	const t = await store.ui();
 	const fields = collections.reduce((n, c) => n + c.fields.length, 0);
 	const listNames = Object.keys(lists);
-	const appearance = { system: 'match the computer', light: 'always light', dark: 'always dark' }[site.appearance];
-	const cap = (s: string) => s[0].toUpperCase() + s.slice(1);
+	const appearance = t(`settings.summary.${site.appearance}`);
+	const theme = t(site.theme === 'soft' ? 'settings.theme.soft' : 'settings.theme.classic');
+	const layout = t(site.layout === 'panes' ? 'settings.layout.panes' : 'settings.layout.sidebar');
 	return {
 		summaries: {
-			collections: `${collections.map((c) => c.label).join(', ')} · ${fields} ${fields === 1 ? 'field' : 'fields'}`,
-			lists: listNames.length ? listNames.join(', ') : 'None yet',
-			media: media ? `${media.folder} → ${media.url}` : 'Not set up: no image fields yet',
-			appearance: `${cap(site.theme)} · ${cap(site.layout)} · ${appearance}`,
-			publishing: `Live reload ${site.liveReload ? 'on' : 'off'}`,
-			raw: 'The whole file, for what the forms don’t cover'
+			collections: `${collections.map((c) => c.label).join(', ')} · ${t('settings.summary.fields', { n: fields })}`,
+			lists: listNames.length ? listNames.join(', ') : t('settings.summary.noLists'),
+			media: media ? `${media.folder} → ${media.url}` : t('settings.summary.noMedia'),
+			appearance: `${theme} · ${layout} · ${appearance}`,
+			publishing: t(site.liveReload ? 'settings.summary.liveOn' : 'settings.summary.liveOff'),
+			raw: t('settings.summary.raw')
 		},
 		removed: url.searchParams.get('removed')
 	};

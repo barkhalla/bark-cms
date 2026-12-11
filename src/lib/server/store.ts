@@ -20,7 +20,7 @@ export function getStore(locals: App.Locals): ContentStore {
 }
 
 export function getSchemaEditor(locals: App.Locals): SchemaEditor {
-	return new SchemaEditor(filesFor(locals));
+	return new SchemaEditor(filesFor(locals), locals.lang ?? null);
 }
 
 /** Feature 009: what entry forms and lists need about the media folder (null if not set up). */

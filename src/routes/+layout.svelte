@@ -166,11 +166,11 @@
 				<nav aria-label={t('nav.settings')} class="group grow settings-menu" data-settings-menu in:slide={{ from: 24 }}>
 					<a class="back" href={resolve('/')}><span aria-hidden="true">←</span> {t('nav.backToContent')}</a>
 					{#each SETTINGS_MENU as group (group.group)}
-						<p class="caption">{group.group}</p>
+						<p class="caption">{t(group.group)}</p>
 						<ul class="links">
 							{#each group.pages as p (p.page)}
 								{@const href = resolve(`/settings/${p.page}`)}
-								<li><a {href} aria-current={here(href) ? 'page' : undefined}>{p.label}</a></li>
+								<li><a {href} aria-current={here(href) ? 'page' : undefined}>{t(p.label)}</a></li>
 							{/each}
 						</ul>
 					{/each}
