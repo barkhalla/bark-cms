@@ -1,4 +1,5 @@
 import { error, fail, redirect } from '@sveltejs/kit';
+import { translate, type Lang } from '#lib/ui/index.ts';
 import { ENTRY_CONFLICT, formToUploads, formToValues, isDeleteConfirmed, structureOp } from '#lib/server/cms/index.ts';
 import { toValues } from '#lib/structures.ts';
 import { ContentStore } from '#lib/server/cms/index.ts';
@@ -125,7 +126,7 @@ export const actions: Actions = {
 			const { _, ...errors } = result.errors;
 			const file = found ? (i18n ? inLocale(found.page.file, i18n.default) : found.page.file) : `${collection.folder}/${params.slug}.md`;
 			const by = await lastChange(locals, file);
-			const conflict: Conflict | null = by ? { name: by.name, avatar: by.avatar, ago: ago(by.date) } : null;
+			const conflict: Conflict | null = by ? { name: by.name, avatar: by.avatar, ago: ago(by.date, locals.lang ?? 'en') } : null;
 			return fail(409, { values, errors, conflict });
 		}
 		if (!result.ok) return fail(400, { values, errors: result.errors });
@@ -140,7 +141,7 @@ export const actions: Actions = {
 		// Feature 022: a single page can't be deleted from the editor
 		if ((await getStore(locals).collection(params.collection))?.kind === 'files') error(405, 'A single page can’t be deleted');
 		if (!isDeleteConfirmed(await request.formData())) {
-			return fail(400, { deleteError: 'Tick the box to confirm the deletion.' });
+			return fail(400, { deleteError: (await getStore(locals).ui())('entry.tickToDelete') });
 		}
 		if (!(await getStore(locals).remove(params.collection, params.slug))) {
 			error(404, 'Entry not found');
@@ -174,13 +175,13 @@ async function presence(locals: App.Locals, collection: string, slug: string, ed
 	return { editing: others, readOnly, renewMs: PRESENCE_RENEW_MS };
 }
 
-/** "2 minutes ago", for the conflict message */
-function ago(date: string) {
+/** "2 minutes ago", "vor 2 Minuten", for the conflict message (feature 029: in the interface language) */
+function ago(date: string, lang: Lang) {
 	const s = Math.max(0, Math.round((Date.now() - Date.parse(date)) / 1000));
 	if (Number.isNaN(s)) return '';
-	if (s < 60) return 'just now';
-	const unit = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'} ago`;
-	if (s < 3600) return unit(Math.floor(s / 60), 'minute');
-	if (s < 86400) return unit(Math.floor(s / 3600), 'hour');
-	return unit(Math.floor(s / 86400), 'day');
+	if (s < 60) return translate(lang, 'time.justNow');
+	const rtf = new Intl.RelativeTimeFormat(lang, { numeric: 'always' });
+	if (s < 3600) return rtf.format(-Math.floor(s / 60), 'minute');
+	if (s < 86400) return rtf.format(-Math.floor(s / 3600), 'hour');
+	return rtf.format(-Math.floor(s / 86400), 'day');
 }

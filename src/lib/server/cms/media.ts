@@ -1,4 +1,5 @@
 import { inLocale, type Config, type Media } from './config';
+import { translator, type T } from '../../ui/index.ts';
 import { ConflictError, gitBlobSha, joinPath, type Change, type Files, type ListedFile } from './files';
 import { parseMarkdown } from './frontmatter';
 import { parse as parseYaml } from 'yaml';
@@ -153,11 +154,11 @@ export class MediaLibrary {
 	 * Check an uploaded file and choose its name (FR-903, FR-904).
 	 * Returns the change to commit, or none if the same bytes are already there.
 	 */
-	async prepare(label: string, file: File, taken?: ListedFile[]): Promise<Prepared> {
-		if (file.size > MAX_IMAGE_BYTES) return { ok: false, error: `${label} is larger than 4 MB` };
+	async prepare(label: string, file: File, taken?: ListedFile[], t: T = translator('en')): Promise<Prepared> {
+		if (file.size > MAX_IMAGE_BYTES) return { ok: false, error: t('error.tooLarge', { field: label, mb: 4 }) };
 		const bytes = Buffer.from(await file.arrayBuffer());
 		const type = sniffImage(bytes);
-		if (!type) return { ok: false, error: `${label} must be a PNG, JPEG, GIF, WebP or AVIF image` };
+		if (!type) return { ok: false, error: t('error.notImage', { field: label }) };
 
 		const existing = new Map((taken ?? (await this.listed())).map((f) => [this.nameIn(f.path), f.sha]));
 		const base = slugify(file.name.replace(/\.[^.]*$/, ''));
@@ -175,14 +176,14 @@ export class MediaLibrary {
 	 * Feature 022: a file field's upload (audio, PDF…). Its type comes from the
 	 * extension, among FILE_TYPES and the images; it must match the field's `accept`.
 	 */
-	async prepareFile(label: string, file: File, accept?: string, taken?: ListedFile[]): Promise<Prepared> {
-		if (file.size > MAX_IMAGE_BYTES) return { ok: false, error: `${label} is larger than 4 MB` };
+	async prepareFile(label: string, file: File, accept?: string, taken?: ListedFile[], t: T = translator('en')): Promise<Prepared> {
+		if (file.size > MAX_IMAGE_BYTES) return { ok: false, error: t('error.tooLarge', { field: label, mb: 4 }) };
 		const bytes = Buffer.from(await file.arrayBuffer());
 		const image = sniffImage(bytes);
 		const ext = image?.ext ?? file.name.split('.').pop()!.toLowerCase();
 		const mime = image?.mime ?? FILE_TYPES[ext];
 		if (!mime || !accepts(accept, mime, `x.${ext}`)) {
-			return { ok: false, error: `${label} can't be a .${ext} file${accept ? ` (${accept})` : ''}` };
+			return { ok: false, error: t('error.fileType', { field: label, ext }) + (accept ? ` (${accept})` : '') };
 		}
 		const existing = new Map((taken ?? (await this.listed())).map((f) => [this.nameIn(f.path), f.sha]));
 		const base = slugify(file.name.replace(/\.[^.]*$/, '')) || 'file';

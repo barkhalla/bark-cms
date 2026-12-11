@@ -321,3 +321,16 @@ The site needs two things, once:
 ```
 
 `bark build --content` reads the setting and writes `<cms>/version.json` with the deploy id (`DEPLOY_ID` on Netlify, else `COMMIT_REF`, else a random id). The script reads it on load, every 20 seconds while the tab is visible and whenever the tab comes back, and reloads when the setting is on and the id has changed. While the box is unticked it reloads nothing, so the line can stay. Under `bark dev` there's no `version.json`, and the script does nothing.
+
+## Bark's own language
+
+Bark's buttons, menus and messages come in English, German and Spanish. Each person sees the language of their browser. To pick a different one, they choose **English · Deutsch · Español** at the bottom of the menu, in the account menu in Panes, or on the sign-in page. The choice is kept on their device. Your site's content is never translated: this only changes Bark itself.
+
+For people whose browser is in none of these languages, the site can set which one they get (English if not set):
+
+```yaml
+site:
+  language: es   # en, de or es
+```
+
+The Settings pages and configuration errors stay in English for now: only admins see them.

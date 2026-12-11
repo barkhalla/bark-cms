@@ -9,6 +9,11 @@
 	import { leaves, missing, missingCount, valueAt, type Locale } from '#lib/i18n.ts';
 	import type { Values } from '#lib/structures.ts';
 	import Fields, { type FormContext } from './Fields.svelte';
+	import { ui } from '#lib/ui/context.ts';
+
+	const i18nUi = ui();
+	const t = i18nUi.t;
+	const and = (names: string[]) => new Intl.ListFormat(i18nUi.lang, { type: 'conjunction' }).format(names);
 
 	interface Props {
 		fields: Field[];
@@ -35,7 +40,7 @@
 	const beside = $derived(active === source ? locales.find((l) => l.code !== source)!.code : active);
 	const sourceLabel = $derived(locales.find((l) => l.code === source)!.label);
 	const labelOf = (code: string) => locales.find((l) => l.code === code)!.label;
-	const everyone = $derived(locales.length === 2 ? `${locales[0].label} and ${locales[1].label}` : 'every language');
+	const everyone = $derived(locales.length === 2 ? and([locales[0].label, locales[1].label]) : t('tr.everyLanguage'));
 	const shown = (path: string) => !onlyMissing || (active !== source ? gaps.has(`${active}.${path}`) : [...gaps].some((g) => g.endsWith(`.${path}`)));
 	const hiddenCount = $derived(rows.filter((r) => r.field.translate !== false && !shown(r.path)).length);
 	const parentOf = (path: string) => path.split('.').slice(0, -1).join('.');
@@ -74,29 +79,29 @@
 	<input type="hidden" name="__lang" value={active} />
 	{#if onlyMissing}<input type="hidden" name="__missing" value="1" />{/if}
 	<div class="bar">
-	<nav class="tabs" aria-label="Language">
+	<nav class="tabs" aria-label={t('tr.language')}>
 		{#each locales as l (l.code)}
 			<a
 				href={hrefFor(l.code, onlyMissing)}
 				class:source={l.code === source}
 				aria-current={l.code === active ? 'true' : undefined}
 				onclick={(e) => go(e, l.code, onlyMissing)}
-				>{l.label}{#if counts[l.code]}<span class="count">&nbsp;· {counts[l.code]} missing</span>{/if}</a
+				>{l.label}{#if counts[l.code]}<span class="count">&nbsp;· {t('tr.missing', { n: counts[l.code] })}</span>{/if}</a
 			>
 		{/each}
 	</nav>
 
 	<div class="heads">
-		<p><strong>{sourceLabel}</strong> <span class="muted">the source</span></p>
+		<p><strong>{sourceLabel}</strong> <span class="muted">{t('tr.source')}</span></p>
 		<p>
 			<strong>{labelOf(beside)}</strong>
-			{#if counts[beside]}<span>{counts[beside]} missing</span>{/if}
+			{#if counts[beside]}<span>{t('tr.missing', { n: counts[beside] })}</span>{/if}
 		</p>
 	</div>
 
 	<a class="filter" href={hrefFor(active, !onlyMissing)} role="switch" aria-checked={onlyMissing} onclick={(e) => go(e, active, !onlyMissing)}>
 		<span class="box" aria-hidden="true">{#if onlyMissing}<svg viewBox="0 0 12 12" width="12" height="12"><path d="M2 6.5l2.5 2.5L10 3.5" fill="none" stroke="currentColor" stroke-width="1.8" /></svg>{/if}</span>
-		Only what’s missing
+		{t('tr.onlyMissing')}
 	</a>
 	</div>
 
@@ -113,7 +118,7 @@
 					<span class="same"
 						><svg width="11" height="12" viewBox="0 0 12 14" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"
 							><rect x="1.5" y="6" width="9" height="6.5" rx="1" /><path d="M3.5 6V4a2.5 2.5 0 0 1 5 0v2" /></svg
-						> Same in {everyone}</span
+						> {t('tr.sameIn', { languages: everyone })}</span
 					>
 				{/if}
 			</p>
@@ -127,8 +132,8 @@
 					<div class="cell" class:missing={gap} class:is-source={l.code === source} data-locale={l.code} class:current={l.code === active} class:beside={l.code === beside}>
 						{#if gap}
 							<div class="gap">
-								<span>Missing in {l.label}</span>
-								<button type="submit" class="quiet copy" name="__op" value="translate|{l.code}.{row.path}|{source}">Copy from {sourceLabel}</button>
+								<span>{t('tr.missingIn', { language: l.label })}</span>
+								<button type="submit" class="quiet copy" name="__op" value="translate|{l.code}.{row.path}|{source}">{t('tr.copyFrom', { language: sourceLabel })}</button>
 							</div>
 						{/if}
 						<Fields fields={[inLanguage(row.field, l.code)]} values={groupValues(l.code, row.path)} {ctx} prefix={prefixOf(l.code, row.path)} />
@@ -144,12 +149,11 @@
 	{#if onlyMissing}
 		<p class="rest">
 			{#if hiddenCount === rows.filter((r) => r.field.translate !== false).length}
-				Nothing is missing in {labelOf(active)}.
+				{t('tr.nothingMissing', { language: labelOf(active) })}
 			{:else}
-				Everything else is in {active === source ? 'every language' : `${sourceLabel} and ${labelOf(active)}`}: {hiddenCount}
-				{hiddenCount === 1 ? 'text' : 'texts'}.
+				{t('tr.everythingElse', { where: active === source ? t('tr.everyLanguage') : and([sourceLabel, labelOf(active)]), n: hiddenCount })}
 			{/if}
-			<a href={hrefFor(active, false)} onclick={(e) => go(e, active, false)}>Show all</a>
+			<a href={hrefFor(active, false)} onclick={(e) => go(e, active, false)}>{t('tr.showAll')}</a>
 		</p>
 	{/if}
 </div>

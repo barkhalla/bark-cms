@@ -2,23 +2,26 @@
 	import { resolve } from '$app/paths';
 	import { previewSrc } from '#lib/media.ts';
 	import Avatar from '#lib/components/Avatar.svelte';
+	import { ui } from '#lib/ui/context.ts';
 	import type { PageProps } from './$types';
+
+	const { t } = ui();
 
 	let { data }: PageProps = $props();
 </script>
 
 <div class="head">
 	<h1>{data.collection.label}</h1>
-	<a class="button" href={resolve('/[collection]/new', { collection: data.collection.name })}>New entry</a>
+	<a class="button" href={resolve('/[collection]/new', { collection: data.collection.name })}>{t('list.new')}</a>
 </div>
 
 {#if data.deleted}
-	<p class="notice" role="status">Deleted “{data.deleted}”.</p>
+	<p class="notice" role="status">{t('list.deleted', { title: data.deleted })}</p>
 {/if}
 
 {#if data.entries.length === 0}
 	<p class="empty">
-		No entries yet. <a href={resolve('/[collection]/new', { collection: data.collection.name })}>Create the first one.</a>
+		{t('list.empty')} <a href={resolve('/[collection]/new', { collection: data.collection.name })}>{t('list.createFirst')}</a>
 	</p>
 {:else}
 	<ol class="entries">
@@ -27,7 +30,7 @@
 				{#if entry.error}
 					<span>
 						{entry.slug}
-						<span class="error">— unreadable: {entry.error}</span>
+						<span class="error">— {t('list.unreadable')}: {entry.error}</span>
 					</span>
 				{:else}
 					{@const src = entry.thumbnail && data.mediaUrl !== null ? previewSrc(entry.thumbnail, { url: data.mediaUrl }) : null}
@@ -47,7 +50,7 @@
 {#snippet faces(people: { login: string; name: string; avatar: string | null }[])}
 	<!-- Feature 018: who is editing this entry right now -->
 	<span class="editing" data-editing>
-		{#each people as person (person.login)}<Avatar name={person.name} avatar={person.avatar} size={22} label="{person.name} is editing" />{/each}
+		{#each people as person (person.login)}<Avatar name={person.name} avatar={person.avatar} size={22} label={t('presence.isEditing', { name: person.name })} />{/each}
 	</span>
 {/snippet}
 

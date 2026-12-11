@@ -1,11 +1,14 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
+	import { ui } from '#lib/ui/context.ts';
 	import type { PageProps } from './$types';
+
+	const { t } = ui();
 
 	let { data }: PageProps = $props();
 </script>
 
-<h1>Collections</h1>
+<h1>{t('nav.collections')}</h1>
 
 <ul class="list">
 	{#each data.overview as collection (collection.name)}
@@ -13,10 +16,9 @@
 			<a href={resolve('/[collection]', { collection: collection.name })}>{collection.label}</a>
 			<span class="muted">
 				{#if collection.pages !== null}
-					{collection.count} {collection.count === 1 ? 'page' : 'pages'}
+					{t('home.pages', { n: collection.count })}
 				{:else}
-					{collection.count}
-					{collection.count === 1 ? 'entry' : 'entries'} · /{collection.folder}
+					{t('home.entries', { n: collection.count })} · /{collection.folder}
 				{/if}
 			</span>
 		</li>

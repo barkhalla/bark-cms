@@ -16,7 +16,7 @@ export function filesFor(locals: App.Locals): Files {
 }
 
 export function getStore(locals: App.Locals): ContentStore {
-	return new ContentStore(filesFor(locals));
+	return new ContentStore(filesFor(locals), locals.lang ?? null);
 }
 
 export function getSchemaEditor(locals: App.Locals): SchemaEditor {

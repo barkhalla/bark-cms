@@ -3,6 +3,9 @@
 	// to the account. When a newer Bark is out (admins only), Sidebar adds an "Update
 	// available" button that opens a popover; the Panes account menu shows it inline.
 	import { BARK_VERSION, RELEASE_NOTES } from '#lib/version.ts';
+	import { ui } from '#lib/ui/context.ts';
+
+	const { t } = ui();
 
 	interface Props {
 		update?: { version: string; url: string } | null;
@@ -21,17 +24,17 @@
 {/snippet}
 
 {#snippet notice(u: { version: string; url: string })}
-	<p class="title">{@render bang()} Bark {u.version} is out</p>
+	<p class="title">{@render bang()} {t('update.isOut', { version: u.version })}</p>
 	<p class="how">
-		You have {BARK_VERSION}. To update, change <code>bark-cms</code> to <code>#v{u.version}</code> in your site’s
-		package.json. The next deploy brings it.
+		{t('update.youHave', { version: BARK_VERSION })} {t('update.change')} <code>bark-cms</code> {t('update.to')} <code>#v{u.version}</code>
+		{t('update.inPackage')}
 	</p>
-	<a href={u.url} target="_blank" rel="external noopener noreferrer">What’s new in {u.version}</a>
+	<a href={u.url} target="_blank" rel="external noopener noreferrer">{t('update.whatsNewIn', { version: u.version })}</a>
 {/snippet}
 
 <div class="bark-version">
 	<p class="version" data-bark-version>
-		Bark {BARK_VERSION} · <a href={RELEASE_NOTES} target="_blank" rel="external noopener noreferrer">What’s new</a>
+		Bark {BARK_VERSION} · <a href={RELEASE_NOTES} target="_blank" rel="external noopener noreferrer">{t('update.whatsNew')}</a>
 	</p>
 	{#if update}
 		{#if inline}
@@ -39,7 +42,7 @@
 		{:else}
 			<!-- a native popover: opens without JavaScript too -->
 			<button type="button" class="update" popovertarget="bark-update" data-bark-update-button>
-				{@render bang()} Update available
+				{@render bang()} {t('update.available')}
 			</button>
 			<div id="bark-update" class="update-notice pop" popover data-bark-update>{@render notice(update)}</div>
 		{/if}

@@ -1,4 +1,5 @@
 import { ConfigError, formatOf, inLocale, loadConfig, type Collection, type Config, type Field, type I18n, type Media, type Page } from './config';
+import { translator, type Lang, type T } from '../../ui/index.ts';
 import { copyShared, fieldsFor, localizedFields, missing } from '../../i18n.ts';
 import { parse as parseYaml, stringify as stringifyYaml } from 'yaml';
 import { defaultData, toValues, type Values } from '../../structures.ts';
@@ -71,7 +72,19 @@ export const ENTRY_CONFLICT =
 export class ContentStore {
 	private cached?: Promise<Config>;
 
-	constructor(readonly files: Files) {}
+	/**
+	 * Feature 029: `lang` is the person's interface language (their choice or their
+	 * browser's), for the messages a save can return; without it, the site's default.
+	 */
+	constructor(
+		readonly files: Files,
+		readonly lang: Lang | null = null
+	) {}
+
+	/** Feature 029: the person's language, else the site's, else English */
+	async ui(): Promise<T> {
+		return translator(this.lang ?? (await this.config().catch(() => null))?.site.language ?? 'en');
+	}
 
 	/** Loaded once per store; a store lives for one request. */
 	config(): Promise<Config> {
@@ -172,7 +185,7 @@ export class ContentStore {
 		const collection = await this.withChoices(await this.require(collectionName));
 		const media = await this.images(collection.fields, values, uploads, {});
 		// Feature 022: a new entry starts from the defaults
-		const result = applyValues(collection, defaultData(collection.fields), '', media.values, media.errors);
+		const result = applyValues(collection, defaultData(collection.fields), '', media.values, media.errors, await this.ui());
 		if (!result.ok) return result;
 
 		// FR-006: never overwrite, append -2, -3, …
@@ -214,7 +227,7 @@ export class ContentStore {
 		if (sha && sha !== existing.sha) return { ok: false, errors: { _: ENTRY_CONFLICT } };
 
 		const media = await this.images(collection.fields, values, uploads, existing.data);
-		const result = applyValues(collection, existing.data, existing.body, media.values, media.errors);
+		const result = applyValues(collection, existing.data, existing.body, media.values, media.errors, await this.ui());
 		if (!result.ok) return result;
 
 		const path = pathOf(collection, slug);
@@ -247,6 +260,7 @@ export class ContentStore {
 	 * Feature 022: file fields too, and fields inside groups and items.
 	 */
 	private async images(fields: Field[], values: FieldValues, uploads: Uploads, existing: Frontmatter) {
+		const t = await this.ui();
 		const changes: Change[] = [];
 		const expect: Expect = {};
 		const errors: Record<string, string> = {};
@@ -259,7 +273,7 @@ export class ContentStore {
 			try {
 				const bucket = await this.bucket();
 				if (file.size > bucket.storage.maxSize) {
-					errors[slot.path] = `${slot.label} is larger than ${Math.round(bucket.storage.maxSize / 1024 / 1024)} MB`;
+					errors[slot.path] = t('error.tooLarge', { field: slot.label, mb: Math.round(bucket.storage.maxSize / 1024 / 1024) });
 					continue;
 				}
 				const key = await bucket.freeKey(file.name);
@@ -280,8 +294,8 @@ export class ContentStore {
 			if (file && file.size > 0) {
 				const prepared =
 					slot.field.type === 'file'
-						? await media.prepareFile(slot.label, file, slot.field.accept, listed)
-						: await media.prepare(slot.label, file, listed);
+						? await media.prepareFile(slot.label, file, slot.field.accept, listed, t)
+						: await media.prepare(slot.label, file, listed, t);
 				if (!prepared.ok) {
 					errors[slot.path] = prepared.error;
 					continue;
@@ -382,12 +396,13 @@ export class ContentStore {
 		const existing = Object.fromEntries(i18n.locales.map((l) => [l, found.files[l].data]));
 		const media = await this.images(fields, values, uploads, existing);
 		const errors = { ...media.errors };
+		const t = await this.ui();
 		const results = Object.fromEntries(
 			i18n.locales.map((l) => {
 				const file = found.files[l];
 				const own = (media.values[l] as Values) ?? {};
 				const at = { path: `${l}.`, label: '' };
-				return [l, applyFields(fieldsFor(page.fields, l, i18n), file.data, own, errors, { keepEmpty: format !== 'md' }, at, format === 'md' ? file.body : undefined)];
+				return [l, applyFields(fieldsFor(page.fields, l, i18n), file.data, own, errors, { keepEmpty: format !== 'md', t }, at, format === 'md' ? file.body : undefined)];
 			})
 		);
 		if (Object.keys(errors).length) return { ok: false, errors };
@@ -427,7 +442,7 @@ export class ContentStore {
 		const format = formatOf(page.file);
 		const media = await this.images(page.fields, values, uploads, existing.data);
 		const errors = { ...media.errors };
-		const result = applyFields(page.fields, existing.data, media.values, errors, { keepEmpty: format !== 'md' }, undefined, format === 'md' ? existing.body : undefined);
+		const result = applyFields(page.fields, existing.data, media.values, errors, { keepEmpty: format !== 'md', t: await this.ui() }, undefined, format === 'md' ? existing.body : undefined);
 		if (Object.keys(errors).length) return { ok: false, errors };
 
 		const text =
@@ -484,12 +499,13 @@ function applyValues(
 	existing: Frontmatter,
 	existingBody: string,
 	values: FieldValues,
-	known: Record<string, string> = {}
+	known: Record<string, string> = {},
+	t?: T
 ):
 	| { ok: true; data: Frontmatter; body: string }
 	| { ok: false; errors: Record<string, string> } {
 	const errors: Record<string, string> = { ...known };
-	const { data, body } = applyFields(collection.fields, existing, values, errors, {}, undefined, existingBody);
+	const { data, body } = applyFields(collection.fields, existing, values, errors, { t }, undefined, existingBody);
 	return Object.keys(errors).length ? { ok: false, errors } : { ok: true, data, body: body ?? '' };
 }
 
