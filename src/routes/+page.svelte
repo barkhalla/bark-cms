@@ -12,8 +12,12 @@
 		<li>
 			<a href={resolve('/[collection]', { collection: collection.name })}>{collection.label}</a>
 			<span class="muted">
-				{collection.count}
-				{collection.count === 1 ? 'entry' : 'entries'} · /{collection.folder}
+				{#if collection.pages !== null}
+					{collection.count} {collection.count === 1 ? 'page' : 'pages'}
+				{:else}
+					{collection.count}
+					{collection.count === 1 ? 'entry' : 'entries'} · /{collection.folder}
+				{/if}
 			</span>
 		</li>
 	{/each}

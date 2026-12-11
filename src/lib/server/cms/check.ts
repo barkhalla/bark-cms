@@ -1,13 +1,16 @@
-import { ConfigError, loadConfig } from './config';
+import { allFields, ConfigError, loadConfig, type Field } from './config';
 import { joinPath, type Files } from './files';
 import { parseMarkdown } from './frontmatter';
 import { MediaLibrary } from './media';
+import { parsePage } from './store';
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
+const isObject = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 
 /**
  * `bark check` (feature 005): validate the config and every entry, the way
  * the editor forms would, and report every problem with its file.
+ * Feature 022: single pages too, and the fields inside groups, items and sections.
  */
 export async function checkContent(files: Files) {
 	const errors: string[] = [];
@@ -24,15 +27,87 @@ export async function checkContent(files: Files) {
 	const mediaFiles = new Set((await media?.listed())?.map((f) => f.path));
 
 	// Feature 019: the slugs of every collection a reference points to
+	const everyField = config.collections.flatMap((c) => allFields([...c.fields, ...(c.pages ?? []).flatMap((p) => p.fields)]));
 	const slugs = new Map<string, Set<string>>();
-	for (const target of new Set(config.collections.flatMap((c) => c.fields.map((f) => f.collection)).filter(Boolean))) {
+	for (const target of new Set(everyField.map((f) => f.collection).filter(Boolean))) {
 		const folder = config.collections.find((c) => c.name === target)!.folder;
 		const listed = await files.list(folder);
 		slugs.set(target!, new Set(listed.filter((f) => f.path.endsWith('.md')).map((f) => f.path.split('/').pop()!.slice(0, -3))));
 	}
 
+	function checkFields(fields: Field[], data: Record<string, unknown>, body: string | undefined, where: string, label = '') {
+		for (const field of fields) {
+			const name = `${label}${field.label}`;
+			const value = field.type === 'markdown' && body !== undefined ? body : data[field.name];
+			const empty = value == null || (typeof value === 'string' && value.trim() === '') || (Array.isArray(value) && !value.length);
+			if (field.required && empty) errors.push(`${where}: ${name} is required`);
+			else if (empty) continue;
+			else if (field.type === 'date' && !DATE.test(value instanceof Date ? value.toISOString().slice(0, 10) : String(value))) {
+				errors.push(`${where}: ${name} must be a date (YYYY-MM-DD)`);
+			} else if (field.type === 'boolean' && typeof value !== 'boolean') {
+				errors.push(`${where}: ${name} must be true or false`);
+			} else if (field.type === 'number') {
+				if (typeof value !== 'number') errors.push(`${where}: ${name} must be a number`);
+				else if (field.min !== undefined && value < field.min) errors.push(`${where}: ${name} must be at least ${field.min}`);
+				else if (field.max !== undefined && value > field.max) errors.push(`${where}: ${name} must be at most ${field.max}`);
+			} else if (field.type === 'object') {
+				if (!isObject(value)) errors.push(`${where}: ${name} must be a set of fields`);
+				else checkFields(field.fields ?? [], value, undefined, where, `${name} · `);
+			} else if (field.type === 'list') {
+				if (!Array.isArray(value)) {
+					errors.push(`${where}: ${name} must be a list`);
+					continue;
+				}
+				value.forEach((item, i) => {
+					const at = `${name} ${i + 1}`;
+					if (!isObject(item)) return errors.push(`${where}: ${at} must be a set of fields`);
+					if (!field.types) return checkFields(field.fields ?? [], item, undefined, where, `${at} · `);
+					const type = field.types.find((t) => t.name === item.type);
+					if (!type) return errors.push(`${where}: ${at} has an unknown type "${item.type ?? ''}"`);
+					checkFields(type.fields, item, undefined, where, `${at} · `);
+				});
+			} else if (field.type === 'select' || field.type === 'reference') {
+				// Features 008, 019
+				const values = Array.isArray(value) ? value : [value];
+				const known =
+					field.type === 'reference'
+						? (v: string) => slugs.get(field.collection!)!.has(v)
+						: (v: string) => !!field.options?.includes(v);
+				const what = field.type === 'reference' ? `the ${field.collectionLabel} entries` : 'the options';
+				if (field.multiple && !Array.isArray(value)) {
+					errors.push(`${where}: ${name} must be a list`);
+				} else if (!field.multiple && Array.isArray(value)) {
+					errors.push(`${where}: ${name} must be a single value, not a list`);
+				}
+				for (const v of values.filter((v) => !known(String(v)))) {
+					errors.push(`${where}: ${name} "${v}" is not one of ${what}`);
+				}
+			} else if ((field.type === 'image' || field.type === 'file') && media?.owns(String(value))) {
+				const file = media.fileOf(String(value));
+				if (!file || !mediaFiles.has(media.pathOf(file))) {
+					errors.push(`${where}: ${name} ${value} is not in the media folder`);
+				}
+			}
+		}
+	}
+
 	let entries = 0;
 	for (const collection of config.collections) {
+		for (const page of collection.pages ?? []) {
+			const file = await files.read(page.file);
+			if (!file) continue; // created on first save
+			entries++;
+			const where = joinPath(page.file);
+			let parsed;
+			try {
+				parsed = parsePage(page, file.text);
+			} catch (e) {
+				errors.push(`${where}: ${(e as Error).message.replace(`${page.file} `, '')}`);
+				continue;
+			}
+			checkFields(page.fields, parsed.data, page.file.endsWith('.md') ? parsed.body : undefined, where);
+		}
+		if (collection.kind === 'files') continue;
 		for (const file of await files.readDir(collection.folder)) {
 			if (!file.path.endsWith('.md')) continue;
 			entries++;
@@ -44,37 +119,7 @@ export async function checkContent(files: Files) {
 				errors.push(`${where}: unreadable frontmatter (${(e as Error).message})`);
 				continue;
 			}
-			for (const field of collection.fields) {
-				const value = field.type === 'markdown' ? body : data[field.name];
-				const empty = value == null || String(value).trim() === '';
-				if (field.required && empty) errors.push(`${where}: ${field.label} is required`);
-				else if (field.type === 'date' && !empty && !DATE.test(String(value))) {
-					errors.push(`${where}: ${field.label} must be a date (YYYY-MM-DD)`);
-				} else if (field.type === 'boolean' && !empty && typeof value !== 'boolean') {
-					errors.push(`${where}: ${field.label} must be true or false`);
-				} else if ((field.type === 'select' || field.type === 'reference') && !empty) {
-					// Features 008, 019
-					const values = Array.isArray(value) ? value : [value];
-					const known =
-						field.type === 'reference'
-							? (v: string) => slugs.get(field.collection!)!.has(v)
-							: (v: string) => !!field.options?.includes(v);
-					const what = field.type === 'reference' ? `the ${field.collectionLabel} entries` : 'the options';
-					if (field.multiple && !Array.isArray(value)) {
-						errors.push(`${where}: ${field.label} must be a list`);
-					} else if (!field.multiple && Array.isArray(value)) {
-						errors.push(`${where}: ${field.label} must be a single value, not a list`);
-					}
-					for (const v of values.filter((v) => !known(String(v)))) {
-						errors.push(`${where}: ${field.label} "${v}" is not one of ${what}`);
-					}
-				} else if (field.type === 'image' && !empty && media?.owns(String(value))) {
-					const name = media.fileOf(String(value));
-					if (!name || !mediaFiles.has(media.pathOf(name))) {
-						errors.push(`${where}: ${field.label} ${value} is not in the media folder`);
-					}
-				}
-			}
+			checkFields(collection.fields, data, body, where);
 		}
 	}
 	return { collections: config.collections.length, entries, errors };

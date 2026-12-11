@@ -11,8 +11,9 @@ export const load: PageServerLoad = async ({ url, locals }) => {
 		collections: collections.map((c) => ({
 			name: c.name,
 			label: c.label,
-			folder: c.folder,
-			fields: c.fields.length,
+			// Feature 022: a collection of single pages has no folder
+			folder: c.kind === 'files' ? null : c.folder,
+			fields: c.kind === 'files' ? (c.pages ?? []).reduce((n, p) => n + p.fields.length, 0) : c.fields.length,
 			// Feature 019: the collections whose reference fields point here
 			pointedToBy: collections
 				.filter((o) => o.fields.some((f) => f.type === 'reference' && f.collection === c.name))

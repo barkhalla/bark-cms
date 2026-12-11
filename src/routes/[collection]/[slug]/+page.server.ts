@@ -1,5 +1,6 @@
 import { error, fail, redirect } from '@sveltejs/kit';
-import { ENTRY_CONFLICT, formToUploads, formToValues, isDeleteConfirmed, type FieldValues } from '#lib/server/cms/index.ts';
+import { ENTRY_CONFLICT, formToUploads, formToValues, isDeleteConfirmed, structureOp } from '#lib/server/cms/index.ts';
+import { toValues } from '#lib/structures.ts';
 import { getStore, lastChange, mediaInfo } from '#lib/server/store.ts';
 import { editing, leave, PRESENCE_RENEW_MS, touch } from '#lib/server/presence.ts';
 import type { Actions, PageServerLoad } from './$types';
@@ -10,6 +11,28 @@ export const load: PageServerLoad = async ({ params, url, locals }) => {
 	const collection = await store.collection(params.collection);
 	if (!collection) error(404, 'Collection not found');
 
+	// Feature 022: a single page opens straight in the editor
+	if (collection.kind === 'files') {
+		let entry;
+		try {
+			entry = await store.getPage(collection.name, params.slug);
+		} catch (e) {
+			error(422, `This file can't be read: ${(e as Error).message}`);
+		}
+		if (!entry) error(404, 'Page not found');
+		const page = await store.pageWithChoices(entry.page);
+		return {
+			collection: { name: collection.name, label: collection.label, folder: '' },
+			fields: page.fields,
+			page: { name: page.name, label: page.label, file: page.file, exists: entry.sha !== null },
+			presence: await presence(locals, collection.name, page.name, url.searchParams.has('edit')),
+			media: await mediaInfo(store),
+			entry: { slug: page.name, title: page.label, sha: entry.sha ?? '' },
+			values: toValues(page.fields, entry.data, entry.body),
+			saved: url.searchParams.has('saved')
+		};
+	}
+
 	let entry;
 	try {
 		entry = await store.get(collection.name, params.slug); // null for unsafe slugs too (FR-011)
@@ -18,27 +41,17 @@ export const load: PageServerLoad = async ({ params, url, locals }) => {
 	}
 	if (!entry) error(404, 'Entry not found');
 
-	// Turn the file back into form values
-	const values: FieldValues = {};
-	for (const field of collection.fields) {
-		const raw = field.type === 'markdown' ? entry.body : entry.data[field.name];
-		values[field.name] =
-			field.type === 'boolean'
-				? raw === true
-				: field.type === 'select' && field.multiple
-					? (Array.isArray(raw) ? raw : raw == null ? [] : [raw]).map(String)
-					: raw == null
-						? ''
-						: String(raw);
-	}
-
+	// Feature 019: reference fields list the entries they can point to
+	const withChoices = await store.withChoices(collection);
 	return {
-		// Feature 019: reference fields list the entries they can point to
-		collection: await store.withChoices(collection),
+		collection: { name: collection.name, label: collection.label, folder: collection.folder },
+		fields: withChoices.fields,
+		page: null,
 		presence: await presence(locals, collection.name, entry.slug, url.searchParams.has('edit')),
 		media: await mediaInfo(store),
 		entry: { slug: entry.slug, title: entry.title, sha: entry.sha },
-		values,
+		// Turn the file back into form values
+		values: toValues(collection.fields, entry.data, entry.body),
 		saved: url.searchParams.has('saved')
 	};
 };
@@ -49,15 +62,26 @@ export const actions: Actions = {
 		const collection = await store.collection(params.collection);
 		if (!collection) error(404, 'Collection not found');
 
+		const found = collection.kind === 'files' ? await store.page(collection.name, params.slug) : null;
+		if (collection.kind === 'files' && !found) error(404, 'Page not found');
+		const fields = found ? (await store.pageWithChoices(found.page)).fields : collection.fields;
+
 		const form = await request.formData();
-		const values = formToValues(collection, form);
+		// Feature 022 (FR-2205): an add, move or remove button, without JavaScript
+		const op = structureOp(fields, form);
+		if (op) return { values: op.values, open: op.open, errors: {}, pending: true };
+
+		const values = formToValues({ fields }, form);
 		// FR-206: the version this form was loaded with
 		const sha = typeof form.get('sha') === 'string' ? String(form.get('sha')) : undefined;
-		const result = await store.update(collection.name, params.slug, values, sha, formToUploads(collection, form));
+		const uploads = formToUploads({ fields }, form);
+		const result = found
+			? await store.savePage(collection.name, params.slug, values, sha, uploads)
+			: await store.update(collection.name, params.slug, values, sha, uploads);
 		if (!result.ok && result.errors._ === ENTRY_CONFLICT) {
 			// FR-1801: say who, keep what was typed, and link to their version
 			const { _, ...errors } = result.errors;
-			const by = await lastChange(locals, `${collection.folder}/${params.slug}.md`);
+			const by = await lastChange(locals, found ? found.page.file : `${collection.folder}/${params.slug}.md`);
 			const conflict: Conflict | null = by ? { name: by.name, avatar: by.avatar, ago: ago(by.date) } : null;
 			return fail(409, { values, errors, conflict });
 		}
@@ -67,6 +91,8 @@ export const actions: Actions = {
 	},
 
 	delete: async ({ params, request, locals }) => {
+		// Feature 022: a single page can't be deleted from the editor
+		if ((await getStore(locals).collection(params.collection))?.kind === 'files') error(405, 'A single page can’t be deleted');
 		if (!isDeleteConfirmed(await request.formData())) {
 			return fail(400, { deleteError: 'Tick the box to confirm the deletion.' });
 		}

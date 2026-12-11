@@ -31,6 +31,16 @@ An entry is `posts/<slug>.md`, with the fields in its frontmatter and the `markd
 | `select` | Choice | a dropdown, or checkboxes | one value, or a list |
 | `image` | Image | a path, a preview and an upload | the image's public URL |
 | `reference` | Entry from a collection | a dropdown of titles, or checkboxes | the entry's file name (slug), or a list |
+| `number` | Number | a number box (`min`, `max`, `step`) | a number |
+| `file` | File | a path, an upload and, for audio, a player (`accept`) | the file's public URL |
+| `object` | Group | its fields in a frame | an object |
+| `list` | Repeating items, or Sections | rows to add, sort, duplicate and remove | a list of objects |
+
+Any field can have a `hint` (shown under it) and a `default` (what a new entry, page or item starts with):
+
+```yaml
+- { name: previewSeconds, label: Seconds of each song, type: number, min: 5, max: 30, step: 1, default: 15, hint: How long each song plays on the site }
+```
 
 In Settings, renaming a field's key rewrites the existing entries, and changing a collection's folder moves its files.
 
@@ -79,6 +89,88 @@ visited: [hamburg, the-shire]
 
 A value that isn't an entry is refused, except the value an entry already has: if a location is deleted or renamed, the character keeps the old slug, shown as "(missing)", until someone picks another. A collection that other fields point to can't be removed in Settings. `bark check` reports references to missing entries.
 
+## Single pages
+
+Some content is one file, not a folder of entries: the home page's header, the site's settings. A collection with `files` instead of `folder` lists each file in the sidebar under the collection's name, and opens it straight in the editor:
+
+```yaml
+collections:
+  - name: home
+    label: Pages
+    files:
+      - name: hero
+        label: Header
+        file: sections/hero.json     # .json, .yml, .yaml or .md
+        fields:
+          - { name: title, label: Title, type: string, required: true }
+          - { name: subtitle, label: Subtitle, type: text }
+      - name: settings
+        label: Settings
+        file: settings/general.yml
+        fields:
+          - { name: siteName, label: Site name, type: string }
+```
+
+A JSON file is written with two-space indents, its keys in their original order; keys Bark doesn't know are kept. A page whose file doesn't exist yet opens with its defaults, and saving creates the file. Pages can't be created, renamed or deleted from the editor, and their fields are written in the configuration (Settings shows them, **Edit as text** changes them).
+
+## Groups, repeating items and sections
+
+A **group** (`object`) keeps related fields together, stored as one object:
+
+```yaml
+- name: seo
+  label: SEO
+  type: object
+  fields:
+    - { name: title, label: Title for search engines, type: string }
+    - { name: description, label: Description, type: text }
+```
+
+**Repeating items** (`list` with `fields`) are rows the editor adds, drags into order, duplicates and removes. Each row shows a one-line `summary`, and opens to edit:
+
+```yaml
+- name: songs
+  label: Songs
+  label_singular: song        # "Add song"
+  type: list
+  summary: "{{fields.title}} · {{fields.tag}}"
+  fields:
+    - { name: title, label: Title, type: string, required: true }
+    - { name: tag, label: Tag, type: string }
+    - { name: audio, label: Audio, type: file, accept: audio/mpeg }
+```
+
+**Sections** (`list` with `types`) are items of different kinds, for pages built from blocks. Each item stores its kind as `type`. A kind with a boolean field named `hidden` gets an eye button: a hidden section stays in the file, with `hidden: true`, for the site to skip.
+
+```yaml
+- name: sections
+  label: Sections
+  type: list
+  types:
+    - name: textMedia
+      label: Text + media
+      summary: "{{fields.heading}}"
+      fields:
+        - { name: hidden, label: Hidden, type: boolean }
+        - { name: heading, label: Heading, type: string }
+        - { name: image, label: Image, type: image }
+    - name: newsletter
+      label: Newsletter
+      fields:
+        - { name: hidden, label: Hidden, type: boolean }
+        - { name: cta, label: Button, type: string, default: Subscribe }
+```
+
+In a collection of single pages, sections can show two of its other pages fixed above and below them, with a link to edit each on its own screen. Nothing about them is stored in the sections:
+
+```yaml
+  pinned: { first: hero, last: footer }
+```
+
+Everything works without JavaScript: the arrows, add, duplicate and remove buttons send the form and come back with the change, marked "Not saved yet". With JavaScript they happen in the page, and rows can also be dragged by their handle. Saving checks the fields inside items too, and names them: "Songs 2 · Title is required". Keys inside items that Bark doesn't know are kept.
+
+These names follow Sveltia and Decap CMS (`files`, `list`, `object`, `types`, `summary`, `label_singular`, `hint`, `default`), so most of a Sveltia configuration moves over as it is.
+
 ## Images
 
 ```yaml
@@ -101,6 +193,21 @@ The **Media** page lists the files, which entries use them, and uploads more. Ad
 Choose `folder` and `url` for your site: `static/media` + `/media` in SvelteKit, `public/media` + `/media` in Vite or Astro. If the content folder is a subfolder (`src/content`), point the site's static folder at it, e.g. Vite's `publicDir: 'src/content/public'` with `folder: public/media`.
 
 Limits: PNG, JPEG, GIF, WebP or AVIF, 4 MB each (Netlify functions take 6 MB per request and the body arrives base64-encoded). SVG is refused, because it can carry scripts.
+
+### Smaller photos
+
+```yaml
+media:
+  folder: public/media
+  url: /media
+  transform: { format: webp, quality: 85, max_size: 2000 }
+```
+
+With `transform` (**Settings → Media → When a photo is uploaded**), the browser turns a chosen PNG or JPEG into a WebP whose longest side is at most `max_size` pixels before it uploads, and says how much smaller it got. A 9 MB phone photo becomes a few hundred KB, under the 4 MB limit. GIFs and AVIF upload as they are, and so does everything when JavaScript is off.
+
+### Other files
+
+A `file` field uploads into the same folder: audio (MP3, M4A, AAC, WAV, OGG, FLAC, Opus), video (MP4, WebM), PDF, ZIP, TXT or CSV, up to 4 MB. `accept` narrows it, as in an HTML file input: `audio/mpeg`, `audio/*`, `.pdf`. An audio file gets a player in the form.
 
 ## Live reload for your site
 

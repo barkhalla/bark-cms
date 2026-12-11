@@ -28,7 +28,11 @@ export async function mediaInfo(store: ContentStore): Promise<MediaInfo | null> 
 	const { media } = await store.config();
 	if (!media) return null;
 	const library = await store.media();
-	return { url: media.url, files: (await library.listed()).map((f) => library.urlOf(f.path.split('/').pop()!)) };
+	return {
+		url: media.url,
+		files: (await library.listed()).map((f) => library.urlOf(f.path.split('/').pop()!)),
+		transform: media.transform ? { quality: media.transform.quality, maxSize: media.transform.maxSize } : null
+	};
 }
 
 /**

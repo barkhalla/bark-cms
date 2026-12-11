@@ -6,6 +6,8 @@ export interface MediaInfo {
 	url: string;
 	/** Stored URLs of the files in the folder, for suggestions */
 	files: string[];
+	/** Feature 022: make photos smaller in the browser before they upload */
+	transform?: { quality: number; maxSize: number } | null;
 }
 
 /**

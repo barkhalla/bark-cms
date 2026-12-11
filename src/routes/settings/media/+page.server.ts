@@ -15,5 +15,14 @@ export const actions: Actions = {
 		const { get, opts } = await readForm(request);
 		const result = await getSchemaEditor(locals).setMedia({ folder: get('folder') ?? '', url: get('url') ?? '' }, opts);
 		return finish(result, `${resolve('/settings/media')}?saved=1`, 'saveMedia');
+	},
+	// Feature 022
+	saveTransform: async ({ request, locals }) => {
+		const { get, opts } = await readForm(request);
+		const result = await getSchemaEditor(locals).setTransform(
+			{ on: get('on') === 'on', quality: get('quality') ?? '', maxSize: get('max_size') ?? '' },
+			opts
+		);
+		return finish(result, `${resolve('/settings/media')}?saved=1`, 'saveTransform');
 	}
 };

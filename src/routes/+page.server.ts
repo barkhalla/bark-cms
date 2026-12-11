@@ -12,7 +12,9 @@ export const load: PageServerLoad = async ({ locals }) => {
 					name: c.name,
 					label: c.label,
 					folder: c.folder,
-					count: (await store.list(c.name)).length
+					// Feature 022: a collection of single pages counts its pages
+					pages: c.pages?.length ?? null,
+					count: c.pages ? c.pages.length : (await store.list(c.name)).length
 				}))
 			)
 		};
