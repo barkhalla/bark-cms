@@ -8,7 +8,8 @@
 </script>
 
 <p class="crumb"><a href={resolve('/settings')}>← {t('nav.settings')}</a></p>
-<h1>bark.config.yml</h1>
+<h1>{t('settings.raw')}</h1>
+<p class="lead"><code>bark.config.yml</code> · {t('settings.summary.raw')}</p>
 
 {#if form?.error}
 	<p class="notice" role="alert">{form.error}</p>
