@@ -271,6 +271,22 @@ export class SchemaEditor {
 		});
 	}
 
+	/** Feature 022 (FR-2207): photos made smaller in the browser. Off: the key goes. */
+	setTransform(input: { on: boolean; quality: string; maxSize: string }, opts: SchemaOptions = {}): Promise<SchemaResult> {
+		return this.apply(opts, `Turn photo resizing ${input.on ? 'on' : 'off'}`, (doc) => {
+			const media = doc.get('media');
+			if (!isMap(media)) throw new Refused('Set the media folder first');
+			if (!input.on) {
+				media.delete('transform');
+				return;
+			}
+			const number = (text: string) => (/^\s*\d+\s*$/.test(text) ? Number(text) : text.trim());
+			const node = doc.createNode({ format: 'webp', quality: number(input.quality), max_size: number(input.maxSize) }) as YAMLMap;
+			node.flow = true;
+			media.set('transform', node);
+		});
+	}
+
 	// --- Site (feature 012) -------------------------------------------------------
 
 	/** On: `site: { live_reload: true }`. Off: the key goes, and `site` with it when empty. */
