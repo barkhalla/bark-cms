@@ -4,6 +4,7 @@ import { getStore } from '#lib/server/store.ts';
 import { githubRepo } from '#lib/server/auth.ts';
 import type { LayoutServerLoad } from './$types';
 import { languageName, missingCount } from '#lib/i18n.ts';
+import { newerBark } from '#lib/server/updates.ts';
 
 export const load: LayoutServerLoad = async ({ locals }) => {
 	const user = locals.user
@@ -20,7 +21,9 @@ export const load: LayoutServerLoad = async ({ locals }) => {
 		locals.look = look; // hooks.server.ts puts it on <html> (FR-1503)
 		return look;
 	};
-	if (!user) return { user, collections: [], media: false, configError: null, look: fallback() }; // sign-in page
+	if (!user) return { user, collections: [], media: false, configError: null, look: fallback(), update: null }; // sign-in page
+	// Feature 028: only admins hear about a newer Bark, since only they can update the site
+	const update = user.role === 'admin' ? await newerBark() : null;
 
 	try {
 		const store = getStore(locals);
@@ -43,11 +46,12 @@ export const load: LayoutServerLoad = async ({ locals }) => {
 			})),
 			media: !!media,
 			configError: null,
-			look: fallback({ theme: site.theme, appearance: site.appearance, layout: site.layout })
+			look: fallback({ theme: site.theme, appearance: site.appearance, layout: site.layout }),
+			update
 		};
 	} catch (e) {
 		// Constitution IV: show the message, not a stack trace.
-		if (e instanceof ConfigError) return { user, collections: [], media: false, configError: e.message, look: fallback() };
+		if (e instanceof ConfigError) return { user, collections: [], media: false, configError: e.message, look: fallback(), update };
 		throw e;
 	}
 };

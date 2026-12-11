@@ -25,7 +25,16 @@ const SERVERS = {
 	local: {
 		port: 4319,
 		// Feature 025: the fake bucket's keys
-		env: { BARK_ROOT: UI_ROOT, BARK_LOCAL: '1', BODY_SIZE_LIMIT: '5M', S3_ACCESS_KEY_ID: 'test-access-key', S3_SECRET_ACCESS_KEY: 'test-secret-key' }
+		env: {
+			BARK_ROOT: UI_ROOT,
+			BARK_LOCAL: '1',
+			BODY_SIZE_LIMIT: '5M',
+			S3_ACCESS_KEY_ID: 'test-access-key',
+			S3_SECRET_ACCESS_KEY: 'test-secret-key',
+			// Feature 028: ask the fake GitHub for Bark's latest release, never the real one, and don't cache it
+			BARK_RELEASES_URL: `http://localhost:${FAKE_GITHUB_PORT}/repos/barkhalla/bark-cms/releases/latest`,
+			BARK_TEST_HOOKS: '1'
+		}
 	},
 	github: {
 		port: 4320,
@@ -38,7 +47,8 @@ const SERVERS = {
 			SESSION_SECRET: 'test-session-secret-that-is-long-enough',
 			BODY_SIZE_LIMIT: '5M',
 			// Feature 018: lets each scenario start with nobody editing
-			BARK_TEST_HOOKS: '1'
+			BARK_TEST_HOOKS: '1',
+			BARK_RELEASES_URL: `http://localhost:${FAKE_GITHUB_PORT}/repos/barkhalla/bark-cms/releases/latest`
 		}
 	}
 } as const;

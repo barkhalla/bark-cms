@@ -168,3 +168,30 @@ Then("the account menu shows Bark's version", async function (this: BarkWorld) {
 	assert.ok(await line.isVisible(), 'the account menu should show the version');
 	assert.match(await line.innerText(), new RegExp(`Bark ${barkVersion.replace(/\./g, '\\.')}`));
 });
+
+Given('Bark {string} is out', function (this: BarkWorld, version: string) {
+	fakeGitHub.latestBark = `v${version}`;
+});
+
+Given("Bark's own version is the latest", function (this: BarkWorld) {
+	fakeGitHub.latestBark = `v${barkVersion}`;
+});
+
+Then('the update notice says {string} and {string}', async function (this: BarkWorld, title: string, tag: string) {
+	const notice = this.page!.locator('[data-bark-update]:visible');
+	assert.equal(await notice.count(), 1, 'one update notice should be visible');
+	const text = (await notice.innerText()).replace(/\s+/g, ' ');
+	assert.ok(text.includes(title) && text.includes(tag), text);
+	const link = notice.getByRole('link');
+	assert.match((await link.getAttribute('href')) ?? '', /^https:\/\/github\.com\/barkhalla\/bark-cms\/releases\/tag\/v/);
+});
+
+Then('there is no update notice', async function (this: BarkWorld) {
+	assert.equal(await this.page!.locator('[data-bark-update-button], [data-bark-update], [data-update-dot]').count(), 0);
+});
+
+Then('the account button says a Bark update is out', async function (this: BarkWorld) {
+	const button = this.page!.getByRole('button', { name: /Account, .*, a Bark update is out/ });
+	assert.ok(await button.isVisible(), 'the avatar should announce the update');
+	assert.equal(await this.page!.locator('[data-update-dot]').count(), 1);
+});

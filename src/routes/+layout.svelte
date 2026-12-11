@@ -107,8 +107,14 @@
 				{/if}
 				{#if !data.user.local}
 					<!-- The account menu: a native popover, so it opens without JavaScript too -->
-					<button type="button" class="avatar rail-who" popovertarget="bark-account" aria-label="Account, {data.user.name}">
+					<button
+						type="button"
+						class="avatar rail-who"
+						popovertarget="bark-account"
+						aria-label="Account, {data.user.name}{data.update ? ', a Bark update is out' : ''}"
+					>
 						<Avatar name={data.user.name} avatar={data.user.avatar} size={38} />
+						{#if data.update}<span class="update-dot" data-update-dot aria-hidden="true"></span>{/if}
 					</button>
 					<div id="bark-account" class="account" popover data-account-menu>
 						<p class="account-name">{data.user.name}</p>
@@ -119,7 +125,7 @@
 						<form method="POST" action={resolve('/auth/signout')}>
 							<button type="submit" class="signout">Sign out</button>
 						</form>
-						<div class="account-version"><Version /></div>
+						<div class="account-version"><Version update={data.update} inline /></div>
 					</div>
 				{/if}
 			</nav>
@@ -233,7 +239,7 @@
 						<button type="submit" class="link">Sign out</button>
 					</form>
 				{/if}
-				<Version />
+				<Version update={data.update} />
 			</div>
 		</aside>
 
@@ -636,7 +642,20 @@
 			stroke-linejoin: round;
 		}
 
+		/* Feature 028: a newer Bark is out (admins only) */
+		.update-dot {
+			position: absolute;
+			top: 0;
+			right: 0;
+			width: 0.65rem;
+			height: 0.65rem;
+			border-radius: 50%;
+			background: var(--ink);
+			border: 2px solid var(--sidebar-bg, var(--paper));
+		}
+
 		.rail-who {
+			position: relative;
 			margin-top: auto;
 			cursor: pointer;
 		}
