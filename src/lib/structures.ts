@@ -1,6 +1,7 @@
 // Feature 022: values of forms with groups, repeating items and sections.
 // Shared by the server (reading, saving) and the browser (adding, moving).
 import type { Field } from './server/cms/config.ts';
+import { copyFromSource } from './i18n.ts';
 
 export type Value = string | boolean | string[] | Values | Item[];
 export interface Values {
@@ -105,12 +106,17 @@ export function summaryOf(field: Field, item: Item, index: number): string {
 }
 
 /** Feature 022 (FR-2205): what a structure button does, written as "add|songs", "up|songs|3"… */
-export type Op = { action: 'add'; path: string; type?: string } | { action: 'remove' | 'up' | 'down' | 'copy'; path: string; key: string };
+export type Op =
+	| { action: 'add'; path: string; type?: string }
+	| { action: 'remove' | 'up' | 'down' | 'copy'; path: string; key: string }
+	/** Feature 024: "Copy from English": `path` is "de.HERO", `source` the language copied from */
+	| { action: 'translate'; path: string; source: string };
 
 export function parseOp(text: string): Op | null {
 	const [action, path, arg] = text.split('|');
 	if (!path) return null;
 	if (action === 'add') return { action, path, ...(arg ? { type: arg } : {}) };
+	if (action === 'translate' && arg) return { action, path, source: arg };
 	if ((action === 'remove' || action === 'up' || action === 'down' || action === 'copy') && arg) return { action, path, key: arg };
 	return null;
 }
@@ -143,6 +149,10 @@ export function findList(fields: Field[], values: Values, path: string): { field
 
 /** Apply a structure button to the values in place. Returns the key of the item to open, if any. */
 export function applyOp(fields: Field[], values: Values, op: Op): string | null {
+	if (op.action === 'translate') {
+		copyFromSource(values, op.path, op.source);
+		return null;
+	}
 	const list = findList(fields, values, op.path);
 	if (!list) return null;
 	const { field, items } = list;

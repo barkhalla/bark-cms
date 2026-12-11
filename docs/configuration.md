@@ -113,6 +113,40 @@ collections:
 
 A JSON file is written with two-space indents, its keys in their original order; keys Bark doesn't know are kept. A page whose file doesn't exist yet opens with its defaults, and saving creates the file. Pages can't be created, renamed or deleted from the editor, and their fields are written in the configuration (Settings shows them, **Edit as text** changes them).
 
+### Pages in several languages
+
+A site in two languages often keeps its texts in one file per language, `en.json` and `de.json`. Name the languages once, and put `{locale}` where the language goes in the file's name: the files become one page, with English and German side by side.
+
+```yaml
+i18n:
+  locales: [en, de]
+  default: en        # the language the others are translated from; the first one if left out
+collections:
+  - name: texts
+    label: Texts
+    files:
+      - name: site
+        label: Site texts
+        file: src/i18n/{locale}.json
+        fields:
+          - { name: HERO, label: Hero, type: string }
+          - name: DELOITTE
+            label: Deloitte
+            type: object
+            fields:
+              - { name: POSITION, label: Position, type: string }
+              - { name: COMPANY, label: Company, type: string, translate: false }
+```
+
+- A field that is written in the default language and empty in another is marked **Missing in Deutsch**, with **Copy from English** as a start, and the sidebar counts them (`DE 1`). **Only what's missing** hides the rest. A missing text never stops a save.
+- `translate: false` is for what is the same in every language: a company name, a date, a photo. It shows once, and is written to every file.
+- Saving writes every language that changed in one commit. A language whose file doesn't exist yet gets one once something is written in it.
+- Where there is room, the default language and one other sit side by side; in a narrow window, on a phone, or beside a list of entries, one language shows at a time, with the default language's text under each field.
+- In the short `{ … }` form of YAML, quote the file: `{ name: site, file: "src/i18n/{locale}.json", … }`.
+- Folders with one Markdown file per language (`posts/{locale}/`) aren't supported yet.
+
+`bark init` writes this for you when it finds files named after languages next to each other.
+
 ## Groups, repeating items and sections
 
 A **group** (`object`) keeps related fields together, stored as one object:

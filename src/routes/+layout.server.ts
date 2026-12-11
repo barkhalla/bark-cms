@@ -3,6 +3,7 @@ import { DEFAULT_LOOK, type Look } from '#lib/server/cms/config.ts';
 import { getStore } from '#lib/server/store.ts';
 import { githubRepo } from '#lib/server/auth.ts';
 import type { LayoutServerLoad } from './$types';
+import { languageName, missingCount } from '#lib/i18n.ts';
 
 export const load: LayoutServerLoad = async ({ locals }) => {
 	const user = locals.user
@@ -22,14 +23,22 @@ export const load: LayoutServerLoad = async ({ locals }) => {
 	if (!user) return { user, collections: [], media: false, configError: null, look: fallback() }; // sign-in page
 
 	try {
-		const { collections, media, site } = await getStore(locals).config();
+		const store = getStore(locals);
+		const { collections, media, site } = await store.config();
+		// Feature 024: what is missing in each translated page, by language
+		const gaps = await Promise.all(collections.map((c) => (c.pages?.some((p) => p.localized) ? store.missingIn(c) : {})));
 		return {
 			user,
 			// Feature 022: single pages show under their collection in the sidebar
-			collections: collections.map(({ name, label, pages }) => ({
+			collections: collections.map(({ name, label, pages }, i) => ({
 				name,
 				label,
-				pages: pages?.map((p) => ({ name: p.name, label: p.label })) ?? null
+				pages:
+					pages?.map((p) => ({
+						name: p.name,
+						label: p.label,
+						missing: Object.entries(missingCount((gaps[i] as Record<string, string[]>)[p.name] ?? [])).map(([code, n]) => ({ code, n, label: languageName(code) }))
+					})) ?? null
 			})),
 			media: !!media,
 			configError: null,

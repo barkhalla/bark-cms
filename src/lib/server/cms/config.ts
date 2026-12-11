@@ -62,6 +62,8 @@ export interface Field {
 	labelSingular?: string;
 	/** sections in a `files` collection: other pages of it shown fixed above and below, e.g. the hero and the footer */
 	pinned?: { first?: PinnedPage; last?: PinnedPage };
+	/** Feature 024: false = the same value in every language (a date, a photo, a company name) */
+	translate?: boolean;
 }
 
 /** Feature 022: a single page shown as a fixed row of a list, linking to its own screen */
@@ -83,10 +85,23 @@ export interface ItemType {
 export interface Page {
 	name: string;
 	label: string;
-	/** inside the content root; .json, .yml, .yaml or .md */
+	/** inside the content root; .json, .yml, .yaml or .md. Feature 024: may hold {locale} */
 	file: string;
 	fields: Field[];
+	/** Feature 024: one file per language, named by `{locale}` in `file` */
+	localized?: boolean;
 }
+
+/** Feature 024: the languages of a site; `default` is the one others are translated from */
+export interface I18n {
+	locales: string[];
+	default: string;
+}
+
+export const LOCALE = '{locale}';
+
+/** Feature 024: the file of a page (or folder of a collection) for one language */
+export const inLocale = (path: string, locale: string) => path.replaceAll(LOCALE, locale);
 
 /** Feature 009: where uploads go (inside the content root) and where the site serves them. */
 export interface Media {
@@ -128,6 +143,8 @@ export interface Config {
 	/** Feature 008: shared lists of options, by name */
 	lists: Record<string, string[]>;
 	media?: Media;
+	/** Feature 024 */
+	i18n?: I18n;
 	/** Feature 012: settings that concern the site; feature 015: how Bark looks */
 	site: Site;
 }
@@ -180,6 +197,7 @@ export function validateConfig(raw: unknown): Config {
 	const lists = validateLists((raw as { lists?: unknown }).lists);
 	const media = validateMedia((raw as { media?: unknown }).media);
 	const site = validateSite((raw as { site?: unknown }).site);
+	const i18n = validateI18n((raw as { i18n?: unknown }).i18n);
 
 	const names = new Set<string>();
 	const collections = list.map((c: Record<string, unknown>): Collection => {
@@ -215,13 +233,15 @@ export function validateConfig(raw: unknown): Config {
 				const file = cleanFolder(p.file);
 				const where = `Page "${pageName}" in collection "${name}"`;
 				if (!file) throw new ConfigError(`${where} needs a file`);
+				const localized = file.includes(LOCALE);
+				if (localized && !i18n) throw new ConfigError(`${where}: the file has {locale}, so set the languages first (i18n: locales)`);
 				if (escapesRoot(file)) throw new ConfigError(`${where}: the file must stay inside the content root`);
 				if (!/\.(json|ya?ml|md)$/.test(file)) throw new ConfigError(`${where}: the file must end in .json, .yml, .yaml or .md`);
 				const fields = parseFields(p.fields, `page "${pageName}" in collection "${name}"`, ctx);
 				if (formatOf(file) === 'md' && fields.filter((f) => f.type === 'markdown').length > 1) {
 					throw new ConfigError(`${where} can only have one markdown field`);
 				}
-				return { name: pageName, label: String(p.label ?? pageName), file, fields };
+				return { name: pageName, label: String(p.label ?? pageName), file, fields, ...(localized ? { localized } : {}) };
 			});
 			for (const f of allFields(pages.flatMap((p: Page) => p.fields))) {
 				for (const end of Object.values(f.pinned ?? {})) {
@@ -235,6 +255,7 @@ export function validateConfig(raw: unknown): Config {
 
 		const folder = cleanFolder(c.folder);
 		if (!folder) throw new ConfigError(`Collection "${name}" needs a folder`);
+		if (folder.includes(LOCALE)) throw new ConfigError(`Collection "${name}": a folder per language isn't supported yet, only single pages with {locale} in their file`);
 		if (escapesRoot(folder)) {
 			throw new ConfigError(`Collection "${name}" folder must stay inside the content root`);
 		}
@@ -267,7 +288,7 @@ export function validateConfig(raw: unknown): Config {
 		}
 	}
 
-	return { collections, lists, site, ...(media ? { media } : {}) };
+	return { collections, lists, site, ...(media ? { media } : {}), ...(i18n ? { i18n } : {}) };
 }
 
 interface Ctx {
@@ -394,6 +415,10 @@ function parseFields(raw: unknown, owner: string, ctx: Ctx): Field[] {
 				if (f.label_singular) field.labelSingular = String(f.label_singular);
 			}
 			if (f.hint !== undefined && f.hint !== null) field.hint = String(f.hint);
+			if (f.translate !== undefined) {
+				if (typeof f.translate !== 'boolean') throw new ConfigError(`${where}: translate must be true or false`);
+				if (!f.translate) field.translate = false;
+			}
 			if (f.default !== undefined) field.default = checkDefault(field, f.default, where);
 			return field;
 		});
@@ -432,6 +457,21 @@ function checkDefault(field: Field, value: unknown, where: string): unknown {
 		default:
 			return String(value);
 	}
+}
+
+/** Feature 024: `i18n: { locales: [en, de], default: en }` */
+function validateI18n(raw: unknown): I18n | undefined {
+	if (raw == null) return undefined;
+	const r = (typeof raw === 'object' && !Array.isArray(raw) ? raw : {}) as { locales?: unknown; default?: unknown };
+	if (!Array.isArray(r.locales) || r.locales.length < 2) throw new ConfigError('i18n needs at least two locales, e.g. locales: [en, de]');
+	const locales = r.locales.map((l) => String(l ?? '').trim());
+	const bad = locales.find((l) => !/^[a-z]{2,3}(-[A-Za-z0-9]{2,8})*$/.test(l));
+	if (bad !== undefined) throw new ConfigError(`i18n: "${bad}" is not a language code like en, de or pt-BR`);
+	const twice = locales.find((l, i) => locales.indexOf(l) !== i);
+	if (twice) throw new ConfigError(`i18n lists "${twice}" twice`);
+	const fallback = r.default == null ? locales[0] : String(r.default).trim();
+	if (!locales.includes(fallback)) throw new ConfigError(`i18n: the default "${fallback}" is not one of the locales`);
+	return { locales, default: fallback };
 }
 
 function validateSite(raw: unknown): Site {
