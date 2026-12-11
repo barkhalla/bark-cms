@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
-import { dirname, join, posix } from 'node:path';
+import { dirname, join, posix, relative, sep } from 'node:path';
 
 /** A text file and its version (git blob SHA, identical on disk and on GitHub). */
 export interface FileEntry {
@@ -53,6 +53,8 @@ export interface Files {
 	readBytes(path: string): Promise<BinaryEntry | null>;
 	/** Direct child files of a folder, without contents. Missing folder → []. */
 	list(dir: string): Promise<ListedFile[]>;
+	/** Feature 027: every file under a folder, in subfolders too, without contents. Missing folder → []. */
+	listAll(dir: string): Promise<ListedFile[]>;
 	commit(changes: Change[], message: string, expect?: Expect): Promise<void>;
 }
 
@@ -105,6 +107,18 @@ export class LocalFiles implements Files {
 			.map((d) => {
 				const bytes = readFileSync(join(abs, d.name));
 				return { path: joinPath(dir, d.name), sha: gitBlobSha(bytes), size: bytes.length };
+			});
+	}
+
+	async listAll(dir: string): Promise<ListedFile[]> {
+		const abs = join(this.root, dir);
+		if (!existsSync(abs)) return [];
+		return readdirSync(abs, { withFileTypes: true, recursive: true })
+			.filter((d) => d.isFile())
+			.map((d) => {
+				const rel = posix.join(...relative(abs, join(d.parentPath, d.name)).split(sep));
+				const bytes = readFileSync(join(abs, rel));
+				return { path: joinPath(dir, rel), sha: gitBlobSha(bytes), size: bytes.length };
 			});
 	}
 

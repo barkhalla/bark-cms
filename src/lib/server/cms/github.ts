@@ -106,6 +106,20 @@ export class GitHubFiles implements Files {
 			.map((e) => ({ path: joinPath(dir, e.name), sha: e.sha, size: e.size }));
 	}
 
+	/** Feature 027: one request for the branch's whole tree, then the files under `dir`. */
+	async listAll(dir: string): Promise<ListedFile[]> {
+		const { status, data } = await this.rest<{ tree: { type: string; path: string; sha: string; size?: number }[]; truncated?: boolean }>(
+			'GET',
+			`/git/trees/${encodeURIComponent(this.repo.branch)}?recursive=1`
+		);
+		if (status === 404) return [];
+		if (status !== 200) throw new Error(`GitHub: listing ${dir} failed (${status})`);
+		const prefix = `${this.full(dir).replace(/\/$/, '')}/`;
+		return data.tree
+			.filter((e) => e.type === 'blob' && e.path.startsWith(prefix))
+			.map((e) => ({ path: joinPath(dir, e.path.slice(prefix.length)), sha: e.sha, size: e.size ?? 0 }));
+	}
+
 	/** One GraphQL request returns every file in the folder with its text. */
 	async readDir(dir: string): Promise<FileEntry[]> {
 		const [owner, name] = this.repo.repo.split('/');

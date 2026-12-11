@@ -254,7 +254,7 @@ collections:
 
 An image field has a path box (with the uploaded files as suggestions) and an upload. The upload and the entry are **one commit**. The entry stores the public URL (`/media/eytran.png`), so the site uses it as-is. `preview: true` ("Preview in the entry list" in Settings) shows a miniature next to each entry in the list.
 
-The **Media** page lists the files, which entries use them, and uploads more. Admins can remove files no entry uses. Bark serves the folder itself at `<cms>/media/<file>`, so previews work before the site is deployed.
+The **Media** page lists the files, in subfolders too (`heroes/eytran.png`), which entries use them, and uploads more. New uploads go to the folder itself. Admins can remove files no entry uses. Bark serves the folder itself at `<cms>/media/<file>`, so previews work before the site is deployed.
 
 Choose `folder` and `url` for your site: `static/media` + `/media` in SvelteKit, `public/media` + `/media` in Vite or Astro. If the content folder is a subfolder (`src/content`), point the site's static folder at it, e.g. Vite's `publicDir: 'src/content/public'` with `folder: public/media`.
 
