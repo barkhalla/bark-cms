@@ -107,8 +107,14 @@ export class FakeGitHub {
 		const out: Commit[] = [];
 		for (let c = this.commits.get(this.head); c; c = c.parent ? this.commits.get(c.parent) : undefined) {
 			const parent = c.parent ? this.commits.get(c.parent)!.files : new Map();
-			const [now, before] = [c.files.get(path), parent.get(path)];
-			if (!(now === before || (now && before && now.equals(before)))) out.push(c);
+			// a file, or (feature 030) anything in a folder; no path: the whole repository
+			const under = (k: string) => !path || k === path || k.startsWith(`${path}/`);
+			const keys = new Set([...c.files.keys(), ...parent.keys()].filter(under));
+			const same = (k: string) => {
+				const [now, before] = [c.files.get(k), parent.get(k)];
+				return now === before || (now && before && now.equals(before));
+			};
+			if (![...keys].every(same)) out.push(c);
 		}
 		return out;
 	}
@@ -301,7 +307,7 @@ export class FakeGitHub {
 		}
 
 		if (p === `${repoBase}/commits` && req.method === 'GET') {
-			const path = url.searchParams.get('path')!;
+			const path = url.searchParams.get('path') ?? '';
 			return send(
 				res,
 				200,

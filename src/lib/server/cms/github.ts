@@ -237,8 +237,9 @@ export async function exchangeCode(opts: {
 	return data.access_token;
 }
 
-/** Commits that touched a file, newest first (US4). */
-export async function fetchHistory(repo: GitHubRepo, token: string, path: string) {
+/** Commits that touched a file (or anything in a folder; "" = the content root), newest first (US4). */
+export async function fetchHistory(repo: GitHubRepo, token: string, path: string, perPage = 20) {
+	const full = joinPath(repo.dir, path);
 	const { data } = await call<
 		{
 			sha: string;
@@ -250,7 +251,7 @@ export async function fetchHistory(repo: GitHubRepo, token: string, path: string
 		repo.api,
 		token,
 		'GET',
-		`/repos/${repo.repo}/commits?sha=${encodeURIComponent(repo.branch)}&path=${encodeURIComponent(joinPath(repo.dir, path))}&per_page=20`
+		`/repos/${repo.repo}/commits?sha=${encodeURIComponent(repo.branch)}${full ? `&path=${encodeURIComponent(full)}` : ''}&per_page=${perPage}`
 	);
 	return (data ?? []).map((c) => ({
 		sha: c.sha,
