@@ -38,6 +38,8 @@ function toValue(f: Field, raw: unknown): Value {
 		case 'object':
 			return toValues(f.fields ?? [], isObject(raw) ? raw : {});
 		case 'list':
+			// Feature 026: a list of plain values is held as items with one field, like any list
+			if (f.single) return (Array.isArray(raw) ? raw : []).map((v, i) => ({ [KEY]: String(i), [f.fields![0].name]: toValue(f.fields![0], v) }) as Item);
 			return (Array.isArray(raw) ? raw : []).map((item, i) => {
 				const obj = isObject(item) ? item : {};
 				const type = f.types ? String(obj.type ?? '') : undefined;
@@ -97,6 +99,10 @@ export function summaryOf(field: Field, item: Item, index: number): string {
 			.filter(Boolean)
 			.join(' · ');
 		if (cleaned) return cleaned;
+	}
+	if (field.single) {
+		const v = text(item[field.fields![0].name]);
+		if (v) return v;
 	}
 	for (const f of fieldsOfItem(field, item.type)) {
 		if ((f.type === 'string' || f.type === 'text') && text(item[f.name])) return text(item[f.name]);

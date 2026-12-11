@@ -140,9 +140,20 @@ export function inferFields(samples, where, skipped) {
 			if (!inner.length) continue;
 			Object.assign(field, { type: 'object', fields: inner });
 		} else if (Array.isArray(v)) {
-			const items = values.flat().filter(isObject);
-			if (!items.length || items.length !== values.flat().length) {
-				skipped.push(`${where}${key} (a list of plain values)`);
+			const flat = values.flat();
+			const items = flat.filter(isObject);
+			// feature 026: a list of plain values: texts, numbers or colors
+			const plain = flat.filter((x) => typeof x === 'string' || typeof x === 'number');
+			if (plain.length && plain.length === flat.length) {
+				const colors = plain.every((x) => typeof x === 'string' && /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(x));
+				const type = colors ? 'color' : plain.every((x) => typeof x === 'number') ? 'number' : 'string';
+				const name = colors ? 'color' : 'value';
+				Object.assign(field, { type: 'list', field: { name, label: humanize(name), type } });
+				fields.push(field);
+				continue;
+			}
+			if (!items.length || items.length !== flat.length) {
+				skipped.push(`${where}${key} (a list of mixed values)`);
 				continue;
 			}
 			const inner = inferFields(items, `${where}${key}.`, skipped);

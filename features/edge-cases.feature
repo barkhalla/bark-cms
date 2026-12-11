@@ -26,4 +26,4 @@ Feature: Edge cases
       | config                                                                         | message                                                     |
       | collections: []                                                                | Config must define at least one collection                  |
       | collections: [{ name: posts, fields: [{ name: title, type: string }] }]        | Collection "posts" needs a folder                           |
-      | collections: [{ name: posts, folder: p, fields: [{ name: x, type: color }] }]  | Field "x" in collection "posts" has unknown type "color"    |
+      | collections: [{ name: posts, folder: p, fields: [{ name: x, type: colour }] }]  | Field "x" in collection "posts" has unknown type "colour"    |

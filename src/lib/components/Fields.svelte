@@ -56,6 +56,9 @@
 		}
 	}
 
+	/** Feature 026: a color picked, shown as its code */
+	let hex = $state<Record<string, string>>({});
+
 	/** Feature 022: what happened to a chosen photo, by input id */
 	let photo = $state<Record<string, string>>({});
 
@@ -144,6 +147,8 @@
 				{@render hint(field, id)}
 				<Fields fields={field.fields ?? []} values={(values[field.name] as Values) ?? {}} {ctx} prefix="{name}." />
 			</fieldset>
+		{:else if field.type === 'list' && field.single}
+			{@render valuesList(field, name, id, describedby)}
 		{:else if field.type === 'list'}
 			{@render list(field, name, id, describedby)}
 		{:else}
@@ -199,6 +204,25 @@
 						<option value={option} selected>{option}{missing(field)}</option>
 					{/each}
 				</select>
+			{:else if field.type === 'color'}
+				<!-- Feature 026: the browser's color picker; a value it can't show stays text -->
+				{@const current = text(values[field.name])}
+				{#if !current || /^#[0-9a-f]{6}$/i.test(current)}
+					<span class="color">
+						<input
+							{id}
+							type="color"
+							{name}
+							value={(current || '#000000').toLowerCase()}
+							aria-invalid={!!error}
+							aria-describedby={describedby}
+							oninput={(e) => (hex[id] = (e.currentTarget as HTMLInputElement).value)}
+						/>
+						<code>{hex[id] ?? current.toLowerCase()}</code>
+					</span>
+				{:else}
+					<input {id} type="text" {name} value={current} aria-invalid={!!error} aria-describedby={describedby} />
+				{/if}
 			{:else if field.type === 'image' || field.type === 'file'}
 				{@const current = text(values[field.name])}
 				{@const src = ctx.media ? previewSrc(current, ctx.media) : null}
@@ -369,7 +393,7 @@
 			<p class="muted empty">Nothing here yet.</p>
 		{/if}
 		{#if field.pinned?.last}{@render pin(field.pinned.last, 'last')}{/if}
-		<div class="add">
+		{#if !field.fixed && (field.max === undefined || items.length < field.max)}<div class="add">
 			{#if field.types}
 				{#each field.types as t (t.name)}
 					<button class="button quiet" type="submit" name="__op" value="add|{name}|{t.name}" formnovalidate>+ {t.label}</button>
@@ -377,13 +401,134 @@
 			{:else}
 				<button class="button quiet" type="submit" name="__op" value="add|{name}" formnovalidate>+ Add {one}</button>
 			{/if}
-		</div>
+		</div>{/if}
+	</fieldset>
+{/snippet}
+
+{#snippet valuesList(field: Field, name: string, id: string, describedby: string | undefined)}
+	<!-- Feature 026: plain values in a row each, e.g. two colors; no summary to open -->
+	{@const items = (values[field.name] as Item[]) ?? []}
+	{@const child = field.fields![0]}
+	{@const error = ctx.errors[name]}
+	<fieldset class="values" aria-describedby={describedby}>
+		<legend>{field.label}{#if field.required}{@render required()}{/if}</legend>
+		{@render hint(field, id)}
+		<ol class:inline={child.type === 'color'}>
+			{#each items as item, i (item[KEY])}
+				{@const at = `${name}.${item[KEY]}`}
+				<li>
+					<input type="hidden" {name} value={item[KEY]} />
+					<Fields fields={[{ ...child, label: `${child.label} ${i + 1}` }]} values={item} {ctx} prefix="{at}." />
+					{#if !field.fixed}
+						<span class="value-actions">
+							<button class="icon" type="submit" name="__op" value="up|{name}|{item[KEY]}" disabled={i === 0} formnovalidate aria-label="Move {child.label} {i + 1} up"
+								><svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M2.5 7.5 6 4l3.5 3.5" /></svg></button
+							>
+							<button
+								class="icon"
+								type="submit"
+								name="__op"
+								value="remove|{name}|{item[KEY]}"
+								disabled={field.min !== undefined && items.length <= field.min}
+								formnovalidate
+								aria-label="Remove {child.label} {i + 1}"
+								><svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M3 3l6 6M9 3l-6 6" /></svg></button
+							>
+						</span>
+					{/if}
+				</li>
+			{/each}
+		</ol>
+		{#if error}<p class="error" id="{id}-error">{error}</p>{/if}
+		{#if !field.fixed && (field.max === undefined || items.length < field.max)}
+			<div class="add"><button class="button quiet" type="submit" name="__op" value="add|{name}" formnovalidate>+ Add {(field.labelSingular ?? child.label).toLowerCase()}</button></div>
+		{/if}
 	</fieldset>
 {/snippet}
 
 <style>
 	.field {
 		margin-bottom: 1.75rem;
+	}
+
+	/* Feature 026 */
+	.color {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.6rem;
+	}
+
+	.color input[type='color'] {
+		width: 2.75rem;
+		height: 2.25rem;
+		padding: 2px;
+		border: 1px solid var(--rule);
+		border-radius: var(--radius);
+		background: var(--field-bg);
+		cursor: pointer;
+	}
+
+	.color code {
+		font-size: 0.85rem;
+	}
+
+	.values {
+		border: 0;
+		margin: 0;
+		padding: 0;
+		min-width: 0;
+	}
+
+	.values ol {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+		display: flex;
+		flex-direction: column;
+		gap: 0.5rem;
+	}
+
+	.values ol.inline {
+		flex-direction: row;
+		flex-wrap: wrap;
+		gap: 0.5rem 1.5rem;
+	}
+
+	.values li {
+		display: flex;
+		align-items: center;
+		gap: 0.5rem;
+	}
+
+	.values li > :global(.field) {
+		flex: 1;
+	}
+
+	.values ol.inline li > :global(.field) {
+		flex: none;
+	}
+
+	.values li :global(.field) {
+		margin-bottom: 0;
+	}
+
+	/* each value's own label ("Color 2") is for screen readers; the legend names them */
+	.values li :global(.field > label[for]) {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+		clip-path: inset(50%);
+		white-space: nowrap;
+	}
+
+	.value-actions {
+		display: inline-flex;
+		gap: 0.25rem;
+	}
+
+	.values .add {
+		margin-top: 0.75rem;
 	}
 
 	/* Labels read as small captions, like the sidebar's */
