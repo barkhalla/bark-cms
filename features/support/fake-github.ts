@@ -37,6 +37,8 @@ export class FakeGitHub {
 	browserUser?: string;
 	/** Answer the next code exchange like GitHub does for a wrong client secret. */
 	refuseNextCode = false;
+	/** Feature 023: the last GitHub App manifest `bark init` sent */
+	lastManifest?: Record<string, unknown>;
 	private codes = new Map<string, string>(); // code → token
 	private commits = new Map<string, Commit>();
 	private trees = new Map<string, Map<string, Buffer>>();
@@ -153,6 +155,27 @@ export class FakeGitHub {
 			this.codes.delete(body.code);
 			return send(res, 200, token ? { access_token: token, token_type: 'bearer' } : { error: 'bad_verification_code', error_description: 'The code is invalid' });
 		}
+
+		// --- GitHub App manifest flow (feature 023): "Create GitHub App" is clicked at once ---
+		if (p === '/settings/apps/new' && req.method === 'POST') {
+			this.lastManifest = JSON.parse(body.manifest);
+			const back = new URL(String(this.lastManifest!.redirect_url));
+			back.searchParams.set('code', 'manifest-code');
+			back.searchParams.set('state', url.searchParams.get('state') ?? '');
+			res.writeHead(302, { Location: back.toString() }).end();
+			return;
+		}
+		if (p === '/app-manifests/manifest-code/conversions' && req.method === 'POST') {
+			return send(res, 201, {
+				slug: 'bark-site',
+				name: this.lastManifest?.name,
+				client_id: 'Iv1.fakeclientid',
+				client_secret: 'fake-client-secret',
+				pem: '-----BEGIN RSA PRIVATE KEY-----\nnot kept\n-----END RSA PRIVATE KEY-----',
+				html_url: `${this.url}/apps/bark-site`
+			});
+		}
+		if (p.startsWith('/users/') && req.method === 'GET') return send(res, 200, { login: p.slice(7), type: 'User' });
 
 		// --- API (api.github.com) ---
 		const token = (req.headers.authorization ?? '').replace(/^Bearer /, '');
