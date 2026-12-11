@@ -14,7 +14,7 @@
 
 {#if !data.media}
 	<p class="notice" role="status">
-		There’s no media folder yet. An admin can set one in <a href={resolve('/settings')}>Settings</a>.
+		There’s no media folder yet. An admin can set one in <a href={resolve('/settings/media')}>Settings → Media</a>.
 	</p>
 {:else}
 	<p class="muted intro">

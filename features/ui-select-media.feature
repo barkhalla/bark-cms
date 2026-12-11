@@ -60,7 +60,7 @@ Feature: Choices and images in the browser, without JavaScript
     Then the file "public/media/key-art.png" does not exist
 
   Scenario: Options, lists, preview and media in Settings
-    Given the editor opens "/settings/characters" in the browser
+    Given the editor opens "/settings/collections/characters" in the browser
     When they open the field "Game"
     And they set the options to "Dimenshaper, Hexactly, Moonwake" in the "Game" editor
     And they press "Save" in the "Game" editor
@@ -69,11 +69,12 @@ Feature: Choices and images in the browser, without JavaScript
     And they untick "Preview in the entry list" in the "Portrait" editor
     And they press "Save" in the "Portrait" editor
     Then the configuration file does not contain "preview"
-    When the editor opens "/settings" in the browser
+    When the editor opens "/settings/lists" in the browser
     And they set the items to "Steam, itch.io, Switch, Switch 2" in the "platforms" list
     And they press "Save list"
     Then the "characters" field "platforms" offers "Steam, itch.io, Switch, Switch 2"
-    When they fill in "Media URL" with "/uploads"
+    When the editor opens "/settings/media" in the browser
+    And they fill in "Media URL" with "/uploads"
     And they press "Save media"
     Then the configuration file still contains "url: /uploads"
 

@@ -51,9 +51,9 @@ Feature: Themes and dark mode
 
   @ui @US1
   Scenario: Saving the look in Settings changes every page
-    Given the editor opens "/settings" in the browser
+    Given the editor opens "/settings/appearance" in the browser
     When they choose "Soft" and "Always dark"
-    And they press "Save look"
+    And they press "Save appearance"
     Then the look is "soft" and "dark"
     When the editor opens "/posts" in the browser
     Then the page is drawn in "soft" and "dark"

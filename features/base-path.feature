@@ -17,7 +17,7 @@ Feature: The CMS lives under a path of the site
     Then every link and form on the page stays inside the CMS
     When they click "Hello Hamburg"
     Then every link and form on the page stays inside the CMS
-    When the editor opens "/settings/posts" in the browser
+    When the editor opens "/settings/collections/posts" in the browser
     Then every link and form on the page stays inside the CMS
 
   @US1

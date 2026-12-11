@@ -112,6 +112,6 @@ Feature: Reference fields
 
   @ui
   Scenario: Settings asks which collection a reference points to
-    When the editor opens "/settings/characters" in the browser
+    When the editor opens "/settings/collections/characters" in the browser
     And they open the field "Home"
     Then the "Entries from" dropdown says "Locations"

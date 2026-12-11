@@ -7,7 +7,7 @@ Feature: Collection settings with sections, a field table and a confirm dialog
     And the "posts" collection contains:
       | slug          | title         | date       | draft |
       | hello-hamburg | Hello Hamburg | 2026-11-01 | false |
-    And the editor opens "/settings/posts" in the browser
+    And the editor opens "/settings/collections/posts" in the browser
 
   @US1
   Scenario: Three sections you can tell apart

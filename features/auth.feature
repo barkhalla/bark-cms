@@ -72,7 +72,7 @@ Feature: Sign-in and roles on the hosted CMS
   Scenario: Editors don't see or reach Settings
     Given "ana" signs in with GitHub
     Then there is no "Settings" link
-    When they send an "addCollection" request to "/settings" without the UI
+    When they send an "addCollection" request to "/settings/collections" without the UI
     Then the request is refused with 403
     And the response says "You don't have permission to change the configuration"
     And the configuration has no collection "hacked"
@@ -80,7 +80,7 @@ Feature: Sign-in and roles on the hosted CMS
   @US3
   Scenario: Admins can use Settings
     Given "max" signs in with GitHub
-    And the editor opens "/settings" in the browser
+    And the editor opens "/settings/collections?new" in the browser
     When they fill in "Label" with "Games"
     And they press "Add collection"
     Then the page shows "Saved"

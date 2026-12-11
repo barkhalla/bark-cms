@@ -17,13 +17,13 @@
 		reference: 'Entry from a collection'
 	};
 
-	const here = $derived(resolve('/settings/[collection]', { collection: data.collection.name }));
+	const here = $derived(resolve('/settings/collections/[collection]', { collection: data.collection.name }));
 	const removeHref = (what: string) => `${here}?remove=${encodeURIComponent(what)}`;
 	// A row is open after saving it, while its removal is confirmed, or when it has an error
 	const isOpen = (name: string) => data.open === name || errorFor(`field:${name}`) !== undefined;
 </script>
 
-<p class="crumb"><a href={resolve('/settings')}>← Settings</a></p>
+<p class="crumb"><a href={resolve('/settings/collections')}>← Collections</a></p>
 <div class="head">
 	<h1>{data.collection.label}</h1>
 	<a href={resolve('/[collection]', { collection: data.collection.name })}>Open entries</a>
@@ -203,7 +203,7 @@
 					<option value={list} selected={field?.list === list}>{list}</option>
 				{/each}
 			</select>
-			<p class="muted hint small">Edit shared lists on the <a href={resolve('/settings')}>Settings</a> page.</p>
+			<p class="muted hint small">Edit shared lists in <a href={resolve('/settings/lists')}>Settings → Shared lists</a>.</p>
 		</div>
 	</div>
 	<!-- Feature 019 -->
@@ -221,7 +221,7 @@
 	</div>
 	{#if !data.hasMedia}
 		<p class="muted hint small only-image extras">
-			Image fields need a media folder: set it on the <a href={resolve('/settings')}>Settings</a> page first.
+			Image fields need a media folder: set it in <a href={resolve('/settings/media')}>Settings → Media</a> first.
 		</p>
 	{/if}
 {/snippet}

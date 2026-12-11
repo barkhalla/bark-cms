@@ -36,22 +36,26 @@ Feature: Phones and tablets
     And no text on the page is cut off
 
     Examples:
-      | page                 | width |
-      | /                    | 390   |
-      | /characters          | 390   |
-      | /characters/eytran   | 390   |
-      | /characters/new      | 390   |
-      | /media               | 390   |
-      | /settings            | 390   |
-      | /settings/characters | 390   |
-      | /settings/text       | 390   |
-      | /characters/eytran   | 768   |
-      | /media               | 768   |
-      | /settings            | 768   |
-      | /settings/characters | 768   |
+      | page                             | width |
+      | /                                | 390   |
+      | /characters                      | 390   |
+      | /characters/eytran               | 390   |
+      | /characters/new                  | 390   |
+      | /media                           | 390   |
+      | /settings                        | 390   |
+      | /settings/collections            | 390   |
+      | /settings/collections/characters | 390   |
+      | /settings/collections/text       | 390   |
+      | /settings/lists                  | 390   |
+      | /settings/appearance             | 390   |
+      | /characters/eytran               | 768   |
+      | /media                           | 768   |
+      | /settings                        | 768   |
+      | /settings/collections            | 768   |
+      | /settings/collections/characters | 768   |
 
   @US1
   Scenario: The field table on a phone shows each field on two lines
     Given the browser is 390 px wide
-    When the editor opens "/settings/characters" in the browser
+    When the editor opens "/settings/collections/characters" in the browser
     Then the field "Platforms" shows "platforms", "Choice" and nothing cut off

@@ -29,5 +29,5 @@ Feature: The real UI works without JavaScript
 
   @F003 @US5
   Scenario: Local mode needs no sign-in
-    Given the editor opens "/settings" in the browser
-    Then the page shows "Add a collection"
+    Given the editor opens "/settings/collections" in the browser
+    Then the page shows "New collection"
