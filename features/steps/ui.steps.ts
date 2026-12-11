@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { Given, Then, When } from '@cucumber/cucumber';
 import { BASE_PATH } from '../support/browser';
 import { fakeGitHub } from '../support/fake-github';
@@ -111,8 +112,12 @@ Then('the response says {string}', function (this: BarkWorld, text: string) {
 // --- feature 004 ---------------------------------------------------------------
 
 Then('every link and form on the page stays inside the CMS', async function (this: BarkWorld) {
+	// rel="external" marks a deliberate link to another site (feature 028's release notes);
+	// it is still caught if it points at this site outside the CMS path.
 	const targets = await this.page!.evaluate(() => [
-		...[...document.querySelectorAll('a[href]')].map((a) => (a as HTMLAnchorElement).href),
+		...[...document.querySelectorAll('a[href]')]
+			.filter((a) => !(a as HTMLAnchorElement).relList.contains('external') || (a as HTMLAnchorElement).origin === location.origin)
+			.map((a) => (a as HTMLAnchorElement).href),
 		...[...document.querySelectorAll('form')].map((f) => (f as HTMLFormElement).action)
 	]);
 	assert.ok(targets.length > 0, 'no links found');
@@ -143,4 +148,23 @@ Then(
 
 Then('the account menu is closed', async function (this: BarkWorld) {
 	await accountMenu(this).waitFor({ state: 'hidden', timeout: 3000 });
+});
+
+// Feature 028: the version of Bark, from its own package.json
+const barkVersion = (JSON.parse(readFileSync(new URL('../../package.json', import.meta.url), 'utf8')) as { version: string }).version;
+
+Then("the page shows Bark's version with a link to its release notes", async function (this: BarkWorld) {
+	const line = this.page!.locator('[data-bark-version]').first();
+	assert.equal((await line.innerText()).replace(/\s+/g, ' ').trim(), `Bark ${barkVersion} · What’s new`);
+	assert.equal(
+		await line.getByRole('link', { name: 'What’s new' }).getAttribute('href'),
+		`https://github.com/barkhalla/bark-cms/releases/tag/v${barkVersion}`
+	);
+	assert.ok(await line.isVisible(), 'the version line should be visible');
+});
+
+Then("the account menu shows Bark's version", async function (this: BarkWorld) {
+	const line = this.page!.locator('[data-account-menu] [data-bark-version]');
+	assert.ok(await line.isVisible(), 'the account menu should show the version');
+	assert.match(await line.innerText(), new RegExp(`Bark ${barkVersion.replace(/\./g, '\\.')}`));
 });

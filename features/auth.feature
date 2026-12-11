@@ -58,6 +58,26 @@ Feature: Sign-in and roles on the hosted CMS
     When they press Escape
     Then the account menu is closed
 
+  @F028
+  Scenario: The sign-in page says which Bark this is
+    Given the editor opens "/posts" in the browser
+    Then they are on the sign-in page
+    And the page shows Bark's version with a link to its release notes
+
+  @F028
+  Scenario: In Sidebar, the version sits under the account
+    Given "ana" signs in with GitHub
+    And the editor opens "/posts" in the browser
+    Then the page shows Bark's version with a link to its release notes
+
+  @F028
+  Scenario: In Panes, the version is in the account menu
+    Given the layout is set to "panes"
+    And the browser is 1440 by 900 px
+    And "max" signs in with GitHub
+    When they open the account menu
+    Then the account menu shows Bark's version
+
   @US2
   Scenario: Editors can create entries
     Given "ana" signs in with GitHub

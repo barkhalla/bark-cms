@@ -7,6 +7,7 @@
 	import '../app.css';
 	import favicon from '#lib/assets/favicon.svg';
 	import Logo from '#lib/components/Logo.svelte';
+	import Version from '#lib/components/Version.svelte';
 	import Avatar from '#lib/components/Avatar.svelte';
 	import { SETTINGS_MENU } from '#lib/settings-menu.ts';
 	import type { LayoutProps } from './$types';
@@ -118,6 +119,7 @@
 						<form method="POST" action={resolve('/auth/signout')}>
 							<button type="submit" class="signout">Sign out</button>
 						</form>
+						<div class="account-version"><Version /></div>
 					</div>
 				{/if}
 			</nav>
@@ -220,15 +222,19 @@
 				</nav>
 			{/if}
 
-			{#if !data.user.local}
-				<form method="POST" action={resolve('/auth/signout')} class="who">
-					<p>
-						{data.user.name}
-						<span class="muted">{data.user.role === 'admin' ? 'Admin' : 'Editor'}</span>
-					</p>
-					<button type="submit" class="link">Sign out</button>
-				</form>
-			{/if}
+			<!-- With bark dev there is no account, and the version line sits here alone -->
+			<div class="who" class:local={data.user.local}>
+				{#if !data.user.local}
+					<form method="POST" action={resolve('/auth/signout')}>
+						<p>
+							{data.user.name}
+							<span class="muted">{data.user.role === 'admin' ? 'Admin' : 'Editor'}</span>
+						</p>
+						<button type="submit" class="link">Sign out</button>
+					</form>
+				{/if}
+				<Version />
+			</div>
 		</aside>
 
 		<main>
@@ -475,6 +481,10 @@
 		gap: 0 0.5rem;
 	}
 
+	.who form {
+		margin-bottom: 0.6rem;
+	}
+
 	.who .link {
 		background: none;
 		border: 0;
@@ -658,6 +668,12 @@
 			font-weight: 600;
 		}
 
+		.account-version {
+			margin: 0.5rem -0.5rem -0.35rem;
+			padding: 0.6rem 0.5rem 0;
+			border-top: 1px solid var(--soft);
+		}
+
 		.account-role {
 			margin-top: 0.5rem !important;
 			font-family: var(--font-ui);
@@ -710,7 +726,7 @@
 
 		.panes .sidebar-head,
 		.panes .sidebar .group:not(.grow),
-		.panes .who {
+		.panes .who:not(.local) {
 			display: none;
 		}
 
