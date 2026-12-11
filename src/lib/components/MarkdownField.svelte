@@ -15,9 +15,11 @@
 		invalid?: boolean;
 		describedby?: string;
 		plain?: boolean;
+		/** Feature 033: bold, italic and links only, in one paragraph */
+		inline?: boolean;
 	}
 
-	let { id, name, value, label, required = false, invalid = false, describedby, plain = false }: Props = $props();
+	let { id, name, value, label, required = false, invalid = false, describedby, plain = false, inline = false }: Props = $props();
 	const { t } = ui();
 	const MODE = 'bark:markdown-mode';
 
@@ -37,6 +39,7 @@
 		const { createEditor } = await import('#lib/richtext/editor.ts');
 		editor = createEditor(host, textarea.value, {
 			label,
+			inline,
 			onChange(markdown) {
 				textarea.value = markdown;
 				textarea.dispatchEvent(new Event('input', { bubbles: true })); // the save state hears it
@@ -116,6 +119,7 @@
 				{@render tool(t('md.bold'), '⌘B', active.strong, () => run('strong'), 'bold')}
 				{@render tool(t('md.italic'), '⌘I', active.em, () => run('em'), 'italic')}
 				{@render tool(active.link ? t('md.unlink') : t('md.link'), '⌘K', active.link, () => (active.link ? run('unlink') : openLink()), 'link')}
+				{#if !inline}
 				<span class="sep" aria-hidden="true"></span>
 				{@render tool(t('md.heading'), '##', active.heading === 2, () => run(active.heading === 2 ? 'paragraph' : 'heading', '2'), 'h2')}
 				{@render tool(t('md.subheading'), '###', active.heading === 3, () => run(active.heading === 3 ? 'paragraph' : 'heading', '3'), 'h3')}
@@ -123,6 +127,7 @@
 				{@render tool(t('md.bullets'), '-', active.bullet, () => run('bullet'), 'bullets')}
 				{@render tool(t('md.numbers'), '1.', active.ordered, () => run('ordered'), 'numbers')}
 				{@render tool(t('md.footnote'), t('md.footnoteHint'), false, () => run('footnote'), 'footnote')}
+				{/if}
 			{/if}
 			<span class="grow"></span>
 			{@render tool('Markdown', t(source ? 'md.formatted' : 'md.showMarkdown'), source, toggleSource, 'markdown', 'mode')}
@@ -137,7 +142,7 @@
 		{/if}
 	{/if}
 	<div class="prose-host" bind:this={host} hidden={!rich}></div>
-	<textarea {id} {name} rows="14" required={required && !rich} aria-invalid={invalid} aria-describedby={describedby} hidden={rich} bind:this={textarea} {value}></textarea>
+	<textarea {id} {name} rows={inline ? 3 : 14} required={required && !rich} aria-invalid={invalid} aria-describedby={describedby} hidden={rich} bind:this={textarea} {value}></textarea>
 </div>
 
 <style>
@@ -283,6 +288,12 @@
 		outline: none;
 		white-space: pre-wrap;
 		overflow-wrap: break-word;
+	}
+
+	/* feature 033: a short text is a line or two, not a page */
+	.prose-host :global(.bark-prose.inline) {
+		min-height: 0;
+		padding: 0.6rem 0.9rem;
 	}
 
 	.prose-host :global(.bark-prose:focus-visible) {

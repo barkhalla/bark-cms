@@ -58,6 +58,8 @@ export interface Field {
 	preview?: boolean;
 	/** markdown (feature 031): `plain` keeps the text box instead of the formatted editor */
 	editor?: 'plain';
+	/** markdown (feature 033): one paragraph of bold, italic and links, for short texts */
+	inline?: boolean;
 	/**
 	 * Feature 032: shown in the entry list. boolean: `true`, or `{ yes, no }` to
 	 * name both states (`no` only in the filter); select: `true` or the options to show.
@@ -427,6 +429,10 @@ function parseFields(raw: unknown, owner: string, ctx: Ctx): Field[] {
 			if (f.editor !== undefined) {
 				if (type !== 'markdown' || f.editor !== 'plain') throw new ConfigError(`${where}: editor: plain is for markdown fields`);
 				field.editor = 'plain';
+			}
+			if (f.inline !== undefined && f.inline !== false) {
+				if (type !== 'markdown' || f.inline !== true) throw new ConfigError(`${where}: inline: true is for markdown fields`);
+				field.inline = true;
 			}
 			if (f.badge !== undefined && f.badge !== false) field.badge = readBadge(f.badge, field, where);
 			if (type === 'image' && !field.bucket) {

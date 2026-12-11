@@ -71,6 +71,12 @@ Decided 2026-12-11 for eldestape, whose long articles are rewritten in a branch 
 
 Done 2026-12-11: eldestape's 18 files, saved from the editor with and without JavaScript, come back byte for byte, and every text shows fully formatted. A sweep of 4,567 Markdown files (Bark's specs, the brain, every app and game, Unity's package docs) reads back byte for byte; an edited block only ever changes how it's written, never what it says.
 
+## 0.4.0
+
+### 033 · Short Markdown texts
+
+Asked 2026-12-11 for Kseniia's portfolio, whose introduction and badge texts are typed as HTML. `inline: true` on a markdown field gives one paragraph of bold, italic and links. It also fixes markdown fields in JSON and YAML pages, which opened empty. See `specs/033-inline-markdown/`.
+
 ## 0.3.0
 
 ### 032 · Badges in the entry list

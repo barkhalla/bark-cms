@@ -3,7 +3,7 @@ import { baseKeymap, chainCommands, exitCode, lift, setBlockType, toggleMark, wr
 import { history, redo, undo } from 'prosemirror-history';
 import { InputRule, inputRules, textblockTypeInputRule, wrappingInputRule } from 'prosemirror-inputrules';
 import { keymap } from 'prosemirror-keymap';
-import { DOMParser as PMDOMParser, type MarkType, type Node, type NodeType } from 'prosemirror-model';
+import { DOMParser as PMDOMParser, Fragment, Slice, type MarkType, type Node, type NodeType } from 'prosemirror-model';
 import { liftListItem, sinkListItem, splitListItem, wrapInList } from 'prosemirror-schema-list';
 import { EditorState, Plugin, type Command, type Transaction } from 'prosemirror-state';
 import { Decoration, DecorationSet, EditorView } from 'prosemirror-view';
@@ -84,12 +84,37 @@ function cleanPaste(): Plugin {
 	});
 }
 
+/** Feature 033: pasted paragraphs, headings and lists become one line of text */
+function oneParagraph(): Plugin {
+	return new Plugin({
+		props: {
+			transformPasted(slice) {
+				const inline: Node[] = [];
+				slice.content.descendants((node) => {
+					if (!node.isTextblock) return true;
+					if (inline.length) inline.push(schema.text(' '));
+					node.forEach((child) => inline.push(child.type === nodes.hard_break ? schema.text(' ') : child));
+					return false;
+				});
+				if (!inline.length) return slice;
+				return new Slice(Fragment.from(nodes.paragraph.create(null, inline)), 1, 1);
+			}
+		}
+	});
+}
+
 export function createEditor(
 	host: HTMLElement,
 	markdown: string,
-	options: { label: string; onChange: (markdown: string) => void; onActive: (active: Active) => void }
+	options: { label: string; inline?: boolean; onChange: (markdown: string) => void; onActive: (active: Active) => void }
 ): Editor {
 	let parsed = parse(markdown);
+	// a text that ended without a newline (a JSON value, say) keeps ending without one
+	let bare = markdown !== '' && !markdown.endsWith('\n');
+	const out = (doc: Node) => {
+		const text = serialize(doc, parsed.originals);
+		return bare ? text.replace(/\n+$/, '') : text;
+	};
 	let style: Style = parsed.style;
 	const strong = () => marks.strong.create({ markup: style.strong });
 	const em = () => marks.em.create({ markup: style.em });
@@ -110,7 +135,7 @@ export function createEditor(
 	};
 
 	const rules = inputRules({
-		rules: [
+		rules: options.inline ? [] : [
 			textblockTypeInputRule(/^(#{2,4})\s$/, nodes.heading, (m) => ({ level: m[1].length })),
 			wrappingInputRule(/^\s*>\s$/, nodes.blockquote),
 			wrappingInputRule(/^\s*([-+*])\s$/, nodes.bullet_list, (m) => ({ bullet: m[1] })),
@@ -133,22 +158,23 @@ export function createEditor(
 			dispatch?.(state.tr.replaceSelectionWith(nodes.hard_break.create()).scrollIntoView());
 			return true;
 		}),
-		Enter: splitListItem(nodes.list_item),
+		// Feature 033: a short text stays one paragraph
+		...(options.inline ? { Enter: () => true, 'Shift-Enter': () => true, 'Mod-Enter': () => true } : { Enter: splitListItem(nodes.list_item) }),
 		Tab: sinkListItem(nodes.list_item),
 		'Shift-Tab': liftListItem(nodes.list_item)
 	});
 
 	const make = (doc: Node) =>
-		EditorState.create({ doc, plugins: [rules, keys, keymap(baseKeymap), history(), gaps, cleanPaste()] });
+		EditorState.create({ doc, plugins: [rules, keys, keymap(baseKeymap), history(), gaps, cleanPaste(), ...(options.inline ? [oneParagraph()] : [])] });
 
 	const view = new EditorView(host, {
 		state: make(parsed.doc),
-		attributes: { class: 'bark-prose', role: 'textbox', 'aria-multiline': 'true', 'aria-label': options.label, spellcheck: 'true' },
+		attributes: { class: options.inline ? 'bark-prose inline' : 'bark-prose', role: 'textbox', 'aria-multiline': options.inline ? 'false' : 'true', 'aria-label': options.label, spellcheck: 'true' },
 		clipboardParser: PMDOMParser.fromSchema(schema),
 		dispatchTransaction(tr: Transaction) {
 			const state = view.state.apply(tr);
 			view.updateState(state);
-			if (tr.docChanged) options.onChange(serialize(state.doc, parsed.originals));
+			if (tr.docChanged) options.onChange(out(state.doc));
 			options.onActive(activeOf(state));
 		}
 	});
@@ -189,6 +215,7 @@ export function createEditor(
 		},
 		setMarkdown(next) {
 			parsed = parse(next);
+			bare = next !== '' && !next.endsWith('\n');
 			style = parsed.style;
 			view.updateState(make(parsed.doc));
 			options.onActive(activeOf(view.state));

@@ -328,7 +328,7 @@
 					</div>
 				</div>
 			{:else if field.type === 'markdown'}
-				<MarkdownField {id} {name} value={text(values[field.name])} label={field.label ?? field.name} required={field.required} invalid={!!error} {describedby} plain={field.editor === 'plain'} />
+				<MarkdownField {id} {name} value={text(values[field.name])} label={field.label ?? field.name} required={field.required} invalid={!!error} {describedby} plain={field.editor === 'plain'} inline={field.inline} />
 			{:else}
 				<textarea {id} {name} rows="4" required={field.required} aria-invalid={!!error} aria-describedby={describedby}
 					>{text(values[field.name])}</textarea

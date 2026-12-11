@@ -145,3 +145,34 @@ Then('the check notes {string}', async function (this: BarkWorld, note: string) 
 	assert.deepEqual(result.errors, []);
 	assert.deepEqual(result.notes, [note]);
 });
+
+// Feature 033
+Then('the toolbar offers {string}', async function (this: BarkWorld, list: string) {
+	const toolbar = this.page!.getByRole('toolbar');
+	await toolbar.waitFor();
+	const names = await toolbar.getByRole('button').evaluateAll((all) => all.map((b) => b.getAttribute('aria-label')));
+	assert.deepEqual(names, list.split(', '));
+});
+
+When('they press Enter at the end of the text and type {string}', async function (this: BarkWorld, text: string) {
+	const prose = this.page!.locator('.bark-prose').first();
+	await prose.click();
+	await this.page!.keyboard.press('End');
+	await this.page!.keyboard.press('Enter');
+	await this.page!.keyboard.type(text);
+});
+
+Then('the JSON file {string} has {string} set to {string}', function (this: BarkWorld, file: string, key: string, value: string) {
+	assert.equal(JSON.parse(this.readText(file)!)[key], value);
+});
+
+When('they paste {string} at the end of the text', async function (this: BarkWorld, html: string) {
+	const prose = this.page!.locator('.bark-prose').first();
+	await prose.click();
+	await this.page!.keyboard.press('End');
+	await prose.evaluate((el, html) => {
+		const data = new DataTransfer();
+		data.setData('text/html', html);
+		el.dispatchEvent(new ClipboardEvent('paste', { clipboardData: data, bubbles: true, cancelable: true }));
+	}, html);
+});
