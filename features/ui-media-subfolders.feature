@@ -38,3 +38,10 @@ Feature: Files in subfolders, in the browser
     Then the page shows the image "heroes/eytran.png"
     And the page shows "/media/songs/theme.mp3"
     And the page shows "MP3"
+
+  Scenario: Two files with the same name in different subfolders
+    Given the media folder has the image "heroes/idle.png"
+    And the media folder has the image "villagers/idle.png"
+    When the editor opens "/characters/eytran" in the browser
+    Then the path suggestions include "/media/heroes/idle.png"
+    And the path suggestions include "/media/villagers/idle.png"
