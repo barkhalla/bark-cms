@@ -26,9 +26,9 @@ Feature: Edit the configuration as text
         - name: posts
           folder: posts
           fields:
-            - { name: x, type: color }
+            - { name: x, type: colour }
       """
-    Then the settings form shows the error 'Field "x" in collection "posts" has unknown type "color"'
+    Then the settings form shows the error 'Field "x" in collection "posts" has unknown type "colour"'
     And the editor opens the CMS
     And they see the collections:
       | Blog posts |

@@ -44,6 +44,8 @@ export async function checkContent(files: Files) {
 			else if (empty) continue;
 			else if (field.type === 'date' && !DATE.test(value instanceof Date ? value.toISOString().slice(0, 10) : String(value))) {
 				errors.push(`${where}: ${name} must be a date (YYYY-MM-DD)`);
+			} else if (field.type === 'color' && !/^#([0-9a-f]{3}|[0-9a-f]{6}|[0-9a-f]{8})$/i.test(String(value))) {
+				errors.push(`${where}: ${name} must be a color like #fae001`);
 			} else if (field.type === 'boolean' && typeof value !== 'boolean') {
 				errors.push(`${where}: ${name} must be true or false`);
 			} else if (field.type === 'number') {
@@ -56,6 +58,14 @@ export async function checkContent(files: Files) {
 			} else if (field.type === 'list') {
 				if (!Array.isArray(value)) {
 					errors.push(`${where}: ${name} must be a list`);
+					continue;
+				}
+				// Feature 026
+				if (field.min !== undefined && value.length < field.min) errors.push(`${where}: ${name} needs at least ${field.min}`);
+				if (field.max !== undefined && value.length > field.max) errors.push(`${where}: ${name} can have at most ${field.max}`);
+				if (field.single) {
+					const child = field.fields![0];
+					value.forEach((v, i) => checkFields([{ ...child, label: `${name} ${i + 1}` }], { [child.name]: v }, undefined, where));
 					continue;
 				}
 				value.forEach((item, i) => {
