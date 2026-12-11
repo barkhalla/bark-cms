@@ -37,6 +37,8 @@ export class FakeGitHub {
 	browserUser?: string;
 	/** Answer the next code exchange like GitHub does for a wrong client secret. */
 	refuseNextCode = false;
+	/** Feature 028: the tag of Bark's latest release, or null for "no release" (404) */
+	latestBark: string | null = null;
 	/** Feature 023: the last GitHub App manifest `bark init` sent */
 	lastManifest?: Record<string, unknown>;
 	private codes = new Map<string, string>(); // code → token
@@ -68,6 +70,7 @@ export class FakeGitHub {
 		this.blobs.clear();
 		this.browserUser = undefined;
 		this.refuseNextCode = false;
+		this.latestBark = null;
 		this.head = this.addCommit(null, new Map(), 'Initial commit', 'GitHub');
 	}
 
@@ -138,6 +141,12 @@ export class FakeGitHub {
 		const body = await readBody(req);
 		const p = url.pathname;
 		const repoBase = `/repos/${this.repo}`;
+
+		// --- Feature 028: Bark's own latest release ---
+		if (req.method === 'GET' && p === '/repos/barkhalla/bark-cms/releases/latest') {
+			if (!this.latestBark) return send(res, 404, { message: 'Not Found' });
+			return send(res, 200, { tag_name: this.latestBark, html_url: 'https://example.invalid/not-used' });
+		}
 
 		// --- OAuth (github.com) ---
 		if (p === '/login/oauth/authorize') {

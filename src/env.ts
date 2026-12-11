@@ -35,6 +35,10 @@ export const variables = defineEnvVars({
 		description: 'GitHub REST API base (change only for tests or GitHub Enterprise)',
 		schema: (value) => value || 'https://api.github.com'
 	},
+	BARK_RELEASES_URL: {
+		description: 'Where Bark looks for its own latest release, to tell admins about updates. "off" turns the check off',
+		schema: (value) => value || 'https://api.github.com/repos/barkhalla/bark-cms/releases/latest'
+	},
 	GITHUB_WEB_URL: {
 		description: 'GitHub web base for sign-in (change only for tests or GitHub Enterprise)',
 		schema: (value) => value || 'https://github.com'

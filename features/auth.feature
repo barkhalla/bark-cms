@@ -78,6 +78,24 @@ Feature: Sign-in and roles on the hosted CMS
     When they open the account menu
     Then the account menu shows Bark's version
 
+  @F028
+  Scenario: In Panes, a newer Bark puts a dot on an admin's avatar and the notice in the menu
+    Given Bark "99.0.0" is out
+    And the layout is set to "panes"
+    And the browser is 1440 by 900 px
+    And "max" signs in with GitHub
+    Then the account button says a Bark update is out
+    When they open the account menu
+    Then the update notice says "Bark 99.0.0 is out" and "#v99.0.0"
+
+  @F028
+  Scenario: Editors don't hear about updates, since they can't update the site
+    Given Bark "99.0.0" is out
+    And "ana" signs in with GitHub
+    And the editor opens "/posts" in the browser
+    Then the page shows Bark's version with a link to its release notes
+    And there is no update notice
+
   @US2
   Scenario: Editors can create entries
     Given "ana" signs in with GitHub

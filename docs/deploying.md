@@ -91,6 +91,8 @@ A built server never falls back to local mode on its own. Without `GITHUB_REPO` 
 
 If the public site is built from the content repo, every save in Bark is a commit, so Netlify rebuilds the site automatically.
 
+**Updates.** Admins see which Bark the site runs next to their name. When a newer release is out, an **Update available** button says how to update: change `bark-cms` in the site's `package.json` to the new tag, for example `github:barkhalla/bark-cms#v0.1.2`, and deploy. Bark asks GitHub for its latest release at most every few hours; if GitHub can't be reached, nothing shows. To turn the check off, set `BARK_RELEASES_URL` to `off`.
+
 If Netlify keeps serving an older Bark after you update it, use **Trigger deploy → Clear cache and deploy site** once.
 
 **Who is editing.** When someone opens an entry, the others see their avatar on it and get it read-only, with "Edit anyway". On Netlify Bark keeps this in [Netlify Blobs](https://docs.netlify.com/build/data-and-storage/netlify-blobs/), store `bark-presence`; it is on for every site and needs no setup. It is a hint, not a lock: a refused save is still what stops two people from overwriting each other.
