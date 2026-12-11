@@ -1,4 +1,4 @@
-import { allFields, ConfigError, loadConfig, type Field } from './config';
+import { allFields, ConfigError, inLocale, loadConfig, type Field } from './config';
 import { joinPath, type Files } from './files';
 import { parseMarkdown } from './frontmatter';
 import { MediaLibrary } from './media';
@@ -93,7 +93,8 @@ export async function checkContent(files: Files) {
 
 	let entries = 0;
 	for (const collection of config.collections) {
-		for (const page of collection.pages ?? []) {
+		// Feature 024: a translated page is a file per language
+		for (const page of (collection.pages ?? []).flatMap((p) => (p.localized ? (config.i18n?.locales ?? []).map((l) => ({ ...p, file: inLocale(p.file, l) })) : [p]))) {
 			const file = await files.read(page.file);
 			if (!file) continue; // created on first save
 			entries++;

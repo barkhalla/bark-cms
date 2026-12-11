@@ -171,10 +171,14 @@ function* walk(dir, depth = 0) {
  * like content (content, data, i18n, locales…). Pages with the same fields
  * share them with a YAML anchor.
  */
+/** Feature 024: a file named after a language: en.json, de.yml, pt-BR.json */
+const LOCALE_FILE = /^[a-z]{2,3}(-[A-Za-z]{2,4})?\.(json|ya?ml)$/;
+
 export function starterConfig(root) {
 	const skipped = [];
 	const collections = [];
 	const names = new Set();
+	let i18n;
 	const unique = (name) => {
 		let n = name;
 		for (let i = 2; names.has(n); i++) n = `${name}-${i}`;
@@ -206,6 +210,28 @@ export function starterConfig(root) {
 
 		if (!DATA_DIRS.test(basename(dir)) || dir === root) continue;
 		const pages = [];
+		// feature 024: en.json and de.json are one page in two languages
+		const byLocale = files.filter((f) => LOCALE_FILE.test(f));
+		const ext = byLocale.length > 1 && new Set(byLocale.map((f) => f.split('.').pop())).size === 1 ? byLocale[0].split('.').pop() : null;
+		if (ext && !i18n) {
+			const read = byLocale.flatMap((f) => {
+				try {
+					const data = parse(join(dir, f));
+					return isObject(data) ? [{ code: f.split('.')[0], data }] : [];
+				} catch {
+					skipped.push(`${rel}/${f} (can't be read)`);
+					return [];
+				}
+			});
+			if (read.length > 1) {
+				const size = (d) => JSON.stringify(d).length;
+				const first = read.find((r) => r.code === 'en') ?? [...read].sort((a, b) => size(b.data) - size(a.data))[0];
+				i18n = { locales: [first.code, ...read.filter((r) => r !== first).map((r) => r.code)], default: first.code };
+				const fields = inferFields(read.map((r) => r.data), `${rel}/{locale}.${ext}: `, skipped);
+				if (fields.length) pages.push({ name: 'site-texts', label: 'Site texts', file: `${rel}/{locale}.${ext}`, fields });
+				files.splice(0, files.length, ...files.filter((f) => !byLocale.includes(f)));
+			}
+		}
 		for (const f of files.filter((f) => /\.(json|ya?ml)$/.test(f))) {
 			let data;
 			try {
@@ -228,6 +254,7 @@ export function starterConfig(root) {
 	const media = ['public', 'static'].find((d) => existsSync(join(root, d)));
 	const doc = new YAML.Document({
 		...(media ? { media: { folder: media, url: '' } } : {}),
+		...(i18n ? { i18n } : {}),
 		collections
 	});
 	// pages with the same fields write them once
@@ -245,7 +272,9 @@ export function starterConfig(root) {
 		}
 	});
 	for (const node of seen.values()) for (const item of node.items) item.flow = !item.get('fields');
-	return { text: doc.toString({ lineWidth: 0 }), collections, skipped, media };
+	const locales = doc.getIn(['i18n', 'locales'], true);
+	if (locales) locales.flow = true;
+	return { text: doc.toString({ lineWidth: 0 }), collections, skipped, media, i18n };
 }
 
 // --- package.json --------------------------------------------------------------
@@ -416,6 +445,7 @@ export async function init(project, flags) {
 				console.log(`  ${c.label}: ${c.folder ? `${c.folder}/*.md` : c.files.map((p) => `${p.label} (${p.file})`).join(', ')}`);
 			}
 			if (starter.media) console.log(`  Media: ${starter.media}/`);
+			if (starter.i18n) console.log(`  Languages: ${starter.i18n.locales.join(', ')} (${starter.i18n.default} is the one the others are translated from)`);
 			if (starter.skipped.length) {
 				console.log('  Left out (the files keep them):');
 				for (const s of starter.skipped.slice(0, 8)) console.log(`    ${s}`);

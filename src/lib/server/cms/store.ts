@@ -1,6 +1,7 @@
-import { ConfigError, formatOf, loadConfig, type Collection, type Config, type Field, type Media, type Page } from './config';
+import { ConfigError, formatOf, inLocale, loadConfig, type Collection, type Config, type Field, type I18n, type Media, type Page } from './config';
+import { copyShared, fieldsFor, localizedFields, missing } from '../../i18n.ts';
 import { parse as parseYaml, stringify as stringifyYaml } from 'yaml';
-import { defaultData, type Values } from '../../structures.ts';
+import { defaultData, toValues, type Values } from '../../structures.ts';
 import { applyFields, fileSlots, setAt } from './values';
 import { ConflictError, joinPath, type Change, type Expect, type Files } from './files';
 import { MediaLibrary } from './media';
@@ -42,6 +43,16 @@ export interface PageEntry {
 	body: string;
 	/** null: the file doesn't exist yet */
 	sha: string | null;
+}
+
+/** Feature 024: a page in every language, as read from its files */
+export interface TranslatedPage {
+	page: Page;
+	i18n: I18n;
+	/** by language; a file that doesn't exist yet is empty, with sha null */
+	files: Record<string, { path: string; data: Frontmatter; body: string; sha: string | null }>;
+	/** the versions of all the files, for FR-206: "en:abc,de:" */
+	sha: string;
 }
 
 export type SaveResult =
@@ -288,9 +299,98 @@ export class ContentStore {
 		return { page, ...parsePage(page, file.text), sha: file.sha };
 	}
 
+	/** Feature 024: a page with {locale} in its file, read in every language. */
+	async getTranslatedPage(collectionName: string, pageName: string): Promise<TranslatedPage | null> {
+		const found = await this.page(collectionName, pageName);
+		const { i18n } = await this.config();
+		if (!found || !found.page.localized || !i18n) return null;
+		const { page } = found;
+		const read = await Promise.all(
+			i18n.locales.map(async (l) => {
+				const path = inLocale(page.file, l);
+				const file = await this.files.read(path);
+				if (!file) return [l, { path, data: l === i18n.default ? defaultData(page.fields) : {}, body: '', sha: null }] as const;
+				return [l, { path, ...parsePage({ ...page, file: path }, file.text), sha: file.sha }] as const;
+			})
+		);
+		const files = Object.fromEntries(read);
+		return { page, i18n, files, sha: i18n.locales.map((l) => `${l}:${files[l].sha ?? ''}`).join(',') };
+	}
+
+	/** Feature 024: the form values of a translated page, one group per language. */
+	static translatedValues(t: TranslatedPage): Values {
+		return Object.fromEntries(
+			t.i18n.locales.map((l) => [l, toValues(fieldsFor(t.page.fields, l, t.i18n), t.files[l].data, formatOf(t.page.file) === 'md' ? t.files[l].body : undefined)])
+		);
+	}
+
+	/** Feature 024: what is missing in each page of a collection, by page name and language. */
+	async missingIn(collection: Collection): Promise<Record<string, string[]>> {
+		const out: Record<string, string[]> = {};
+		for (const p of collection.pages ?? []) {
+			if (!p.localized) continue;
+			try {
+				const t = await this.getTranslatedPage(collection.name, p.name);
+				if (t) out[p.name] = missing(p.fields, ContentStore.translatedValues(t), t.i18n);
+			} catch {
+				// a file that can't be read says so when it is opened
+			}
+		}
+		return out;
+	}
+
+	/**
+	 * Feature 024: save every language of a page in one commit. The shared
+	 * fields (translate: false) are written to every file; a language whose
+	 * file doesn't exist and has nothing written stays without a file.
+	 */
+	private async saveTranslatedPage(collectionName: string, pageName: string, values: FieldValues, sha?: string | null, uploads: Uploads = {}): Promise<SaveResult> {
+		const found = (await this.getTranslatedPage(collectionName, pageName))!;
+		if (sha !== undefined && sha !== null && sha !== found.sha) return { ok: false, errors: { _: ENTRY_CONFLICT } };
+		const { i18n } = found;
+		const page = await this.pageWithChoices(found.page);
+		const fields = localizedFields(page.fields, i18n);
+		const format = formatOf(page.file);
+		const existing = Object.fromEntries(i18n.locales.map((l) => [l, found.files[l].data]));
+		const media = await this.images(fields, values, uploads, existing);
+		const errors = { ...media.errors };
+		const results = Object.fromEntries(
+			i18n.locales.map((l) => {
+				const file = found.files[l];
+				const own = (media.values[l] as Values) ?? {};
+				const at = { path: `${l}.`, label: '' };
+				return [l, applyFields(fieldsFor(page.fields, l, i18n), file.data, own, errors, { keepEmpty: format !== 'md' }, at, format === 'md' ? file.body : undefined)];
+			})
+		);
+		if (Object.keys(errors).length) return { ok: false, errors };
+
+		const changes: Change[] = [...media.changes];
+		const expect: Expect = { ...media.expect };
+		for (const l of i18n.locales) {
+			const file = found.files[l];
+			const result = results[l];
+			if (l !== i18n.default) copyShared(page.fields, results[i18n.default].data, result.data);
+			const text = serializePage({ ...page, file: file.path }, result.data, result.body ?? '');
+			if (file.sha && text === serializePage({ ...page, file: file.path }, file.data, file.body)) continue;
+			if (!file.sha && l !== i18n.default && !hasText(page.fields.filter((f) => f.translate !== false), result.data, result.body)) continue;
+			changes.push({ path: file.path, text });
+			expect[file.path] = file.sha;
+		}
+		if (changes.length === media.changes.length) return { ok: true, slug: page.name };
+		try {
+			const paths = changes.slice(media.changes.length).map((c) => c.path);
+			await this.files.commit(changes, `Update ${paths.join(', ')}`, expect);
+		} catch (e) {
+			if (e instanceof ConflictError) return { ok: false, errors: { _: ENTRY_CONFLICT } };
+			throw e;
+		}
+		return { ok: true, slug: page.name };
+	}
+
 	async savePage(collectionName: string, pageName: string, values: FieldValues, sha?: string | null, uploads: Uploads = {}): Promise<SaveResult> {
 		const found = await this.page(collectionName, pageName);
 		if (!found) return { ok: false, errors: { _: 'Page not found' } };
+		if (found.page.localized) return this.saveTranslatedPage(collectionName, pageName, values, sha, uploads);
 		const page = await this.pageWithChoices(found.page);
 		const existing = (await this.getPage(collectionName, pageName))!;
 		// FR-206: "" means the form was loaded while the file didn't exist
@@ -386,6 +486,16 @@ export function parsePage(page: Page, text: string): { data: Frontmatter; body: 
 	if (data == null) data = {};
 	if (typeof data !== 'object' || Array.isArray(data)) throw new ConfigError(`${page.file} must hold a set of fields, not a list or a value`);
 	return { data: data as Frontmatter, body: '' };
+}
+
+/** Feature 024: has anything been written in these fields? */
+function hasText(fields: Field[], data: Frontmatter, body?: string): boolean {
+	if (body?.trim()) return true;
+	return fields.some((f) => {
+		const v = data[f.name];
+		if (f.type === 'object') return v && typeof v === 'object' && !Array.isArray(v) ? hasText(f.fields ?? [], v as Frontmatter) : false;
+		return Array.isArray(v) ? v.length > 0 : typeof v === 'string' ? v.trim() !== '' : typeof v === 'number';
+	});
 }
 
 function serializePage(page: Page, data: Frontmatter, body: string): string {
