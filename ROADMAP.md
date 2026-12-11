@@ -59,10 +59,9 @@ See `specs/009-media/`. `media: { folder, url }` is set explicitly (no default: 
 
 Found on the test project: adding one field in Settings rewrote `[Steam, itch.io]` as `[ Steam, itch.io ]` elsewhere in the file. Nothing breaks, but it's noise in every diff, and the spec promises untouched lines stay as they are.
 
-### Before tagging
+### Tagged ✅ v0.1.0, 2026-12-11
 
-- Walk through `specs/011-production-hardening/quickstart.md` once against the real GitHub and Netlify (sections 1 and 2.1 done on bark-cms-example.netlify.app, 2026-12-08).
-- Tag `v0.1.0` with release notes; the test project switches to `github:barkhalla/bark-cms#v0.1.0`.
+Checked against the real GitHub and Netlify on beat-heart-player.com/studio: a GitHub App sign-in, editing as a repo member, Bark's function next to a SvelteKit 2 site. Release: https://github.com/barkhalla/bark-cms/releases/tag/v0.1.0. Left for later: the test project switching to `github:barkhalla/bark-cms#v0.1.0`, and the formatting point above.
 
 ## After 0.1.0
 
