@@ -11,3 +11,8 @@ Then("the media file {string} can't be read", async function (this: BarkWorld, n
 Then('the check has {int} problem(s)', function (this: BarkWorld, n: number) {
 	assert.equal(this.checkErrors?.length, n, JSON.stringify(this.checkErrors));
 });
+
+Then('the path suggestions include {string}', async function (this: BarkWorld, url: string) {
+	const values = await this.page!.locator('datalist option').evaluateAll((all) => all.map((o) => (o as HTMLOptionElement).value));
+	assert.ok(values.includes(url), values.join(', '));
+});
