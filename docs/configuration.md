@@ -27,7 +27,7 @@ An entry is `posts/<slug>.md`, with the fields in its frontmatter and the `markd
 | `text` | Long text | several lines | text |
 | `date` | Date | a date picker | `2026-12-01` |
 | `boolean` | Yes / no | a checkbox | `true` / `false` |
-| `markdown` | Markdown | a large text box | the file's body |
+| `markdown` | Markdown | formatted text, with a toolbar | the file's body |
 | `select` | Choice | a dropdown, or checkboxes | one value, or a list |
 | `image` | Image | a path, a preview and an upload | the image's public URL |
 | `reference` | Entry from a collection | a dropdown of titles, or checkboxes | the entry's file name (slug), or a list |
@@ -43,6 +43,20 @@ Any field can have a `hint` (shown under it) and a `default` (what a new entry, 
 ```
 
 In Settings, renaming a field's key rewrites the existing entries, and changing a collection's folder moves its files.
+
+## Writing Markdown
+
+A `markdown` field is written as formatted text: bold, italics, links, headings, quotes and lists look as they will on the site, and the toolbar, ⌘B, ⌘I and ⌘K add them. Typing `## `, `> `, `- ` or `1. ` at the start of a line starts a heading, a quote or a list. `[^1]` becomes a footnote number, and `[TK: …]` notes are highlighted until you replace them. "Markdown" at the end of the toolbar shows the text as it is in the file; Bark remembers the choice.
+
+Saving changes only what you changed. Paragraphs you didn't touch are written back exactly as they were, so a commit shows only the sentences you edited, and new formatting follows the file's habits (`__bold__` stays `__bold__`). The frontmatter keeps its quotes, comments and order too.
+
+Parts the editor can't show as formatting, such as tables, HTML or code, appear as Markdown inside the text, and you edit them as such. `bark check` lists the texts that have them. To keep the plain text box for a field, add `editor: plain`:
+
+```yaml
+- { name: body, label: Body, type: markdown, editor: plain }
+```
+
+Without JavaScript, every `markdown` field is a plain text box.
 
 ## Choices and shared lists
 

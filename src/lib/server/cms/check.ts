@@ -1,6 +1,7 @@
 import { allFields, ConfigError, inLocale, loadConfig, type Field } from './config';
 import { joinPath, type Files } from './files';
 import { parseMarkdown } from './frontmatter';
+import { parse as parseText, roundTrip } from '../../richtext/markdown';
 import { MediaLibrary } from './media';
 import { parsePage } from './store';
 
@@ -14,11 +15,12 @@ const isObject = (v: unknown): v is Record<string, unknown> => typeof v === 'obj
  */
 export async function checkContent(files: Files) {
 	const errors: string[] = [];
+	const notes: string[] = [];
 	let config;
 	try {
 		config = await loadConfig(files);
 	} catch (e) {
-		if (e instanceof ConfigError) return { collections: 0, entries: 0, errors: [`bark.config.yml: ${e.message}`] };
+		if (e instanceof ConfigError) return { collections: 0, entries: 0, errors: [`bark.config.yml: ${e.message}`], notes };
 		throw e;
 	}
 
@@ -42,6 +44,14 @@ export async function checkContent(files: Files) {
 			const empty = value == null || (typeof value === 'string' && value.trim() === '') || (Array.isArray(value) && !value.length);
 			if (field.required && empty) errors.push(`${where}: ${name} is required`);
 			else if (empty) continue;
+			// Feature 031: what the formatted editor can't show as formatting
+			if (field.type === 'markdown' && field.editor !== 'plain' && typeof value === 'string') {
+				if (roundTrip(value) !== value) errors.push(`${where}: ${name} would change when saved from the editor; set editor: plain on it`);
+				else {
+					const raw = parseText(value).raw;
+					if (raw) notes.push(`${where}: ${name} has ${raw} part(s) the editor shows as Markdown`);
+				}
+			}
 			else if (field.type === 'date' && !DATE.test(value instanceof Date ? value.toISOString().slice(0, 10) : String(value))) {
 				errors.push(`${where}: ${name} must be a date (YYYY-MM-DD)`);
 			} else if (field.type === 'color' && !/^#([0-9a-f]{3}|[0-9a-f]{6}|[0-9a-f]{8})$/i.test(String(value))) {
@@ -133,5 +143,5 @@ export async function checkContent(files: Files) {
 			checkFields(collection.fields, data, body, where);
 		}
 	}
-	return { collections: config.collections.length, entries, errors };
+	return { collections: config.collections.length, entries, errors, notes };
 }
