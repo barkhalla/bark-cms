@@ -3,7 +3,7 @@ import { translate, type Lang } from '#lib/ui/index.ts';
 import { ENTRY_CONFLICT, formToUploads, formToValues, isDeleteConfirmed, structureOp } from '#lib/server/cms/index.ts';
 import { toValues } from '#lib/structures.ts';
 import { ContentStore } from '#lib/server/cms/index.ts';
-import { inLocale } from '#lib/server/cms/config.ts';
+import { formatOf, inLocale } from '#lib/server/cms/config.ts';
 import { localesOf, localizedFields, missing } from '#lib/i18n.ts';
 import { getStore, lastChange, mediaInfo } from '#lib/server/store.ts';
 import { editing, leave, PRESENCE_RENEW_MS, touch } from '#lib/server/presence.ts';
@@ -68,7 +68,8 @@ export const load: PageServerLoad = async ({ params, url, locals }) => {
 			media: await mediaInfo(store),
 			entry: { slug: page.name, title: page.label, sha: entry.sha ?? '' },
 			translation: null,
-			values: toValues(page.fields, entry.data, entry.body),
+			// a JSON or YAML page has no body: its markdown fields are keys like the rest
+			values: toValues(page.fields, entry.data, formatOf(page.file) === 'md' ? entry.body : undefined),
 			saved: url.searchParams.has('saved')
 		};
 	}

@@ -48,8 +48,12 @@ export async function checkContent(files: Files) {
 			if (field.type === 'markdown' && field.editor !== 'plain' && typeof value === 'string') {
 				if (roundTrip(value) !== value) errors.push(`${where}: ${name} would change when saved from the editor; set editor: plain on it`);
 				else {
-					const raw = parseText(value).raw;
-					if (raw) notes.push(`${where}: ${name} has ${raw} part(s) the editor shows as Markdown`);
+					const read = parseText(value);
+					if (read.raw) notes.push(`${where}: ${name} has ${read.raw} part(s) the editor shows as Markdown`);
+					// Feature 033: a short text is one paragraph
+					if (field.inline && (read.doc.childCount > 1 || read.doc.firstChild?.type.name !== 'paragraph')) {
+						notes.push(`${where}: ${name} is short text (inline: true) but has paragraphs, headings or lists`);
+					}
 				}
 			}
 			else if (field.type === 'date' && !DATE.test(value instanceof Date ? value.toISOString().slice(0, 10) : String(value))) {

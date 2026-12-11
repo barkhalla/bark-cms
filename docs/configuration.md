@@ -58,6 +58,18 @@ Parts the editor can't show as formatting, such as tables, HTML or code, appear 
 
 Without JavaScript, every `markdown` field is a plain text box.
 
+### Short texts
+
+For a sentence or two that sits inside a paragraph on the site, such as an introduction or a badge, add `inline: true`:
+
+```yaml
+- { name: HERO_ABOUT, label: Introduction, type: markdown, inline: true }
+```
+
+The toolbar then has only bold, italic and link. Enter doesn't start a new paragraph, and pasted paragraphs, headings and lists become one line of text. The site can render it as inline Markdown (for example `marked.parseInline`), with no `<p>` around it. `bark check` notes short texts that already have more than one paragraph.
+
+A `markdown` field works in JSON and YAML pages too: its text is that key's value, and a value that ended without a newline keeps ending without one.
+
 ## Choices and shared lists
 
 A `select` field offers fixed options: a dropdown, or checkboxes with `multiple: true` (stored as a YAML list). Options can come from a shared list that several collections reuse:
