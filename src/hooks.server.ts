@@ -23,6 +23,8 @@ import {
 } from "#lib/server/setup.ts";
 
 const PUBLIC = ["/auth/"];
+/** Feature 025: bark dev, a form with a file for the bucket */
+const LOCAL_UPLOAD_REQUEST_BYTES = 1024 * 1024 * 1024;
 
 const lookAttributes = (look: Look = DEFAULT_LOOK) =>
   `data-theme="${look.theme}" data-appearance="${look.appearance}"`;
@@ -56,6 +58,18 @@ export const handle: Handle = async (input) => {
       headers: { Location: e.location },
     });
   }
+  // Feature 025: the page may upload to the bucket and play files from it
+  const bucket = input.event.locals.bucket;
+  const csp = response.headers.get("content-security-policy");
+  if (bucket && csp) {
+    response.headers.set(
+      "content-security-policy",
+      csp
+        .replace(/connect-src ([^;]*)/, `connect-src $1 ${bucket.endpoint}`)
+        .replace(/img-src ([^;]*)/, `img-src $1 ${bucket.publicUrl}`)
+        .concat(`; media-src 'self' ${bucket.publicUrl}`),
+    );
+  }
   for (const [name, value] of Object.entries(SECURITY_HEADERS)) {
     if (!response.headers.has(name)) response.headers.set(name, value);
   }
@@ -83,7 +97,9 @@ const guard: Handle = async ({ event, resolve }) => {
   // FR-908: forms with a file (images, feature 009) may be larger.
   const length = Number(event.request.headers.get("content-length") ?? 0);
   const upload = (event.request.headers.get("content-type") ?? "").startsWith("multipart/form-data");
-  const limit = upload ? MAX_UPLOAD_REQUEST_BYTES : MAX_REQUEST_BYTES;
+  // Feature 025: on your own computer (bark dev) a form may carry a song for the bucket
+  const local = !githubRepo();
+  const limit = upload ? (local ? LOCAL_UPLOAD_REQUEST_BYTES : MAX_UPLOAD_REQUEST_BYTES) : MAX_REQUEST_BYTES;
   if (length > limit) {
     return text(
       413,

@@ -25,13 +25,15 @@ export function getSchemaEditor(locals: App.Locals): SchemaEditor {
 
 /** Feature 009: what entry forms and lists need about the media folder (null if not set up). */
 export async function mediaInfo(store: ContentStore): Promise<MediaInfo | null> {
-	const { media } = await store.config();
-	if (!media) return null;
+	const { media, storage } = await store.config();
+	const bucket = storage ? { publicUrl: storage.publicUrl, maxSize: storage.maxSize } : null;
+	if (!media) return bucket ? { url: '', files: [], transform: null, bucket } : null;
 	const library = await store.media();
 	return {
 		url: media.url,
 		files: (await library.listed()).map((f) => library.urlOf(f.path.split('/').pop()!)),
-		transform: media.transform ? { quality: media.transform.quality, maxSize: media.transform.maxSize } : null
+		transform: media.transform ? { quality: media.transform.quality, maxSize: media.transform.maxSize } : null,
+		bucket
 	};
 }
 
