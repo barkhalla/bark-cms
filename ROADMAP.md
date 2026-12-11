@@ -63,6 +63,12 @@ Found on the test project: adding one field in Settings rewrote `[Steam, itch.io
 
 Checked against the real GitHub and Netlify on beat-heart-player.com/studio: a GitHub App sign-in, editing as a repo member, Bark's function next to a SvelteKit 2 site. Release: https://github.com/barkhalla/bark-cms/releases/tag/v0.1.0. Left for later: the test project switching to `github:barkhalla/bark-cms#v0.1.0`, and the formatting point above.
 
+## 0.2.0
+
+### 031 · Writing Markdown as formatted text
+
+Decided 2026-12-11 for eldestape, whose long articles are rewritten in a branch so they don't read like AI. `markdown` fields get a ProseMirror editor: bold, quotes and headings shown as they look, toolbar, paste from Docs and Word, "Markdown" to see the source, the text box without JavaScript. Saving without changes gives the same bytes, and only edited blocks are written again, so diffs show just the sentences that changed. `[^n]` and `[TK: …]` survive and stand out. Gate: eldestape's 18 articles come back unchanged. See `specs/031-rich-text/`.
+
 ## After 0.1.0
 
 *(Moved here 2026-12-08: nothing depends on it, and sites without videos or builds don't need it. 0.1.0 is everything that fits in the repo.)*
