@@ -235,6 +235,7 @@ export class ContentStore {
 		const media = await this.images(collection.fields, values, uploads, existing.data);
 		const result = applyValues(collection, existing.data, existing.body, media.values, media.errors, await this.ui());
 		if (!result.ok) return result;
+		keepUnchanged(collection.fields, existing, result);
 
 		const path = pathOf(collection, slug);
 		try {
@@ -452,6 +453,7 @@ export class ContentStore {
 		const errors = { ...media.errors };
 		const result = applyFields(page.fields, existing.data, media.values, errors, { keepEmpty: format !== 'md', t: await this.ui() }, undefined, format === 'md' ? existing.body : undefined);
 		if (Object.keys(errors).length) return { ok: false, errors };
+		if (format === 'md') keepUnchanged(page.fields, existing, result);
 
 		const text =
 			format === 'json'
@@ -553,4 +555,29 @@ function hasText(fields: Field[], data: Frontmatter, body?: string): boolean {
 function serializePage(page: Page, data: Frontmatter, body: string): string {
 	const format = formatOf(page.file);
 	return format === 'json' ? `${JSON.stringify(data, null, 2)}\n` : format === 'yaml' ? stringifyYaml(data, { lineWidth: 0 }) : serializeMarkdown(data, body);
+}
+
+/**
+ * Feature 031: a save without changes leaves the file as it was. An unticked box the
+ * file never had stays out of it, the same choices keep the file's order, and a text
+ * that lost its first new line gets it back: a text box can't start with one.
+ */
+function keepUnchanged(fields: Field[], existing: { data: Record<string, unknown>; body: string }, result: { data: Record<string, unknown>; body?: string }) {
+	for (const f of fields) {
+		const now = result.data[f.name], was = existing.data[f.name];
+		if (f.type === 'boolean' && now === false && !(f.name in existing.data)) delete result.data[f.name];
+		else if (Array.isArray(now) && Array.isArray(was) && sameChoices(now, was)) result.data[f.name] = was;
+		else if (typeof was === 'string' && was === '\n' + now) result.data[f.name] = was;
+	}
+	if (result.body !== undefined && existing.body === '\n' + result.body) result.body = existing.body;
+}
+
+/** Two lists of plain values holding the same items, in any order */
+function sameChoices(a: unknown[], b: unknown[]) {
+	if (a.length !== b.length || a.some((v) => typeof v === 'object' && v !== null)) return false;
+	const rest = [...b];
+	return a.every((v) => {
+		const i = rest.indexOf(v);
+		return i >= 0 && rest.splice(i, 1).length === 1;
+	});
 }

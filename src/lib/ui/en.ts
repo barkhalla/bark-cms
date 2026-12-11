@@ -341,6 +341,21 @@ export const en = {
 	"home.newTab": "opens in a new tab",
 	"home.recent": "Your last pages",
 	"home.everything": "Everything",
+	"md.toolbar": "Formatting",
+	"md.bold": "Bold",
+	"md.italic": "Italic",
+	"md.link": "Link",
+	"md.unlink": "Remove link",
+	"md.heading": "Heading",
+	"md.subheading": "Subheading",
+	"md.quote": "Quote",
+	"md.list": "List",
+	"md.footnote": "Source",
+	"md.footnoteHint": "Adds the next footnote number",
+	"md.formatted": "Formatted",
+	"md.linkAddress": "Link address",
+	"md.addLink": "Add link",
+	"md.cancel": "Cancel",
 } satisfies Record<string, string | ((p: Params) => string)>;
 
 export type Key = keyof typeof en;
