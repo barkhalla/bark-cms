@@ -72,8 +72,11 @@
 
 <svelte:window onkeydown={onKey} />
 
-{#if !data.user}
-	<!-- Sign-in: nothing to navigate to yet -->
+{#if !data.user && page.route.id === '/auth/signin'}
+	<!-- Feature 021: the sign-in page draws its own full-screen layout -->
+	{@render children()}
+{:else if !data.user}
+	<!-- Nothing to navigate to yet -->
 	<div class="alone">
 		<a class="brand" href={resolve('/')} aria-label="Bark CMS"><Logo size={26} /></a>
 		<main>{@render children()}</main>
