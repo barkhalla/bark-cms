@@ -16,6 +16,10 @@ const base = (process.env.BARK_BASE_PATH ?? '').replace(/^\/*|\/*$/g, '').replac
 	| `/${string}`;
 
 export default defineConfig({
+	// SvelteKit's runtime imports these, but they aren't Bark's own dependencies:
+	// with pnpm in a site's project, "cookie" resolved to the site's older 0.6 and
+	// the build failed. Bundled, they come from SvelteKit whatever the layout.
+	ssr: { noExternal: ['cookie', 'devalue', 'esm-env'] },
 	plugins: [
 		sveltekit({
 			compilerOptions: {
