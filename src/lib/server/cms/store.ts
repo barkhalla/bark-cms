@@ -19,6 +19,9 @@ export interface EntrySummary {
 	error?: string;
 }
 
+/** Feature 031: the text a file had when it was read, if the reader kept it. */
+export const sourceOf = (read: object): string | undefined => (read as { source?: string }).source;
+
 export interface Entry {
 	slug: string;
 	title: string;
@@ -178,7 +181,10 @@ export class ContentStore {
 		const file = await this.files.read(pathOf(collection, slug));
 		if (!file) return null;
 		const { data, body } = parseMarkdown(file.text);
-		return { slug, title: titleOf(collection, data, slug), data, body, sha: file.sha };
+		const entry = { slug, title: titleOf(collection, data, slug), data, body, sha: file.sha };
+		// Feature 031: the file as read, so a save keeps what didn't change; not sent to the browser
+		Object.defineProperty(entry, 'source', { value: file.text, enumerable: false });
+		return entry;
 	}
 
 	async create(collectionName: string, values: FieldValues, uploads: Uploads = {}): Promise<SaveResult> {
@@ -233,7 +239,7 @@ export class ContentStore {
 		const path = pathOf(collection, slug);
 		try {
 			await this.files.commit(
-				[...media.changes, { path, text: serializeMarkdown(result.data, result.body) }],
+				[...media.changes, { path, text: serializeMarkdown(result.data, result.body, sourceOf(existing)) }],
 				`Update ${path}`,
 				{ ...media.expect, [path]: sha ?? existing.sha }
 			);
@@ -338,7 +344,9 @@ export class ContentStore {
 		const file = await this.files.read(page.file);
 		// a page whose file doesn't exist yet opens with its defaults
 		if (!file) return { page, data: defaultData(page.fields), body: '', sha: null };
-		return { page, ...parsePage(page, file.text), sha: file.sha };
+		const entry = { page, ...parsePage(page, file.text), sha: file.sha };
+		Object.defineProperty(entry, 'source', { value: file.text, enumerable: false }); // feature 031
+		return entry;
 	}
 
 	/** Feature 024: a page with {locale} in its file, read in every language. */
@@ -450,8 +458,8 @@ export class ContentStore {
 				? `${JSON.stringify(result.data, null, 2)}\n`
 				: format === 'yaml'
 					? stringifyYaml(result.data, { lineWidth: 0 })
-					: serializeMarkdown(result.data, result.body ?? '');
-		if (existing.sha && text === serializePage(page, existing.data, existing.body)) return { ok: true, slug: page.name };
+					: serializeMarkdown(result.data, result.body ?? '', sourceOf(existing));
+		if (existing.sha && (text === sourceOf(existing) || text === serializePage(page, existing.data, existing.body))) return { ok: true, slug: page.name };
 		try {
 			await this.files.commit([...media.changes, { path: page.file, text }], `Update ${page.file}`, {
 				...media.expect,

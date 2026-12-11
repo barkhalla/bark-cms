@@ -1,0 +1,27 @@
+# Feature 031: articles that must come back byte for byte after a save without changes.
+media:
+  folder: static/media
+  url: /media
+
+lists:
+  topics: [ society, economy, science ]
+
+collections:
+  - name: posts
+    label: Articles
+    folder: content/posts
+    fields:
+      - { name: title, label: Title, type: string, required: true }
+      - { name: date, label: Date, type: date, required: true }
+      - { name: excerpt, label: Excerpt, type: text }
+      - { name: topics, label: Topics, type: select, options: topics, multiple: true }
+      - { name: cover, label: Cover, type: image }
+      - { name: sources, label: "Sources (one per line: Title | https://…)", type: text }
+      - { name: draft, label: Draft, type: boolean }
+      - { name: body, label: Text, type: markdown }
+  - name: pages
+    label: Pages
+    folder: content/pages
+    fields:
+      - { name: title, label: Title, type: string, required: true }
+      - { name: body, label: Text, type: markdown }
