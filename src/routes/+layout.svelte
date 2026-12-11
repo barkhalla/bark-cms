@@ -82,11 +82,20 @@
 					</a>
 				{/if}
 				{#if !data.user.local}
-					<form method="POST" action={resolve('/auth/signout')} class="rail-who">
-						<button type="submit" class="avatar" aria-label="Sign out, {data.user.name} ({data.user.role === 'admin' ? 'Admin' : 'Editor'})" title="Sign out">
-							{data.user.name.slice(0, 1).toUpperCase()}
-						</button>
-					</form>
+					<!-- The account menu: a native popover, so it opens without JavaScript too -->
+					<button type="button" class="avatar rail-who" popovertarget="bark-account" aria-label="Account, {data.user.name}">
+						{data.user.name.slice(0, 1).toUpperCase()}
+					</button>
+					<div id="bark-account" class="account" popover data-account-menu>
+						<p class="account-name">{data.user.name}</p>
+						<p class="muted">@{data.user.login}</p>
+						<p class="account-role">
+							{data.user.role === 'admin' ? 'Admin' : 'Editor'}{#if data.user.repo}<span class="muted">{' · '}{data.user.repo}</span>{/if}
+						</p>
+						<form method="POST" action={resolve('/auth/signout')}>
+							<button type="submit" class="signout">Sign out</button>
+						</form>
+					</div>
 				{/if}
 			</nav>
 		{/if}
@@ -348,7 +357,7 @@
 	.who {
 		margin-top: auto;
 		padding-top: 1rem;
-		border-top: 1px solid var(--rule);
+		border-top: 1px solid var(--soft);
 		font-size: 0.85rem;
 	}
 
@@ -396,7 +405,7 @@
 		list-style: none;
 		margin: 0;
 		padding: 0;
-		border-top: 1px solid var(--rule);
+		border-top: 1px solid var(--soft);
 	}
 
 	.placeholder li {
@@ -512,6 +521,68 @@
 
 		.rail-who {
 			margin-top: auto;
+			cursor: pointer;
+		}
+
+		.rail .avatar:hover,
+		.rail .avatar:focus-visible {
+			background: var(--soft);
+		}
+
+		/* opens to the right of the rail, its bottom in line with the avatar's */
+		.account {
+			inset: auto auto 1.25rem 4rem;
+			width: 16rem;
+			margin: 0;
+			padding: 1rem;
+			border: 1px solid var(--rule);
+			border-radius: var(--radius);
+			background: var(--paper);
+			color: var(--ink);
+			box-shadow: 0 8px 24px rgb(0 0 0 / 0.14);
+		}
+
+		.account p {
+			margin: 0;
+			overflow-wrap: anywhere;
+		}
+
+		.account-name {
+			font-weight: 600;
+		}
+
+		.account-role {
+			margin-top: 0.5rem !important;
+			font-family: var(--font-ui);
+			font-size: var(--ui-size);
+		}
+
+		.account form {
+			margin: 0.85rem -0.5rem -0.5rem;
+			padding-top: 0.5rem;
+			border-top: 1px solid var(--soft);
+		}
+
+		/* a menu row, not a call to action */
+		.account .signout {
+			display: block;
+			width: 100%;
+			min-height: 0;
+			padding: 0.45rem 0.5rem;
+			border: 0;
+			border-radius: var(--radius);
+			background: none;
+			color: var(--ink);
+			box-shadow: none;
+			font-family: var(--font-ui);
+			font-size: var(--ui-size);
+			text-align: left;
+			cursor: pointer;
+		}
+
+		.account .signout:hover,
+		.account .signout:focus-visible {
+			background: var(--hover);
 		}
 
 		.rail .avatar {
