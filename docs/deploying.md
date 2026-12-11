@@ -29,7 +29,7 @@ npx bark build --base /admin --out dist/admin [--adapter netlify|node] [--conten
 "build": "<your site's build> && bark build --base /admin --out dist/admin --content src/content"
 ```
 
-Run the site's build first, so it can't clean away the CMS. On Netlify, `bark build` writes the static files to `dist/admin` and a function `bark-render.mjs` that only answers `/admin` and `/admin/*`, so `site.com/` stays your site. `--adapter` defaults to `netlify` when `NETLIFY` is set, otherwise `node`. `--content` lets the build read Settings → Site (live reload).
+Run the site's build first, so it can't clean away the CMS. On Netlify, `bark build` writes the static files to `dist/admin` and a function `bark-render.mjs` that only answers `/admin` and `/admin/*`, so `site.com/` stays your site. `--adapter` defaults to `netlify` when `NETLIFY` is set, otherwise `node`. `--content` lets the build read Settings → Publishing (live reload).
 
 `--base` can be any path (`/studio`, `/cms`): every link, form, redirect, cookie and the GitHub callback follow it.
 

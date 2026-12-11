@@ -50,9 +50,9 @@ Feature: The Panes layout
   @ui
   Scenario: Choosing Panes in Settings
     Given the browser is 1440 by 900 px
-    When the editor opens "/settings" in the browser
+    When the editor opens "/settings/appearance" in the browser
     And they choose the layout "Panes"
-    And they press "Save look"
+    And they press "Save appearance"
     Then the layout is "panes"
     When the editor opens "/posts" in the browser
     Then there is an entries pane

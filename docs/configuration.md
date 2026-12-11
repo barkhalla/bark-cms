@@ -51,7 +51,7 @@ collections:
       - { name: platforms, label: Platforms, type: select, options: platforms, multiple: true }
 ```
 
-A value that isn't an option is refused, except the value an entry already has, so removing an option never loses data. Lists are edited in Settings → Lists. `bark check` reports values outside the options.
+A value that isn't an option is refused, except the value an entry already has, so removing an option never loses data. Lists are edited in Settings → Shared lists. `bark check` reports values outside the options.
 
 ## References to other entries
 
@@ -104,7 +104,7 @@ Limits: PNG, JPEG, GIF, WebP or AVIF, 4 MB each (Netlify functions take 6 MB per
 
 ## Live reload for your site
 
-Every save in Bark is a commit, and the commit rebuilds the site. With **Settings → Site → Live reload** ticked, pages that are open reload by themselves once the new deploy is live.
+Every save in Bark is a commit, and the commit rebuilds the site. With **Settings → Publishing → Live reload** ticked, pages that are open reload by themselves once the new deploy is live.
 
 ```yaml
 site:

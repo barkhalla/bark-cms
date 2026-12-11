@@ -1,11 +1,14 @@
 <script lang="ts">
 	import { afterNavigate } from '$app/navigation';
+	import { fly } from 'svelte/transition';
+	import { cubicOut } from 'svelte/easing';
 	import { resolve } from '$app/paths';
 	import { navigating, page } from '$app/state';
 	import '../app.css';
 	import favicon from '#lib/assets/favicon.svg';
 	import Logo from '#lib/components/Logo.svelte';
 	import Avatar from '#lib/components/Avatar.svelte';
+	import { SETTINGS_MENU } from '#lib/settings-menu.ts';
 	import type { LayoutProps } from './$types';
 
 	let { data, children }: LayoutProps = $props();
@@ -23,6 +26,17 @@
 	);
 	const current = $derived(page.route.id?.startsWith('/[collection]') ? page.params.collection : undefined);
 	const here = (path: string) => page.url.pathname.startsWith(path);
+	// Feature 020: in Settings the sidebar is the settings menu
+	const inSettings = $derived(page.route.id?.startsWith('/settings') ?? false);
+	// Going into Settings the menu slides in from the right; back to content, from the left.
+	// Only an entrance (no exit), so the two menus never stack; none for reduced motion.
+	const slide = (node: Element, { from }: { from: number }) =>
+		fly(node, {
+			x: from,
+			duration: matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 220,
+			easing: cubicOut,
+			opacity: 0
+		});
 
 	// Feature 016: while the next page loads, say so. Opening a collection gets
 	// placeholder rows in the shape of entries; anything else just the line.
@@ -78,7 +92,8 @@
 				{/if}
 				{#if data.user.role === 'admin'}
 					<a href={resolve('/settings')} aria-current={here(resolve('/settings')) ? 'page' : undefined}>
-						<svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3" /><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1" /></svg>
+						<!-- a gear: the sun it replaced read as "switch the theme" -->
+						<svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z" /><circle cx="12" cy="12" r="3" /></svg>
 						<span class="visually-hidden">Settings</span>
 					</a>
 				{/if}
@@ -128,8 +143,21 @@
 				</button>
 			</div>
 
-			{#if data.collections.length > 0}
-				<nav aria-label="Collections" class="group grow">
+			{#if inSettings}
+				<nav aria-label="Settings" class="group grow settings-menu" data-settings-menu in:slide={{ from: 24 }}>
+					<a class="back" href={resolve('/')}><span aria-hidden="true">←</span> Back to content</a>
+					{#each SETTINGS_MENU as group (group.group)}
+						<p class="caption">{group.group}</p>
+						<ul class="links">
+							{#each group.pages as p (p.page)}
+								{@const href = resolve(`/settings/${p.page}`)}
+								<li><a {href} aria-current={here(href) ? 'page' : undefined}>{p.label}</a></li>
+							{/each}
+						</ul>
+					{/each}
+				</nav>
+			{:else if data.collections.length > 0}
+				<nav aria-label="Collections" class="group grow" in:slide={{ from: -24 }}>
 					<p class="caption">Content</p>
 					<div class="filter needs-js">
 						<label class="visually-hidden" for="bark-filter">Find a collection</label>
@@ -150,8 +178,8 @@
 				</nav>
 			{/if}
 
-			{#if data.media || data.user.role === 'admin'}
-				<nav aria-label="Site" class="group">
+			{#if !inSettings && (data.media || data.user.role === 'admin')}
+				<nav aria-label="Site" class="group" in:slide={{ from: -24 }}>
 					<p class="caption">Site</p>
 					<ul class="links">
 						{#if data.media}
@@ -347,6 +375,23 @@
 	:global(html[data-theme='soft']) :is(.collections, .links) a[aria-current='page'] {
 		border-color: var(--rule);
 		box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
+	}
+
+	/* Feature 020: the settings menu */
+	.settings-menu {
+		overflow-y: auto;
+		margin: 0 -0.5rem;
+		padding: 0 0.5rem;
+	}
+
+	.settings-menu .back {
+		margin-bottom: 1.25rem;
+		font-family: var(--font-ui);
+		font-size: var(--ui-size);
+	}
+
+	.settings-menu .links + .caption {
+		margin-top: 1.25rem;
 	}
 
 	.none {

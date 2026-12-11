@@ -6,7 +6,7 @@ Feature: Settings work in the browser without JavaScript
     Given the default blog configuration
 
   Scenario: Adding a collection and a field through Settings
-    Given the editor opens "/settings" in the browser
+    Given the editor opens "/settings/collections?new" in the browser
     When they fill in "Label" with "Games"
     And they press "Add collection"
     Then the page shows "Saved"

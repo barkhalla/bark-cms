@@ -35,9 +35,9 @@ Feature: Live reload for the site
 
   @US1 @ui
   Scenario: The checkbox and the tag to paste
-    Given the editor opens "/settings" in the browser
+    Given the editor opens "/settings/publishing" in the browser
     When they tick "Live reload"
-    And they press "Save site settings"
+    And they press "Save publishing"
     Then live reload is on
     And the page shows the script tag for "/live-reload.js"
 
