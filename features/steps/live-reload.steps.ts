@@ -104,3 +104,12 @@ Then(/^the page has (not )?reloaded$/, function (this: BarkWorld, not?: string) 
 After(async function (this: BarkWorld) {
 	if (this.siteServer) await new Promise((r) => this.siteServer!.close(r));
 });
+
+// The canvas "Bark — Publishing settings, three fixes", version A: the button
+// used to sit on the checkbox's line when live reload was off.
+Then('{string} is on its own line under {string}', async function (this: BarkWorld, button: string, label: string) {
+	const field = await this.page!.getByLabel(label, { exact: true }).boundingBox();
+	const save = await this.page!.getByRole('button', { name: button }).boundingBox();
+	assert.ok(field && save, 'both should be on the page');
+	assert.ok(save.y >= field.y + field.height, `the button (top ${save.y}) should be below the checkbox (bottom ${field.y + field.height})`);
+});
