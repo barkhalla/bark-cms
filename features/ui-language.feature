@@ -21,11 +21,12 @@ Feature: Bark's interface in English, German and Spanish
     And the editor opens "/posts" in the browser
     Then the interface language is "en"
 
-  Scenario: The admin chooses Español in Settings, and it wins over the browser
+  Scenario: The admin chooses Español in Settings (shown in German), and it wins over the browser
     Given the browser's language is "de-DE"
     And the editor opens "/settings/appearance" in the browser
+    Then the page shows "Sprache von Bark"
     When they choose the language "Español"
-    And they press "Save language"
+    And they press "Sprache speichern"
     Then bark.config.yml has the site language "es"
     When the editor opens "/posts" in the browser
     Then the interface language is "es"
@@ -35,8 +36,8 @@ Feature: Bark's interface in English, German and Spanish
     Given the site's language is "es"
     And the browser's language is "de-DE"
     And the editor opens "/settings/appearance" in the browser
-    When they choose the language "Each person's browser"
-    And they press "Save language"
+    When they choose the language "El navegador de cada persona"
+    And they press "Guardar idioma"
     Then bark.config.yml has no site language
     When the editor opens "/posts" in the browser
     Then the interface language is "de"

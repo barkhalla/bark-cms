@@ -1,5 +1,5 @@
 import { stringifyLike } from './yaml-style.ts';
-import { LANG_NAMES, type Lang } from '../../ui/index.ts';
+import { isLang, LANG_NAMES, translate, translator, type Key, type Lang, type Params, type T } from '../../ui/index.ts';
 import { isMap, isSeq, parseDocument, type Document, type YAMLMap, type YAMLSeq } from 'yaml';
 import { CONFIG_FILE, ConfigError, DEFAULT_LOOK, RESERVED, validateConfig, type Config, type FieldType, type Look } from './config';
 import { ConflictError, joinPath, type Change, type Expect, type Files } from './files';
@@ -30,8 +30,15 @@ export interface FieldInput {
 	preview?: boolean;
 }
 
-/** Thrown inside an operation to stop it with a message for the editor. */
-class Refused extends Error {}
+/** Thrown inside an operation to stop it with a message for the editor (feature 029: a key, translated when returned). */
+class Refused extends Error {
+	constructor(
+		readonly key: Key,
+		readonly params: Params = {}
+	) {
+		super(translate('en', key, params));
+	}
+}
 
 export const CONFLICT =
 	'The configuration was changed elsewhere — reload to see the latest version';
@@ -50,7 +57,23 @@ type SideEffect = () => Promise<{ changes: Change[]; expect: Expect }>;
  * version check → change → validate → content changes → ONE commit.
  */
 export class SchemaEditor {
-	constructor(readonly files: Files) {}
+	/** Feature 029: `lang` is the browser's language; the site's language (site.language) comes first */
+	constructor(
+		readonly files: Files,
+		readonly lang: Lang | null = null
+	) {}
+
+	/** Feature 029: the language of the messages a change returns */
+	private async ui(): Promise<T> {
+		let site: Lang | null = null;
+		try {
+			const language = (parseDocument((await this.read()).text).toJS() as { site?: { language?: unknown } } | null)?.site?.language;
+			if (isLang(language)) site = language;
+		} catch {
+			// no readable configuration: the browser's language
+		}
+		return translator(site ?? this.lang ?? 'en');
+	}
 
 	async version(): Promise<string> {
 		return (await this.read()).sha;
@@ -69,14 +92,14 @@ export class SchemaEditor {
 		let created = '';
 		const result = await this.apply(opts, `Add collection "${input.label}"`, (doc, before) => {
 			const label = input.label.trim();
-			if (!label) throw new Refused('Label is required');
+			if (!label) throw new Refused('settings.labelRequired');
 			const name = input.name?.trim() || slugify(label);
 			created = name;
 			if (RESERVED.includes(name)) {
-				throw new Refused(`The collection name "${name}" is reserved`);
+				throw new Refused('settings.reserved', { name });
 			}
 			if (before.collections.some((c) => c.name === name)) {
-				throw new Refused(`A collection named "${name}" already exists`);
+				throw new Refused('settings.collectionExists', { name });
 			}
 			const collection = doc.createNode({
 				name,
@@ -111,7 +134,7 @@ export class SchemaEditor {
 				const node = findCollection(doc, name);
 				const current = before.collections.find((c) => c.name === name)!;
 				if (input.label !== undefined) {
-					if (!input.label.trim()) throw new Refused('Label is required');
+					if (!input.label.trim()) throw new Refused('settings.labelRequired');
 					node.set('label', input.label.trim());
 				}
 				const folder = input.folder?.trim().replace(/^\.?\/+|\/+$/g, '');
@@ -124,7 +147,7 @@ export class SchemaEditor {
 				// FR-108: move the files, but never into a folder that has files
 				if (!move) return { changes: [], expect: {} };
 				if ((await this.files.readDir(move.to)).length > 0) {
-					throw new Refused(`Folder "${move.to}" already contains files`);
+					throw new Refused('settings.folderHasFiles', { folder: move.to });
 				}
 				const changes: Change[] = [];
 				const expect: Expect = {};
@@ -147,7 +170,7 @@ export class SchemaEditor {
 				c.fields.filter((f) => f.type === 'reference' && f.collection === name).map((f) => `${c.name}.${f.name}`)
 			);
 			const label = before.collections.find((c) => c.name === name)?.label ?? name;
-			if (users.length) throw new Refused(`${label} is used by ${users.join(', ')}: change those fields first`);
+			if (users.length) throw new Refused('settings.collectionUsed', { label, users: users.join(', ') });
 			const items = collections(doc).items;
 			items.splice(items.indexOf(findCollection(doc, name)), 1);
 		});
@@ -158,7 +181,7 @@ export class SchemaEditor {
 	addField(collection: string, input: FieldInput, opts: SchemaOptions = {}): Promise<SchemaResult> {
 		return this.apply(opts, `Add field "${input.label}" to "${collection}"`, (doc) => {
 			const label = input.label?.trim() ?? '';
-			if (!label) throw new Refused('Label is required');
+			if (!label) throw new Refused('settings.labelRequired');
 			const fields = findFields(doc, collection);
 			const type = input.type ?? 'string';
 			const node = doc.createNode({
@@ -186,7 +209,7 @@ export class SchemaEditor {
 			(doc, before) => {
 				const node = findField(doc, collection, fieldName);
 				if (input.label !== undefined) {
-					if (!input.label.trim()) throw new Refused('Label is required');
+					if (!input.label.trim()) throw new Refused('settings.labelRequired');
 					node.set('label', input.label.trim());
 				}
 				if (input.type !== undefined) node.set('type', input.type);
@@ -238,9 +261,9 @@ export class SchemaEditor {
 	setList(name: string, items: string[], opts: SchemaOptions = {}): Promise<SchemaResult> {
 		return this.apply(opts, `Update list "${name}"`, (doc) => {
 			const key = name.trim();
-			if (!key) throw new Refused('The list needs a name');
+			if (!key) throw new Refused('settings.listNeedsName');
 			const clean = items.map((i) => i.trim()).filter(Boolean);
-			if (!clean.length) throw new Refused(`The list "${key}" needs at least one item`);
+			if (!clean.length) throw new Refused('settings.listNeedsItem', { name: key });
 			const seq = doc.createNode(clean) as YAMLSeq;
 			seq.flow = true;
 			topMap(doc, 'lists').set(key, seq);
@@ -254,9 +277,9 @@ export class SchemaEditor {
 			const users = before.collections.flatMap((c) =>
 				c.fields.filter((f) => f.list === name).map((f) => `${c.name}.${f.name}`)
 			);
-			if (users.length) throw new Refused(`The list "${name}" is used by ${users.join(', ')}`);
+			if (users.length) throw new Refused('settings.listUsed', { name, users: users.join(', ') });
 			const lists = doc.get('lists');
-			if (!isMap(lists) || !lists.has(name)) throw new Refused(`Unknown list "${name}"`);
+			if (!isMap(lists) || !lists.has(name)) throw new Refused('settings.unknownList', { name });
 			lists.delete(name);
 			if (lists.items.length === 0) doc.delete('lists');
 		});
@@ -276,7 +299,7 @@ export class SchemaEditor {
 	setTransform(input: { on: boolean; quality: string; maxSize: string }, opts: SchemaOptions = {}): Promise<SchemaResult> {
 		return this.apply(opts, `Turn photo resizing ${input.on ? 'on' : 'off'}`, (doc) => {
 			const media = doc.get('media');
-			if (!isMap(media)) throw new Refused('Set the media folder first');
+			if (!isMap(media)) throw new Refused('settings.mediaFirst');
 			if (!input.on) {
 				media.delete('transform');
 				return;
@@ -347,7 +370,7 @@ export class SchemaEditor {
 	async saveRaw(text: string, opts: SchemaOptions = {}): Promise<SchemaResult> {
 		try {
 			const current = await this.read();
-			if (opts.version && opts.version !== current.sha) throw new Refused(CONFLICT);
+			if (opts.version && opts.version !== current.sha) throw new Refused('settings.conflict');
 			const doc = parseDocument(text);
 			if (doc.errors.length) {
 				throw new ConfigError(`Config is not valid YAML: ${doc.errors[0].message}`);
@@ -360,7 +383,7 @@ export class SchemaEditor {
 			);
 			return { ok: true };
 		} catch (e) {
-			return failure(e);
+			return failure(e, await this.ui());
 		}
 	}
 
@@ -374,7 +397,7 @@ export class SchemaEditor {
 	): Promise<SchemaResult> {
 		try {
 			const current = await this.read();
-			if (opts.version && opts.version !== current.sha) throw new Refused(CONFLICT);
+			if (opts.version && opts.version !== current.sha) throw new Refused('settings.conflict');
 			const doc = parseDocument(current.text);
 			const before = validateConfig(doc.toJS());
 			change(doc, before);
@@ -387,7 +410,7 @@ export class SchemaEditor {
 			);
 			return { ok: true };
 		} catch (e) {
-			return failure(e);
+			return failure(e, await this.ui());
 		}
 	}
 
@@ -413,9 +436,7 @@ export class SchemaEditor {
 		const clashes = files.filter((f) => to in f.data).map((f) => slugOf(f.path));
 		if (clashes.length) {
 			const n = clashes.length;
-			throw new Refused(
-				`Can't rename: ${n} ${n === 1 ? 'entry already has' : 'entries already have'} "${to}" (${clashes.join(', ')})`
-			);
+			throw new Refused('settings.renameClash', { n, key: to, entries: clashes.join(', ') });
 		}
 
 		const changes: Change[] = [];
@@ -434,9 +455,10 @@ export class SchemaEditor {
 
 // --- helpers -----------------------------------------------------------------
 
-function failure(e: unknown): SchemaResult {
-	if (e instanceof Refused || e instanceof ConfigError) return { ok: false, error: e.message };
-	if (e instanceof ConflictError) return { ok: false, error: CONFLICT };
+function failure(e: unknown, t: T): SchemaResult {
+	if (e instanceof Refused) return { ok: false, error: t(e.key, e.params) };
+	if (e instanceof ConfigError) return { ok: false, error: e.message };
+	if (e instanceof ConflictError) return { ok: false, error: t('settings.conflict') };
 	throw e;
 }
 
@@ -502,7 +524,7 @@ function topMap(doc: Document, key: string): YAMLMap {
 }
 
 function requireConfirmation(opts: SchemaOptions) {
-	if (!opts.confirmed) throw new Refused('Tick the box to confirm.');
+	if (!opts.confirmed) throw new Refused('settings.tickToConfirm');
 }
 
 function collections(doc: Document): YAMLSeq {
@@ -513,7 +535,7 @@ function collections(doc: Document): YAMLSeq {
 
 function findCollection(doc: Document, name: string): YAMLMap {
 	const node = collections(doc).items.find((c) => isMap(c) && c.get('name') === name);
-	if (!node) throw new Refused(`Unknown collection "${name}"`);
+	if (!node) throw new Refused('settings.unknownCollection', { name });
 	return node as YAMLMap;
 }
 
@@ -523,6 +545,6 @@ function findFields(doc: Document, collection: string): YAMLSeq {
 
 function findField(doc: Document, collection: string, field: string): YAMLMap {
 	const node = findFields(doc, collection).items.find((f) => isMap(f) && f.get('name') === field);
-	if (!node) throw new Refused(`Unknown field "${field}" in collection "${collection}"`);
+	if (!node) throw new Refused('settings.unknownField', { field, collection });
 	return node as YAMLMap;
 }

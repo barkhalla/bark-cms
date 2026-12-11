@@ -331,4 +331,4 @@ site:
   language: es   # en, de or es
 ```
 
-Without it ("Each person's browser"), everyone sees their browser's language, or English when Bark doesn't have that language. The sign-in page always follows the browser, because the configuration can't be read before signing in. Your site's content is never translated: this only changes Bark itself. The Settings pages and configuration errors stay in English for now, since only admins see them.
+Without it ("Each person's browser"), everyone sees their browser's language, or English when Bark doesn't have that language. The sign-in page always follows the browser, because the configuration can't be read before signing in. Your site's content is never translated: this only changes Bark itself. Settings is translated too. Only the messages about mistakes in `bark.config.yml` itself stay in English.

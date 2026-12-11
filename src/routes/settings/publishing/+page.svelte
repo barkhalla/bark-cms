@@ -1,39 +1,40 @@
 <script lang="ts">
+	import { ui } from '#lib/ui/context.ts';
 	import type { PageProps } from './$types';
 
 	let { data, form }: PageProps = $props();
+	const { t } = ui();
 
 	const errorFor = (action: string) => (form?.action === action ? form.error : undefined);
 </script>
 
-<p class="crumb-line">Settings / Site</p>
+<p class="crumb-line">{t('nav.settings')} / {t('settings.group.site')}</p>
 <div class="head">
-	<h1>Publishing</h1>
+	<h1>{t('settings.publishing')}</h1>
 </div>
-<p class="lead">Every save in Bark is a commit, and the commit rebuilds your site. With live reload, pages that are open reload by themselves once the new version is live.</p>
+<p class="lead">{t('settings.pub.lead')}</p>
 
 {#if data.saved && !form?.error}
-	<p class="notice" role="status">Saved.</p>
+	<p class="notice" role="status">{t('save.savedDot')}</p>
 {/if}
 
 <form method="POST" action="?/saveSite" class="panel">
 	{#if errorFor('saveSite')}<p class="notice" role="alert">{errorFor('saveSite')}</p>{/if}
 	<input type="hidden" name="version" value={data.version} />
 	<label class="check-line">
-		<input type="checkbox" name="liveReload" checked={data.liveReload} aria-describedby="live-reload-hint" /> Live reload
+		<input type="checkbox" name="liveReload" checked={data.liveReload} aria-describedby="live-reload-hint" /> {t('settings.pub.live')}
 	</label>
-	<p class="muted small indent" id="live-reload-hint">Open pages of your site reload by themselves once a save is live.</p>
+	<p class="muted small indent" id="live-reload-hint">{t('settings.pub.liveHint')}</p>
 	{#if data.liveReload}
 		<div class="indent setup">
-			<p class="small">Add this line to your site's HTML once, for example before <code>&lt;/body&gt;</code>:</p>
+			<p class="small">{t('settings.pub.addLine')} <code>&lt;/body&gt;</code>:</p>
 			<pre class="snippet"><code>&lt;script src="{data.liveReloadSrc}" defer&gt;&lt;/script&gt;</code></pre>
 			<p class="muted small">
-				Your build needs <code>bark build … --content &lt;your content folder&gt;</code>, so it can read
-				this setting.
+				{t('settings.pub.buildNeeds')} <code>bark build … --content &lt;{t('settings.pub.contentFolder')}&gt;</code>{t('settings.pub.soItReads')}
 			</p>
 		</div>
 	{/if}
-	<button type="submit" class="save">Save publishing</button>
+	<button type="submit" class="save">{t('settings.pub.save')}</button>
 </form>
 
 <style>
