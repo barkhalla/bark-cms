@@ -35,7 +35,8 @@ export default defineConfig({
 					'script-src': ['self'],
 					// Svelte style: directives and the app.html wrapper use style attributes.
 					'style-src': ['self', 'unsafe-inline'],
-					'img-src': ['self', 'data:'],
+					// Feature 018: people's GitHub avatars (FR-1807)
+					'img-src': ['self', 'data:', 'https://avatars.githubusercontent.com'],
 					'font-src': ['self'],
 					'connect-src': ['self'],
 					'form-action': ['self'],

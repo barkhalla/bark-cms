@@ -10,7 +10,7 @@ A built server never falls back to local mode on its own. Without `GITHUB_REPO` 
 - Session in an encrypted cookie (AES-256-GCM), `HttpOnly`, `SameSite=Lax`, `Secure` on HTTPS, 8 hours, sent only to the CMS path, never to the public site.
 - OAuth `state`; after sign-in Bark only redirects inside the CMS. If GitHub refuses the sign-in (for example a wrong client secret), the person sees a message on the sign-in page and the cause goes to the server log.
 - SvelteKit's CSRF check refuses form posts from other sites.
-- Every response carries a Content-Security-Policy (only the CMS's own scripts, `frame-ancestors 'none'`), `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: same-origin` and `X-Robots-Tag: noindex, nofollow`.
+- Every response carries a Content-Security-Policy (only the CMS's own scripts, images only from the CMS and from `avatars.githubusercontent.com` for people's GitHub pictures, `frame-ancestors 'none'`), `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: same-origin` and `X-Robots-Tag: noindex, nofollow`.
 - Requests over 512 KB are refused with 413; forms with an image upload may be 4 MB + 64 KB. On a self-hosted Node server, also set `BODY_SIZE_LIMIT=5M`: adapter-node refuses bodies over 512 KB on its own.
 - Uploaded images are checked by their bytes (PNG, JPEG, GIF, WebP, AVIF). SVG is refused, because it can carry scripts.
 - Paths can't leave the content folder: slugs and collection folders refuse `..` and `/`.

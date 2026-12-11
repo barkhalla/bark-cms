@@ -32,7 +32,9 @@ const SERVERS = {
 			GITHUB_CLIENT_ID: 'test-client',
 			GITHUB_CLIENT_SECRET: 'test-secret',
 			SESSION_SECRET: 'test-session-secret-that-is-long-enough',
-			BODY_SIZE_LIMIT: '5M'
+			BODY_SIZE_LIMIT: '5M',
+			// Feature 018: lets each scenario start with nobody editing
+			BARK_TEST_HOOKS: '1'
 		}
 	}
 } as const;
@@ -83,7 +85,23 @@ Before({ tags: '@ui' }, async function (this: BarkWorld, { pickle }) {
 
 After({ tags: '@ui' }, async function (this: BarkWorld) {
 	await this.page?.context().close();
+	for (const other of Object.values(this.others)) await other.context().close();
+	this.others = {};
+	// Feature 018: the server keeps who is editing in memory, across scenarios
+	if (this.backendOverride === 'github') await fetch(this.baseUrl + '/__test/reset', { method: 'POST', headers: { origin: this.origin } }).catch(() => {});
 });
+
+/** Feature 018: another person in their own browser, signed in as `login`. */
+export async function openAs(world: BarkWorld, login: string, js = false) {
+	const context = await browser!.newContext({ javaScriptEnabled: js });
+	const page = await context.newPage();
+	fakeGitHub.browserUser = login;
+	await page.goto(world.baseUrl + '/');
+	await page.getByRole('link', { name: 'Sign in with GitHub' }).click();
+	await page.waitForLoadState();
+	world.others[login] = page;
+	return page;
+}
 
 AfterAll(async function () {
 	await browser?.close();

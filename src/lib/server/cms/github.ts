@@ -197,8 +197,8 @@ export async function fetchRole(repo: GitHubRepo, token: string): Promise<Role |
 }
 
 export async function fetchUser(api: string, token: string) {
-	const { data } = await call<{ login: string; name: string | null }>(api, token, 'GET', '/user');
-	return { login: data.login, name: data.name || data.login };
+	const { data } = await call<{ login: string; name: string | null; avatar_url?: string | null }>(api, token, 'GET', '/user');
+	return { login: data.login, name: data.name || data.login, avatar: data.avatar_url ?? null };
 }
 
 export async function exchangeCode(opts: {
@@ -226,7 +226,12 @@ export async function exchangeCode(opts: {
 /** Commits that touched a file, newest first (US4). */
 export async function fetchHistory(repo: GitHubRepo, token: string, path: string) {
 	const { data } = await call<
-		{ sha: string; commit: { message: string; author: { name: string; date: string } } }[]
+		{
+			sha: string;
+			commit: { message: string; author: { name: string; date: string } };
+			/** the GitHub account, when the commit's email belongs to one */
+			author?: { login: string; avatar_url: string } | null;
+		}[]
 	>(
 		repo.api,
 		token,
@@ -237,6 +242,8 @@ export async function fetchHistory(repo: GitHubRepo, token: string, path: string
 		sha: c.sha,
 		message: c.commit.message.split('\n')[0],
 		author: c.commit.author.name,
+		login: c.author?.login ?? null,
+		avatar: c.author?.avatar_url ?? null,
 		date: c.commit.author.date
 	}));
 }

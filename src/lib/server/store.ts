@@ -1,6 +1,6 @@
 import { resolve } from 'node:path';
 import { BARK_ROOT } from '$app/env/private';
-import { ContentStore, GitHubFiles, LocalFiles, SchemaEditor, type Files } from './cms/index.ts';
+import { ContentStore, fetchHistory, GitHubFiles, LocalFiles, SchemaEditor, type Files } from './cms/index.ts';
 import { githubRepo } from './auth.ts';
 import type { MediaInfo } from '../media.ts';
 
@@ -29,4 +29,19 @@ export async function mediaInfo(store: ContentStore): Promise<MediaInfo | null> 
 	if (!media) return null;
 	const library = await store.media();
 	return { url: media.url, files: (await library.listed()).map((f) => library.urlOf(f.path.split('/').pop()!)) };
+}
+
+/**
+ * Feature 018 (FR-1801): who last changed a file, for the conflict message.
+ * Null in local mode, or when GitHub can't say.
+ */
+export async function lastChange(locals: App.Locals, path: string) {
+	const repo = githubRepo();
+	if (!repo || !locals.user?.token) return null;
+	try {
+		const [latest] = await fetchHistory(repo, locals.user.token, path);
+		return latest ? { name: latest.author, login: latest.login, avatar: latest.avatar, date: latest.date } : null;
+	} catch {
+		return null;
+	}
 }

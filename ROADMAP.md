@@ -15,6 +15,10 @@ The design is the canvas "Bark CMS — sidebar layouts" (claude.ai artifact). Fo
 - **016 · Saving and loading states** ✅ built: nothing changed, unsaved, saving, saved, didn't save; a progress line and placeholder rows while pages load.
 - **017 · Panes layout** ✅ built: collections, entries and the editor side by side; Settings → Look: Layout.
 
+### 018 · Who is editing ✅ built
+
+Decided 2026-12-11, before 0.1.0. Opening an entry someone else is editing shows their avatar and opens it read-only, with "Edit anyway"; the entries list shows who is editing what; a refused save says who saved in between and keeps what was typed. A hint, not a lock. Stored in Netlify Blobs on Netlify, in memory on a Node server. See `specs/018-editing-presence/`.
+
 ### 008 · `select` fields and shared lists ✅ built
 
 See `specs/008-select-fields/`. Still open from the original idea: a `reference` type that points to entries of another collection (e.g. a character's home location).

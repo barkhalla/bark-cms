@@ -9,6 +9,7 @@ export const load: LayoutServerLoad = async ({ locals }) => {
 		? {
 				name: locals.user.name,
 				login: locals.user.login,
+				avatar: locals.user.avatar,
 				role: locals.user.role,
 				local: !locals.user.token,
 				repo: githubRepo()?.repo ?? null

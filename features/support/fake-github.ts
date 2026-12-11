@@ -23,6 +23,8 @@ interface Commit {
 	files: Map<string, Buffer>;
 	message: string;
 	author: string;
+	/** the GitHub account behind the commit, if any */
+	login?: string;
 	date: string;
 }
 
@@ -118,9 +120,9 @@ export class FakeGitHub {
 		return this.commits.get(this.head)!;
 	}
 
-	private addCommit(parent: string | null, files: Map<string, Buffer>, message: string, author: string) {
+	private addCommit(parent: string | null, files: Map<string, Buffer>, message: string, author: string, login?: string) {
 		const sha = createHash('sha1').update(randomBytes(16)).digest('hex');
-		this.commits.set(sha, { sha, parent, files, message, author, date: new Date().toISOString() });
+		this.commits.set(sha, { sha, parent, files, message, author, login, date: new Date().toISOString() });
 		return sha;
 	}
 
@@ -239,7 +241,7 @@ export class FakeGitHub {
 		}
 
 		if (p === `${repoBase}/git/commits` && req.method === 'POST') {
-			const sha = this.addCommit(body.parents[0], this.trees.get(body.tree)!, body.message, user.name);
+			const sha = this.addCommit(body.parents[0], this.trees.get(body.tree)!, body.message, user.name, user.login);
 			return send(res, 201, { sha });
 		}
 
@@ -254,7 +256,16 @@ export class FakeGitHub {
 
 		if (p === `${repoBase}/commits` && req.method === 'GET') {
 			const path = url.searchParams.get('path')!;
-			return send(res, 200, this.history(path).map((c) => ({ sha: c.sha, commit: { message: c.message, author: { name: c.author, date: c.date } } })));
+			return send(
+				res,
+				200,
+				this.history(path).map((c) => ({
+					sha: c.sha,
+					commit: { message: c.message, author: { name: c.author, date: c.date } },
+					// no avatar_url: tests stay offline, people show as their initial
+					author: c.login ? { login: c.login, avatar_url: null } : null
+				}))
+			);
 		}
 
 		return send(res, 404, { message: `Fake GitHub has no route for ${req.method} ${p}` });

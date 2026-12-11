@@ -74,11 +74,15 @@ If the public site is built from the content repo, every save in Bark is a commi
 
 If Netlify keeps serving an older Bark after you update it, use **Trigger deploy → Clear cache and deploy site** once.
 
+**Who is editing.** When someone opens an entry, the others see their avatar on it and get it read-only, with "Edit anyway". On Netlify Bark keeps this in [Netlify Blobs](https://docs.netlify.com/build/data-and-storage/netlify-blobs/), store `bark-presence`; it is on for every site and needs no setup. It is a hint, not a lock: a refused save is still what stops two people from overwriting each other.
+
 **Before going live**, walk through the checklist in [`specs/011-production-hardening/quickstart.md`](../specs/011-production-hardening/quickstart.md) against the real GitHub and Netlify.
 
 ## A Node server
 
 `bark build --adapter node --out cms-server --base /studio` writes a plain Node server: start it with `node cms-server`. Set the same environment variables as above, and also `BODY_SIZE_LIMIT=5M`, because adapter-node refuses bodies over 512 KB on its own and image uploads may be 4 MB.
+
+On a Node server, who is editing is kept in the server's memory. That works for one server process; behind several processes each one only knows its own visitors, and people may edit the same entry without a warning (saves are still checked).
 
 ## Versions
 
