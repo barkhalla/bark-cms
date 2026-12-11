@@ -71,6 +71,12 @@ Decided 2026-12-11 for eldestape, whose long articles are rewritten in a branch 
 
 Done 2026-12-11: eldestape's 18 files, saved from the editor with and without JavaScript, come back byte for byte, and every text shows fully formatted. A sweep of 4,567 Markdown files (Bark's specs, the brain, every app and game, Unity's package docs) reads back byte for byte; an edited block only ever changes how it's written, never what it says.
 
+## 0.3.0
+
+### 032 · Badges in the entry list
+
+Asked 2026-12-11 for eldestape ("show something when borrador or when live") and tre-assets ("Needs fix", "Provisional"). Any yes/no or choice field can show in the list as a small label, with a filter above the list. See `specs/032-list-badges/`.
+
 ## After 0.1.0
 
 *(Moved here 2026-12-08: nothing depends on it, and sites without videos or builds don't need it. 0.1.0 is everything that fits in the repo.)*
