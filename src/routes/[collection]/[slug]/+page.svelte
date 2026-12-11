@@ -7,6 +7,7 @@
 	import { SaveState } from '#lib/save-state.svelte.ts';
 	import { onMount } from 'svelte';
 	import { ui } from '#lib/ui/context.ts';
+	import { remember } from '#lib/recent.ts';
 	import type { PageProps } from './$types';
 
 	let { data, form }: PageProps = $props();
@@ -51,6 +52,15 @@
 			removeEventListener('pagehide', bye);
 			bye(); // another entry, or away from the editor
 		};
+	});
+
+	// Feature 030: for the home page's "Continue" and "Your last pages"
+	$effect(() => {
+		remember({
+			href: resolve('/[collection]/[slug]', { collection: data.collection.name, slug: data.entry.slug }),
+			label: data.entry.title,
+			collection: data.collection.label
+		});
 	});
 
 	// Feature 016

@@ -39,13 +39,14 @@ export async function mediaInfo(store: ContentStore): Promise<MediaInfo | null> 
 
 /**
  * Feature 018 (FR-1801): who last changed a file, for the conflict message.
+ * Feature 030: path "" = anything in the content, for the home page.
  * Null in local mode, or when GitHub can't say.
  */
 export async function lastChange(locals: App.Locals, path: string) {
 	const repo = githubRepo();
 	if (!repo || !locals.user?.token) return null;
 	try {
-		const [latest] = await fetchHistory(repo, locals.user.token, path);
+		const [latest] = await fetchHistory(repo, locals.user.token, path, 1);
 		return latest ? { name: latest.author, login: latest.login, avatar: latest.avatar, date: latest.date } : null;
 	} catch {
 		return null;

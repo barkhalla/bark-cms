@@ -7,6 +7,7 @@ import { inLocale } from '#lib/server/cms/config.ts';
 import { localesOf, localizedFields, missing } from '#lib/i18n.ts';
 import { getStore, lastChange, mediaInfo } from '#lib/server/store.ts';
 import { editing, leave, PRESENCE_RENEW_MS, touch } from '#lib/server/presence.ts';
+import { ago } from '#lib/ui/ago.ts';
 import type { Actions, PageServerLoad } from './$types';
 import { resolve } from '$app/paths';
 
@@ -173,15 +174,4 @@ async function presence(locals: App.Locals, collection: string, slug: string, ed
 	const readOnly = others.length > 0 && !editAnyway && !mine;
 	if (!readOnly) await touch(collection, slug, { login: me.login, name: me.name, avatar: me.avatar });
 	return { editing: others, readOnly, renewMs: PRESENCE_RENEW_MS };
-}
-
-/** "2 minutes ago", "vor 2 Minuten", for the conflict message (feature 029: in the interface language) */
-function ago(date: string, lang: Lang) {
-	const s = Math.max(0, Math.round((Date.now() - Date.parse(date)) / 1000));
-	if (Number.isNaN(s)) return '';
-	if (s < 60) return translate(lang, 'time.justNow');
-	const rtf = new Intl.RelativeTimeFormat(lang, { numeric: 'always' });
-	if (s < 3600) return rtf.format(-Math.floor(s / 60), 'minute');
-	if (s < 86400) return rtf.format(-Math.floor(s / 3600), 'hour');
-	return rtf.format(-Math.floor(s / 86400), 'day');
 }

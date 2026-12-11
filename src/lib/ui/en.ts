@@ -327,6 +327,20 @@ export const en = {
 	"settings.field.needsMedia": "Image fields need a media folder. Set it first in",
 	"settings.field.removeBody": "The field disappears from the form. Existing entries keep their values in their files, so you can add it back later.",
 	"settings.field.remove": "Remove field",
+	"home.hello": "Hi, {name}",
+	"home.welcome": "Hello",
+	"home.lastSaved": "Last saved by {name}, {ago}.",
+	"home.todo": "To do",
+	"home.missing": (p) => (Number(p.n) === 1 ? `${String(p.page)}: ${String(p.n)} text missing in ${String(p.language)}` : `${String(p.page)}: ${String(p.n)} texts missing in ${String(p.language)}`),
+	"home.fill": "Fill in",
+	"home.editing": (p) => (Number(p.n) === 1 ? `${String(p.names)} is editing ${String(p.page)}` : `${String(p.names)} are editing ${String(p.page)}`),
+	"home.open": "Open",
+	"home.continue": "Continue: {page}",
+	"home.start": "Start with {page}",
+	"home.viewSite": "View the site",
+	"home.newTab": "opens in a new tab",
+	"home.recent": "Your last pages",
+	"home.everything": "Everything",
 } satisfies Record<string, string | ((p: Params) => string)>;
 
 export type Key = keyof typeof en;

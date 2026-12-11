@@ -111,13 +111,19 @@ export function editing(collection: string, slug: string, except: string): Promi
 }
 
 /** slug → the others editing it, for the entries of one collection (FR-1805). */
-export function editingIn(collection: string, except: string): Promise<Record<string, Editor[]>> {
+export async function editingIn(collection: string, except: string): Promise<Record<string, Editor[]>> {
+	const all = await editingAll(except, `${collection}/`);
+	return Object.fromEntries(Object.entries(all).map(([key, editors]) => [key.slice(collection.length + 1), editors]));
+}
+
+/** "collection/slug" → the others editing it, everywhere (feature 030: the home page's list). */
+export function editingAll(except: string, prefix = ''): Promise<Record<string, Editor[]>> {
 	return safely({}, async () => {
 		const b = open();
 		const out: Record<string, Editor[]> = {};
-		for (const key of await b.keys(`${collection}/`)) {
+		for (const key of await b.keys(prefix)) {
 			const others = fresh(await b.get(key)).filter((e) => e.login !== except);
-			if (others.length) out[key.slice(collection.length + 1)] = others;
+			if (others.length) out[key] = others;
 		}
 		return out;
 	});
