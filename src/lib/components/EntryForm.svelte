@@ -7,6 +7,8 @@
 	import type { SubmitFunction } from '$app/forms';
 	import { applyOp, findList, KEY, parseOp, readForm, type Values } from '#lib/structures.ts';
 	import Fields, { type FormContext } from './Fields.svelte';
+	import Translations from './Translations.svelte';
+	import type { Locale } from '#lib/i18n.ts';
 
 	interface Props {
 		fields: Field[];
@@ -27,6 +29,8 @@
 		open?: Record<string, string>;
 		/** Feature 022: a single page has no title field */
 		titled?: boolean;
+		/** Feature 024: a page in several languages; `fields` then has a group per language */
+		translation?: { fields: Field[]; locales: Locale[]; default: string; active: string; onlyMissing: boolean } | null;
 	}
 
 	let {
@@ -40,7 +44,8 @@
 		save,
 		readOnly = false,
 		open = {},
-		titled = true
+		titled = true,
+		translation = null
 	}: Props = $props();
 
 	/** Feature 022: what the form holds, so items can be added and moved in the page */
@@ -121,8 +126,8 @@
 
 	/** Feature 014: these go to the details column, the rest stays in the main one */
 	const DETAIL_TYPES = ['date', 'select', 'reference', 'boolean', 'number'];
-	const mainFields = $derived(fields.filter((f) => !DETAIL_TYPES.includes(f.type)));
-	const detailFields = $derived(fields.filter((f) => DETAIL_TYPES.includes(f.type)));
+	const mainFields = $derived(translation ? [] : fields.filter((f) => !DETAIL_TYPES.includes(f.type)));
+	const detailFields = $derived(translation ? [] : fields.filter((f) => DETAIL_TYPES.includes(f.type)));
 
 	const ctx: FormContext = $derived({
 		errors,
@@ -157,10 +162,22 @@
 >
 	<!-- one disabled fieldset turns every field read-only, and takes no room -->
 	<fieldset class="lock" disabled={readOnly}>
-	<div class="editor-main" class:untitled={!titled}>
+	<div class="editor-main" class:untitled={!titled} class:translated={!!translation}>
 		{#if errors._}<p class="notice" role="alert">{errors._}</p>{/if}
 		{#if sha !== undefined}<input type="hidden" name="sha" value={sha} />{/if}
-		<Fields fields={mainFields} values={current} {ctx} />
+		{#if translation}
+			<Translations
+				fields={translation.fields}
+				values={current}
+				{ctx}
+				locales={translation.locales}
+				source={translation.default}
+				active={translation.active}
+				onlyMissing={translation.onlyMissing}
+			/>
+		{:else}
+			<Fields fields={mainFields} values={current} {ctx} />
+		{/if}
 	</div>
 	{#if detailFields.length}
 		<div class="editor-details" aria-label="Details" role="group">
@@ -182,6 +199,10 @@
 	/* Feature 014: the form's two columns are items of the page's .editor-grid */
 	.entry-form {
 		display: contents;
+	}
+
+	.editor-main.translated {
+		max-width: none;
 	}
 
 	.editor-details :global(> .field:last-child) {

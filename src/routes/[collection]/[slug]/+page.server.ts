@@ -1,6 +1,9 @@
 import { error, fail, redirect } from '@sveltejs/kit';
 import { ENTRY_CONFLICT, formToUploads, formToValues, isDeleteConfirmed, structureOp } from '#lib/server/cms/index.ts';
 import { toValues } from '#lib/structures.ts';
+import { ContentStore } from '#lib/server/cms/index.ts';
+import { inLocale } from '#lib/server/cms/config.ts';
+import { localesOf, localizedFields, missing } from '#lib/i18n.ts';
 import { getStore, lastChange, mediaInfo } from '#lib/server/store.ts';
 import { editing, leave, PRESENCE_RENEW_MS, touch } from '#lib/server/presence.ts';
 import type { Actions, PageServerLoad } from './$types';
@@ -10,6 +13,40 @@ export const load: PageServerLoad = async ({ params, url, locals }) => {
 	const store = getStore(locals);
 	const collection = await store.collection(params.collection);
 	if (!collection) error(404, 'Collection not found');
+
+	// Feature 024: a page in several languages, one form with a group per language
+	const pageDef = collection.kind === 'files' ? collection.pages?.find((p) => p.name === params.slug) : undefined;
+	if (pageDef?.localized) {
+		let t;
+		try {
+			t = await store.getTranslatedPage(collection.name, params.slug);
+		} catch (e) {
+			error(422, `This file can't be read: ${(e as Error).message}`);
+		}
+		if (!t) error(404, 'Page not found');
+		const page = await store.pageWithChoices(t.page);
+		const values = ContentStore.translatedValues(t);
+		const locales = localesOf(t.i18n);
+		const lang = url.searchParams.get('lang');
+		return {
+			collection: { name: collection.name, label: collection.label, folder: '' },
+			fields: localizedFields(page.fields, t.i18n),
+			page: { name: page.name, label: page.label, file: page.file, exists: true },
+			translation: {
+				fields: page.fields,
+				locales,
+				default: t.i18n.default,
+				active: locales.some((l) => l.code === lang) ? lang! : t.i18n.locales.find((l) => l !== t.i18n.default)!,
+				onlyMissing: url.searchParams.has('missing'),
+				files: locales.map((l) => ({ ...l, path: t.files[l.code].path, exists: t.files[l.code].sha !== null }))
+			},
+			presence: await presence(locals, collection.name, page.name, url.searchParams.has('edit')),
+			media: await mediaInfo(store),
+			entry: { slug: page.name, title: page.label, sha: t.sha },
+			values,
+			saved: url.searchParams.has('saved')
+		};
+	}
 
 	// Feature 022: a single page opens straight in the editor
 	if (collection.kind === 'files') {
@@ -28,6 +65,7 @@ export const load: PageServerLoad = async ({ params, url, locals }) => {
 			presence: await presence(locals, collection.name, page.name, url.searchParams.has('edit')),
 			media: await mediaInfo(store),
 			entry: { slug: page.name, title: page.label, sha: entry.sha ?? '' },
+			translation: null,
 			values: toValues(page.fields, entry.data, entry.body),
 			saved: url.searchParams.has('saved')
 		};
@@ -47,6 +85,7 @@ export const load: PageServerLoad = async ({ params, url, locals }) => {
 		collection: { name: collection.name, label: collection.label, folder: collection.folder },
 		fields: withChoices.fields,
 		page: null,
+		translation: null,
 		presence: await presence(locals, collection.name, entry.slug, url.searchParams.has('edit')),
 		media: await mediaInfo(store),
 		entry: { slug: entry.slug, title: entry.title, sha: entry.sha },
@@ -64,7 +103,10 @@ export const actions: Actions = {
 
 		const found = collection.kind === 'files' ? await store.page(collection.name, params.slug) : null;
 		if (collection.kind === 'files' && !found) error(404, 'Page not found');
-		const fields = found ? (await store.pageWithChoices(found.page)).fields : collection.fields;
+		const i18n = (await store.config()).i18n;
+		const pageFields = found ? (await store.pageWithChoices(found.page)).fields : collection.fields;
+		// Feature 024: a translated page has a group per language
+		const fields = found?.page.localized && i18n ? localizedFields(pageFields, i18n) : pageFields;
 
 		const form = await request.formData();
 		// Feature 022 (FR-2205): an add, move or remove button, without JavaScript
@@ -81,13 +123,17 @@ export const actions: Actions = {
 		if (!result.ok && result.errors._ === ENTRY_CONFLICT) {
 			// FR-1801: say who, keep what was typed, and link to their version
 			const { _, ...errors } = result.errors;
-			const by = await lastChange(locals, found ? found.page.file : `${collection.folder}/${params.slug}.md`);
+			const file = found ? (i18n ? inLocale(found.page.file, i18n.default) : found.page.file) : `${collection.folder}/${params.slug}.md`;
+			const by = await lastChange(locals, file);
 			const conflict: Conflict | null = by ? { name: by.name, avatar: by.avatar, ago: ago(by.date) } : null;
 			return fail(409, { values, errors, conflict });
 		}
 		if (!result.ok) return fail(400, { values, errors: result.errors });
 
-		redirect(303, resolve('/[collection]/[slug]?saved=1', { collection: collection.name, slug: params.slug }));
+		// Feature 024: back on the language (and filter) that was open
+		const lang = String(form.get('__lang') ?? '');
+		const keep = `${/^[A-Za-z0-9-]+$/.test(lang) ? `&lang=${lang}` : ''}${form.has('__missing') ? '&missing=1' : ''}`;
+		redirect(303, `${resolve('/[collection]/[slug]', { collection: collection.name, slug: params.slug })}?saved=1${keep}`);
 	},
 
 	delete: async ({ params, request, locals }) => {

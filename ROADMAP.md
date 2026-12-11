@@ -27,6 +27,10 @@ See `specs/008-select-fields/`.
 
 Decided 2026-12-11, before 0.1.0 (#23). `type: reference, collection: locations` points to entries of another collection: the editor picks by title, the file stores the slug; `multiple: true` stores a list. See `specs/019-reference-fields/`.
 
+### 024 · Pages in several languages ✅ built
+
+Decided 2026-12-11, after drawing it on the canvas (Sidebar, phone, dark). `i18n: { locales, default }` and `{locale}` in a single page's file make the files of every language one page: side by side when there is room, one language at a time otherwise, with what is missing marked and counted in the sidebar, **Copy from English**, **Only what's missing**, and `translate: false` for shared values. `bark init` sets it up when it finds `en.json` and `de.json`. See `specs/024-bilingual/`. Later: a folder per language for entries (`posts/{locale}/`), shown in the Panes board of the canvas.
+
 ### 023 · `bark init` ✅ built
 
 Decided 2026-12-11, tried first on a client's Astro portfolio. One command writes a starter config from the content it finds, adds Bark to package.json, creates the GitHub App through GitHub's manifest flow, and hands over the environment variables (to Netlify when its CLI is linked). See `specs/023-bark-init/`.

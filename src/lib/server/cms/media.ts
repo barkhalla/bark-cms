@@ -1,4 +1,4 @@
-import type { Config, Media } from './config';
+import { inLocale, type Config, type Media } from './config';
 import { ConflictError, gitBlobSha, joinPath, type Change, type Files, type ListedFile } from './files';
 import { parseMarkdown } from './frontmatter';
 import { parse as parseYaml } from 'yaml';
@@ -232,7 +232,8 @@ export class MediaLibrary {
 		};
 		for (const collection of this.config.collections) {
 			if (collection.kind === 'files') {
-				for (const page of collection.pages ?? []) {
+				const { i18n } = this.config;
+				for (const page of (collection.pages ?? []).flatMap((p) => (p.localized ? (i18n?.locales ?? []).map((l) => ({ ...p, file: inLocale(p.file, l) })) : [p]))) {
 					const file = await this.files.read(page.file);
 					if (!file) continue;
 					try {
