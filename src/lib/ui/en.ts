@@ -189,7 +189,7 @@ export const en = {
 	"settings.lists": "Shared lists",
 	"settings.appearance": "Appearance",
 	"settings.publishing": "Publishing",
-	"settings.raw": "bark.config.yml",
+	"settings.raw": "Configuration file",
 	"settings.summary.system": "match the computer",
 	"settings.summary.light": "always light",
 	"settings.summary.dark": "always dark",

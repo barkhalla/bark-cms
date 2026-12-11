@@ -188,7 +188,7 @@ export const es: Messages = {
 	"settings.lists": "Listas compartidas",
 	"settings.appearance": "Apariencia",
 	"settings.publishing": "Publicación",
-	"settings.raw": "bark.config.yml",
+	"settings.raw": "Archivo de configuración",
 	"settings.summary.system": "como el ordenador",
 	"settings.summary.light": "siempre claro",
 	"settings.summary.dark": "siempre oscuro",

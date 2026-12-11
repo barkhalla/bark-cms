@@ -188,7 +188,7 @@ export const de: Messages = {
 	"settings.lists": "Gemeinsame Listen",
 	"settings.appearance": "Darstellung",
 	"settings.publishing": "Veröffentlichen",
-	"settings.raw": "bark.config.yml",
+	"settings.raw": "Konfigurationsdatei",
 	"settings.summary.system": "wie der Computer",
 	"settings.summary.light": "immer hell",
 	"settings.summary.dark": "immer dunkel",
