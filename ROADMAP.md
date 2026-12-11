@@ -71,7 +71,7 @@ Decided 2026-12-11 for eldestape, whose long articles are rewritten in a branch 
 
 Done 2026-12-11: eldestape's 18 files, saved from the editor with and without JavaScript, come back byte for byte, and every text shows fully formatted. A sweep of 4,567 Markdown files (Bark's specs, the brain, every app and game, Unity's package docs) reads back byte for byte; an edited block only ever changes how it's written, never what it says.
 
-## 0.4.0
+## 0.3.2
 
 ### 033 · Short Markdown texts
 

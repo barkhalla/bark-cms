@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-11
 
-**Status**: Built · **0.4.0**
+**Status**: Built · **0.3.2**
 
 **Input**: Kseniia's portfolio has texts with HTML typed by hand: `<strong>` in her introduction, `<strong>New:</strong>` in a badge, and `<p>` around each paragraph of "About". The formatted editor (feature 031) suits "About". The introduction and the badge sit inside a `<p>` or `<span>` on the site, so a heading, a list or a second paragraph there would break the layout. "Add first the short-text mode to Bark."
 
