@@ -219,7 +219,26 @@ export function parse(body: string): Parsed {
 		originals.set(0, empty);
 		nodes.push(empty);
 	}
-	const doc = schema.nodes.doc.create({ tail: body.slice(at) }, nodes);
+	const tail = body.slice(at);
+	// Each block was checked alone; a link to a reference defined elsewhere, or a
+	// comment that joins the list above it, only shows in the whole text. Blocks that
+	// change what the text means once written out stay as source.
+	const rewritten = (only?: number) =>
+		serialize(
+			schema.nodes.doc.create({ tail }, nodes),
+			new Map([...originals].map(([k, n]) => [k, only === undefined || only === k ? n.type.create(n.attrs) : n]))
+		);
+	const meant = meaning(body);
+	if (meaning(rewritten()) !== meant) {
+		nodes.forEach((node, i) => {
+			if (node.type === schema.nodes.raw || meaning(rewritten(i)) === meant) return;
+			const text = (node.attrs.src as string).replace(/\n$/, '');
+			nodes[i] = schema.nodes.raw.create({ origin: i, src: node.attrs.src, gap: node.attrs.gap }, text ? schema.text(text) : null);
+			originals.set(i, nodes[i]);
+			raw++;
+		});
+	}
+	const doc = schema.nodes.doc.create({ tail }, nodes);
 	return {
 		doc,
 		originals,
@@ -358,7 +377,7 @@ export function serialize(doc: Node, originals: Map<number, Node>): string {
  * `**[a](b)**` and `[**a**](b)` look the same, so nested bold, italic and links compare equal in any order.
  */
 export function meaning(body: string) {
-	let html = md.render(body);
+	let html = md.render(body).trimEnd();
 	let before;
 	do {
 		before = html;

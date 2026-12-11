@@ -259,6 +259,7 @@ async function check({ content }) {
 		process.exit(1);
 	}
 	console.log(`✓ ${problems.collections} collections, ${problems.entries} entries`);
+	for (const n of problems.notes ?? []) console.log(`  · ${n}`);
 }
 
 // --- main -----------------------------------------------------------------------

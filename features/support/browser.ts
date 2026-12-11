@@ -93,6 +93,7 @@ Before({ tags: '@ui' }, async function (this: BarkWorld, { pickle }) {
 	if (kind === 'local') this.useRoot(UI_ROOT);
 	// FR-012: JavaScript off by default; @js scenarios check the enhanced app too.
 	const js = pickle.tags.some((t) => t.name === '@js');
+	this.js = js;
 	const context = await browser!.newContext({ javaScriptEnabled: js });
 	this.page = await context.newPage();
 });

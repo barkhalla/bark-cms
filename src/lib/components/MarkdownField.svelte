@@ -93,8 +93,8 @@
 	{#if editor}
 		<div class="toolbar" role="toolbar" aria-label={t('md.toolbar')} bind:this={toolbar} style:top="{top}px">
 			{#if !source}
-				<button type="button" class="tool" aria-pressed={active.strong} title={t('md.bold') + ' (⌘B)'} onclick={() => run('strong')}><b>B</b><span class="visually-hidden">{t('md.bold')}</span></button>
-				<button type="button" class="tool" aria-pressed={active.em} title={t('md.italic') + ' (⌘I)'} onclick={() => run('em')}><i>I</i><span class="visually-hidden">{t('md.italic')}</span></button>
+				<button type="button" class="tool" aria-pressed={active.strong} aria-label={t('md.bold')} title={t('md.bold') + ' (⌘B)'} onclick={() => run('strong')}><b>B</b></button>
+				<button type="button" class="tool" aria-pressed={active.em} aria-label={t('md.italic')} title={t('md.italic') + ' (⌘I)'} onclick={() => run('em')}><i>I</i></button>
 				<button type="button" class="tool" aria-pressed={active.link} title={t('md.link') + ' (⌘K)'} onclick={() => (active.link ? run('unlink') : openLink())}
 					>{active.link ? t('md.unlink') : t('md.link')}</button
 				>
@@ -126,6 +126,17 @@
 	.md.rich {
 		border: 1px solid var(--ink);
 		border-radius: var(--radius);
+	}
+
+	:global(html[data-theme='soft']) .md.rich {
+		border-color: var(--rule);
+		border-radius: calc(var(--radius) + 2px);
+		background: var(--field-bg);
+	}
+
+	:global(html[data-theme='soft']) .md.rich .toolbar {
+		border-bottom-color: var(--rule);
+		border-radius: calc(var(--radius) + 2px) calc(var(--radius) + 2px) 0 0;
 	}
 
 	.toolbar {
@@ -179,6 +190,32 @@
 
 	.grow {
 		flex: 1;
+	}
+
+	/* Phones: one row that scrolls sideways, so the text stays in view */
+	@media (max-width: 40rem) {
+		.toolbar {
+			flex-wrap: nowrap;
+			overflow-x: auto;
+			scrollbar-width: none;
+			padding-right: 0;
+		}
+
+		.tool {
+			flex: none;
+		}
+
+		.sep {
+			flex: none;
+		}
+
+		.mode {
+			position: sticky;
+			right: 0;
+			background: var(--paper);
+			border-width: 0 0 0 1px;
+			box-shadow: -0.75rem 0 0.75rem var(--paper);
+		}
 	}
 
 	.link {
