@@ -60,6 +60,32 @@ export class ContentStore {
 		return (await this.config()).collections.find((c) => c.name === name);
 	}
 
+	/**
+	 * Feature 019: the collection with each reference field's choices filled
+	 * in: `options` the slugs and `labels` their titles, A–Z by title. Other
+	 * collections are read once each, only when a field points to them.
+	 */
+	async withChoices(collection: Collection): Promise<Collection> {
+		if (!collection.fields.some((f) => f.type === 'reference')) return collection;
+		const read = new Map<string, Promise<EntrySummary[]>>();
+		const fields = await Promise.all(
+			collection.fields.map(async (field) => {
+				if (field.type !== 'reference') return field;
+				const target = field.collection!;
+				if (!read.has(target)) read.set(target, this.list(target));
+				const entries = (await read.get(target)!)
+					.filter((e) => !e.error)
+					.sort((a, b) => a.title.localeCompare(b.title));
+				return {
+					...field,
+					options: entries.map((e) => e.slug),
+					labels: Object.fromEntries(entries.map((e) => [e.slug, e.title]))
+				};
+			})
+		);
+		return { ...collection, fields };
+	}
+
 	/** The media folder (feature 009). */
 	async media(): Promise<MediaLibrary> {
 		const config = await this.config();
@@ -110,7 +136,7 @@ export class ContentStore {
 	}
 
 	async create(collectionName: string, values: FieldValues, uploads: Uploads = {}): Promise<SaveResult> {
-		const collection = await this.require(collectionName);
+		const collection = await this.withChoices(await this.require(collectionName));
 		const media = await this.images(collection, values, uploads, {});
 		const result = applyValues(collection, {}, '', media.values, media.errors);
 		if (!result.ok) return result;
@@ -148,7 +174,7 @@ export class ContentStore {
 		sha?: string,
 		uploads: Uploads = {}
 	): Promise<SaveResult> {
-		const collection = await this.require(collectionName);
+		const collection = await this.withChoices(await this.require(collectionName));
 		const existing = await this.get(collectionName, slug);
 		if (!existing) return { ok: false, errors: { _: 'Entry not found' } };
 		if (sha && sha !== existing.sha) return { ok: false, errors: { _: ENTRY_CONFLICT } };
@@ -273,7 +299,7 @@ function applyValues(
 			continue;
 		}
 
-		if (field.type === 'select') {
+		if (field.type === 'select' || field.type === 'reference') {
 			const error = applyChoice(field, data, raw);
 			if (error) errors[field.name] = error;
 			continue;
@@ -312,13 +338,17 @@ function applyValues(
  */
 function applyChoice(field: Field, data: Frontmatter, raw: FieldValues[string]): string | undefined {
 	const options = field.options ?? [];
+	const refused =
+		field.type === 'reference'
+			? `${field.label} must be one of the ${field.collectionLabel} entries`
+			: `${field.label} must be one of the options`;
 	const before = data[field.name];
 	const kept = new Set((Array.isArray(before) ? before : before == null ? [] : [before]).map(String));
 	const allowed = (v: string) => options.includes(v) || kept.has(v);
 
 	if (field.multiple) {
 		const chosen = (Array.isArray(raw) ? raw : String(raw).split(',')).map((v) => String(v).trim()).filter(Boolean);
-		if (chosen.some((v) => !allowed(v))) return `${field.label} must be one of the options`;
+		if (chosen.some((v) => !allowed(v))) return refused;
 		const ordered = [...options.filter((o) => chosen.includes(o)), ...chosen.filter((v) => !options.includes(v))];
 		if (ordered.length) data[field.name] = [...new Set(ordered)];
 		else delete data[field.name];
@@ -327,6 +357,6 @@ function applyChoice(field: Field, data: Frontmatter, raw: FieldValues[string]):
 
 	const value = String(Array.isArray(raw) ? (raw[0] ?? '') : raw).trim();
 	if (!value) delete data[field.name];
-	else if (!allowed(value)) return `${field.label} must be one of the options`;
+	else if (!allowed(value)) return refused;
 	else data[field.name] = options.includes(value) ? value : before; // unchanged unknown value: keep as written
 }

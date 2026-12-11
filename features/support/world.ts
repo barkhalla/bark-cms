@@ -154,7 +154,7 @@ export class BarkWorld extends World<{ backend?: Backend }> {
 						: existing?.data[field.name];
 			if (field.type === 'boolean') {
 				if (value === true || value === 'true' || value === 'on') form.set(field.name, 'on');
-			} else if (field.type === 'select' && field.multiple) {
+			} else if ((field.type === 'select' || field.type === 'reference') && field.multiple) {
 				// One form entry per ticked checkbox; "a, b" in a table means two
 				const list = Array.isArray(value) ? value : String(value ?? '').split(',');
 				for (const v of list.map((v) => String(v).trim()).filter(Boolean)) form.append(field.name, v);

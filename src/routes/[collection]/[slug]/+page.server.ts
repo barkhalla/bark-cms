@@ -33,7 +33,8 @@ export const load: PageServerLoad = async ({ params, url, locals }) => {
 	}
 
 	return {
-		collection,
+		// Feature 019: reference fields list the entries they can point to
+		collection: await store.withChoices(collection),
 		presence: await presence(locals, collection.name, entry.slug, url.searchParams.has('edit')),
 		media: await mediaInfo(store),
 		entry: { slug: entry.slug, title: entry.title, sha: entry.sha },

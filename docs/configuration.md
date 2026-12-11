@@ -30,6 +30,7 @@ An entry is `posts/<slug>.md`, with the fields in its frontmatter and the `markd
 | `markdown` | Markdown | a large text box | the file's body |
 | `select` | Choice | a dropdown, or checkboxes | one value, or a list |
 | `image` | Image | a path, a preview and an upload | the image's public URL |
+| `reference` | Entry from a collection | a dropdown of titles, or checkboxes | the entry's file name (slug), or a list |
 
 In Settings, renaming a field's key rewrites the existing entries, and changing a collection's folder moves its files.
 
@@ -51,6 +52,32 @@ collections:
 ```
 
 A value that isn't an option is refused, except the value an entry already has, so removing an option never loses data. Lists are edited in Settings → Lists. `bark check` reports values outside the options.
+
+## References to other entries
+
+A `reference` field points to entries of another collection: a character's home, the locations they visited. The editor picks by title; the file stores the entry's file name without `.md`, which is what your site uses to find it.
+
+```yaml
+collections:
+  - name: characters
+    folder: characters
+    fields:
+      - { name: title, label: Name, type: string, required: true }
+      - { name: home, label: Home, type: reference, collection: locations }
+      - { name: visited, label: Visited, type: reference, collection: locations, multiple: true }
+  - name: locations
+    folder: locations
+    fields:
+      - { name: title, label: Name, type: string, required: true }
+```
+
+```yaml
+# characters/eytran.md
+home: the-shire
+visited: [hamburg, the-shire]
+```
+
+A value that isn't an entry is refused, except the value an entry already has: if a location is deleted or renamed, the character keeps the old slug, shown as "(missing)", until someone picks another. A collection that other fields point to can't be removed in Settings. `bark check` reports references to missing entries.
 
 ## Images
 

@@ -14,7 +14,7 @@ export function formToValues(collection: Collection, form: FormData): FieldValue
 	const values: FieldValues = {};
 	for (const field of collection.fields) {
 		if (field.type === 'boolean') values[field.name] = form.has(field.name);
-		else if (field.type === 'select' && field.multiple) {
+		else if ((field.type === 'select' || field.type === 'reference') && field.multiple) {
 			values[field.name] = form.getAll(field.name).map(String).filter(Boolean);
 		} else values[field.name] = String(form.get(field.name) ?? '');
 	}

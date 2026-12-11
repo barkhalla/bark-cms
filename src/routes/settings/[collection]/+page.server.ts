@@ -26,6 +26,8 @@ export const load: PageServerLoad = async ({ params, url, locals }) => {
 		collection,
 		types: FIELD_TYPES,
 		lists: Object.keys(config.lists),
+		// Feature 019: what a reference field can point to
+		collections: config.collections.map((c) => ({ name: c.name, label: c.label })),
 		hasMedia: !!config.media,
 		version: await getSchemaEditor(locals).version(),
 		saved: url.searchParams.has('saved'),
@@ -50,6 +52,7 @@ function typeOptions(get: (key: string) => string | undefined, form: FormData) {
 	return {
 		options: list || (get('options') ?? '').split(/\r?\n/).map((o) => o.trim()).filter(Boolean),
 		multiple: form.has('multiple'),
+		collection: get('collection') ?? '',
 		preview: form.has('preview')
 	};
 }

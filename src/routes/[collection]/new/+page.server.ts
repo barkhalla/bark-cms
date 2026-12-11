@@ -8,7 +8,8 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 	const store = getStore(locals);
 	const collection = await store.collection(params.collection);
 	if (!collection) error(404, 'Collection not found');
-	return { collection, media: await mediaInfo(store) };
+	// Feature 019: reference fields list the entries they can point to
+	return { collection: await store.withChoices(collection), media: await mediaInfo(store) };
 };
 
 export const actions: Actions = {
