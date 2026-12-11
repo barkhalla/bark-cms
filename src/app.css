@@ -165,6 +165,7 @@ label {
 
 input[type='text'],
 input[type='date'],
+input[type='number'],
 textarea {
 	width: 100%;
 	font: inherit;
@@ -354,7 +355,7 @@ html[data-theme='soft'] :is(button, .button, input, select, label, legend) {
 	font-size: var(--ui-size);
 }
 
-html[data-theme='soft'] :is(input[type='text'], input[type='date'], input[type='search'], select) {
+html[data-theme='soft'] :is(input[type='text'], input[type='date'], input[type='number'], input[type='search'], select) {
 	min-height: 2.5rem;
 	padding: 0.35rem 0.75rem;
 	border: 1px solid var(--rule);

@@ -1,0 +1,209 @@
+// Feature 022: forms with groups, repeating items and sections, read and checked on the server.
+import { fieldsOfItem, KEY, readForm, type Item, type Value, type Values } from '../../structures.ts';
+
+export { readForm };
+import type { Field } from './config';
+
+/** The file input of an image or file field is named after the field plus this (feature 009). */
+export const UPLOAD_SUFFIX = '__upload';
+
+const DATE = /^\d{4}-\d{2}-\d{2}$/;
+const isObject = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
+
+/** Files chosen in image and file fields, by input path. An empty file input sends a 0-byte file: ignored. */
+export function readUploads(fields: Field[], form: FormData, values: Values, prefix = ''): Record<string, File> {
+	const uploads: Record<string, File> = {};
+	for (const f of fields) {
+		const name = prefix + f.name;
+		if (f.type === 'image' || f.type === 'file') {
+			const file = form.get(name + UPLOAD_SUFFIX);
+			if (file instanceof File && file.size > 0) uploads[name] = file;
+		} else if (f.type === 'object') {
+			Object.assign(uploads, readUploads(f.fields ?? [], form, (values[f.name] as Values) ?? {}, `${name}.`));
+		} else if (f.type === 'list') {
+			for (const item of (values[f.name] as Item[]) ?? []) {
+				Object.assign(uploads, readUploads(fieldsOfItem(f, item.type), form, item, `${name}.${item[KEY]}.`));
+			}
+		}
+	}
+	return uploads;
+}
+
+/** Set a value at an input path ("songs.n1.audio"). */
+export function setAt(fields: Field[], values: Values, path: string, value: string): boolean {
+	const parts = path.split('.');
+	let currentFields = fields;
+	let current: Values = values;
+	for (let i = 0; i < parts.length; i++) {
+		const field = currentFields.find((f) => f.name === parts[i]);
+		if (!field) return false;
+		if (i === parts.length - 1) {
+			current[field.name] = value;
+			return true;
+		}
+		if (field.type === 'object') {
+			current = (current[field.name] as Values) ?? (current[field.name] = {});
+			currentFields = field.fields ?? [];
+		} else if (field.type === 'list') {
+			const item = ((current[field.name] as Item[]) ?? []).find((it) => it[KEY] === parts[++i]);
+			if (!item) return false;
+			current = item;
+			currentFields = fieldsOfItem(field, item.type);
+		} else return false;
+	}
+	return false;
+}
+
+/** Every image and file field with its input path and current value. */
+export function fileSlots(fields: Field[], values: Values, prefix = '', label = ''): { path: string; label: string; field: Field; value: string }[] {
+	return fields.flatMap((f) => {
+		const path = prefix + f.name;
+		const here = label + f.label;
+		if (f.type === 'image' || f.type === 'file') return [{ path, label: here, field: f, value: String(values[f.name] ?? '').trim() }];
+		if (f.type === 'object') return fileSlots(f.fields ?? [], (values[f.name] as Values) ?? {}, `${path}.`, `${here} · `);
+		if (f.type === 'list') {
+			return ((values[f.name] as Item[]) ?? []).flatMap((item, i) =>
+				fileSlots(fieldsOfItem(f, item.type), item, `${path}.${item[KEY]}.`, `${here} ${i + 1} · `)
+			);
+		}
+		return [];
+	});
+}
+
+export interface ApplyOptions {
+	/** Single pages stored as JSON or YAML: an emptied text the file already had stays "", so the file changes no more than needed */
+	keepEmpty?: boolean;
+}
+
+/**
+ * Check the values and merge them into a copy of the stored data. Keys that
+ * aren't fields are kept, inside items too. `body`, when given, is the
+ * Markdown body that a top-level `markdown` field edits. Errors are keyed by
+ * input path and name the field by its labels ("Canciones 2 · Título").
+ */
+export function applyFields(
+	fields: Field[],
+	existing: Record<string, unknown>,
+	values: Values,
+	errors: Record<string, string>,
+	options: ApplyOptions = {},
+	at = { path: '', label: '' },
+	body?: string
+): { data: Record<string, unknown>; body?: string } {
+	const data: Record<string, unknown> = { ...existing };
+	for (const f of fields) {
+		if (!(f.name in values)) continue; // not submitted → leave as is
+		const here = { path: at.path + f.name, label: at.label + f.label };
+		if (errors[here.path]) continue;
+		if (f.type === 'markdown' && body !== undefined) {
+			body = String(values[f.name]).replace(/\r\n/g, '\n');
+			continue;
+		}
+		applyField(f, data, values[f.name], errors, options, here);
+	}
+	for (const f of fields) {
+		const path = at.path + f.name;
+		if (!f.required || errors[path]) continue;
+		const v = f.type === 'markdown' && body !== undefined ? body : data[f.name];
+		const missing = v == null || (Array.isArray(v) ? v.length === 0 : !isObject(v) && String(v).trim() === '');
+		if (missing) errors[path] = `${at.label}${f.label} is required`;
+	}
+	return { data, body };
+}
+
+function applyField(
+	f: Field,
+	data: Record<string, unknown>,
+	raw: Value,
+	errors: Record<string, string>,
+	options: ApplyOptions,
+	here: { path: string; label: string }
+) {
+	switch (f.type) {
+		case 'boolean': {
+			const on = raw === true || raw === 'true' || raw === 'on';
+			// JSON and YAML pages: an unticked box adds no key the file didn't have
+			if (!on && options.keepEmpty && !(f.name in data)) return;
+			data[f.name] = on;
+			return;
+		}
+		case 'select':
+		case 'reference': {
+			const error = applyChoice(f, data, raw, here.label);
+			if (error) errors[here.path] = error;
+			return;
+		}
+		case 'object': {
+			const before = isObject(data[f.name]) ? (data[f.name] as Record<string, unknown>) : {};
+			const value = isObject(raw) ? (raw as Values) : {};
+			data[f.name] = applyFields(f.fields ?? [], before, value, errors, options, { path: `${here.path}.`, label: `${here.label} · ` }).data;
+			return;
+		}
+		case 'list': {
+			const before = Array.isArray(data[f.name]) ? (data[f.name] as unknown[]) : [];
+			const items = (Array.isArray(raw) ? raw : []) as Item[];
+			data[f.name] = items.map((item, i) => {
+				const key = item[KEY];
+				const stored = /^\d+$/.test(key) && isObject(before[Number(key)]) ? (before[Number(key)] as Record<string, unknown>) : {};
+				const at = { path: `${here.path}.${key}.`, label: `${here.label} ${i + 1} · ` };
+				if (!f.types) return applyFields(f.fields ?? [], stored, item, errors, options, at).data;
+				const type = String(item.type ?? stored.type ?? '');
+				if (!f.types.some((t) => t.name === type)) errors[`${here.path}.${key}`] = `${here.label} ${i + 1} has an unknown type "${type}"`;
+				const { type: _, ...rest } = applyFields(fieldsOfItem(f, type), stored, item, errors, options, at).data;
+				return { type, ...rest };
+			});
+			return;
+		}
+	}
+
+	const value = String(raw).replace(/\r\n/g, '\n');
+	if (value.trim() === '') {
+		if (options.keepEmpty && typeof data[f.name] === 'string') data[f.name] = '';
+		else delete data[f.name];
+		return;
+	}
+	if (f.type === 'date' && !DATE.test(value.trim())) {
+		errors[here.path] = `${here.label} must be a date (YYYY-MM-DD)`;
+		return;
+	}
+	if (f.type === 'number') {
+		const n = Number(value.trim().replace(',', '.'));
+		if (!Number.isFinite(n)) errors[here.path] = `${here.label} must be a number`;
+		else if (f.min !== undefined && n < f.min) errors[here.path] = `${here.label} must be at least ${f.min}`;
+		else if (f.max !== undefined && n > f.max) errors[here.path] = `${here.label} must be at most ${f.max}`;
+		else if (f.step !== undefined && Number.isInteger(f.step) && !Number.isInteger(n)) errors[here.path] = `${here.label} must be a whole number`;
+		else data[f.name] = n;
+		return;
+	}
+	// a one-line value never keeps a line break (the title field wraps, but is one line)
+	data[f.name] =
+		f.type === 'string' ? value.replace(/\s*[\r\n]+\s*/g, ' ').trim() : f.type === 'image' || f.type === 'file' ? value.trim() : value;
+}
+
+/**
+ * Feature 008: a value must be one of the options, except the value the entry
+ * already has (FR-803), so an option removed from the config never loses data.
+ * Several values are stored as a list in option order; none removes the key.
+ */
+function applyChoice(field: Field, data: Record<string, unknown>, raw: Value, label: string): string | undefined {
+	const options = field.options ?? [];
+	const refused =
+		field.type === 'reference' ? `${label} must be one of the ${field.collectionLabel} entries` : `${label} must be one of the options`;
+	const before = data[field.name];
+	const kept = new Set((Array.isArray(before) ? before : before == null ? [] : [before]).map(String));
+	const allowed = (v: string) => options.includes(v) || kept.has(v);
+
+	if (field.multiple) {
+		const chosen = (Array.isArray(raw) ? raw : String(raw).split(',')).map((v) => String(v).trim()).filter(Boolean);
+		if (chosen.some((v) => !allowed(v))) return refused;
+		const ordered = [...options.filter((o) => chosen.includes(o)), ...chosen.filter((v) => !options.includes(v))];
+		if (ordered.length) data[field.name] = [...new Set(ordered)];
+		else delete data[field.name];
+		return;
+	}
+
+	const value = String(Array.isArray(raw) ? (raw[0] ?? '') : raw).trim();
+	if (!value) delete data[field.name];
+	else if (!allowed(value)) return refused;
+	else data[field.name] = options.includes(value) ? value : before; // unchanged unknown value: keep as written
+}

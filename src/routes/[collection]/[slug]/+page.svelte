@@ -12,6 +12,9 @@
 
 	let values = $derived((form && 'values' in form && form.values) || data.values);
 	let errors = $derived(form && 'errors' in form ? form.errors : undefined);
+	// Feature 022: after an add or move button without JavaScript, the change isn't saved yet
+	let open = $derived(form && 'open' in form ? form.open : undefined);
+	let pending = $derived(!!form && 'pending' in form);
 	let deleteError = $derived(form && 'deleteError' in form ? form.deleteError : undefined);
 	// Feature 018: a refused save says who saved in between (null: we can't tell)
 	let conflicted = $derived(!!form && 'conflict' in form);
@@ -58,13 +61,19 @@
 <div data-editor>
 	<PageBar>
 		{#snippet where()}
-			<a href={resolve('/[collection]', { collection: data.collection.name })}>{data.collection.label}</a>
+			{#if data.page}
+				<span>{data.collection.label}</span>
+			{:else}
+				<a href={resolve('/[collection]', { collection: data.collection.name })}>{data.collection.label}</a>
+			{/if}
 			<span aria-hidden="true">/</span>
 			<h1>{data.entry.title}</h1>
 		{/snippet}
 		{#snippet status()}
 			{#if save.ready}
 				<span data-save-status role={save.step === 'failed' ? 'alert' : 'status'} class:failed={save.step === 'failed'}>{save.status}</span>
+			{:else if pending}
+				<span data-save-status role="status">Not saved yet.</span>
 			{:else if data.saved && !errors}
 				<span data-save-status role="status">Saved.</span>
 			{/if}
@@ -113,12 +122,28 @@
 	{/if}
 
 	<div class="editor-grid">
-		<EntryForm fields={data.collection.fields} {values} {errors} action="?/save" sha={data.entry.sha} media={data.media} {save} {readOnly} />
+		<EntryForm
+			fields={data.fields}
+			{values}
+			{errors}
+			{open}
+			action="?/save"
+			sha={data.entry.sha}
+			media={data.media}
+			{save}
+			{readOnly}
+			titled={!data.page}
+		/>
 
 		<div class="editor-meta" data-details>
-			<p class="file"><span class="caption">File</span> <code>/{data.collection.folder}/{data.entry.slug}.md</code></p>
+			{#if data.page}
+				<p class="file"><span class="caption">File</span> <code>/{data.page.file}</code></p>
+				{#if !data.page.exists}<p class="muted small">This file doesn’t exist yet. Saving creates it.</p>{/if}
+			{:else}
+				<p class="file"><span class="caption">File</span> <code>/{data.collection.folder}/{data.entry.slug}.md</code></p>
+			{/if}
 
-			{#if !readOnly}<form method="POST" action="?/delete" class="danger">
+			{#if !readOnly && !data.page}<form method="POST" action="?/delete" class="danger">
 				<label>
 					<input type="checkbox" name="confirm" value="yes" />
 					Yes, delete “{data.entry.title}”.

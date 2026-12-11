@@ -36,7 +36,7 @@
 			{#each data.collections as c (c.name)}
 				<tr>
 					<th scope="row"><a href={resolve('/settings/collections/[collection]', { collection: c.name })}>{c.label}</a></th>
-					<td><code>{c.folder}</code></td>
+					<td>{#if c.folder === null}<span class="muted">Single pages</span>{:else}<code>{c.folder}</code>{/if}</td>
 					<td class="num">{c.fields}</td>
 					<td class:muted={!c.pointedToBy.length}>{c.pointedToBy.join(' · ') || '—'}</td>
 				</tr>

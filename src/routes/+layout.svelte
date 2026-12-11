@@ -21,10 +21,14 @@
 
 	const shown = $derived(
 		filter.trim()
-			? data.collections.filter((c) => c.label.toLowerCase().includes(filter.trim().toLowerCase()))
+			? data.collections.filter((c) =>
+					[c.label, ...(c.pages ?? []).map((p) => p.label)].some((l) => l.toLowerCase().includes(filter.trim().toLowerCase()))
+				)
 			: data.collections
 	);
 	const current = $derived(page.route.id?.startsWith('/[collection]') ? page.params.collection : undefined);
+	// Feature 022: the single page that is open
+	const currentPage = $derived(page.route.id === '/[collection]/[slug]' ? page.params.slug : undefined);
 	const here = (path: string) => page.url.pathname.startsWith(path);
 	// Feature 020: in Settings the sidebar is the settings menu
 	const inSettings = $derived(page.route.id?.startsWith('/settings') ?? false);
@@ -168,12 +172,29 @@
 					</div>
 					<ul class="collections" data-collections>
 						{#each shown as collection (collection.name)}
-							<li>
-								<a
-									href={resolve('/[collection]', { collection: collection.name })}
-									aria-current={collection.name === current ? 'page' : undefined}>{collection.label}</a
-								>
-							</li>
+							{#if collection.pages}
+								<!-- Feature 022: single pages, under their collection's name -->
+								<li class="pages">
+									<span class="pages-label">{collection.label}</span>
+									<ul>
+										{#each collection.pages as p (p.name)}
+											<li>
+												<a
+													href={resolve('/[collection]/[slug]', { collection: collection.name, slug: p.name })}
+													aria-current={collection.name === current && p.name === currentPage ? 'page' : undefined}>{p.label}</a
+												>
+											</li>
+										{/each}
+									</ul>
+								</li>
+							{:else}
+								<li>
+									<a
+										href={resolve('/[collection]', { collection: collection.name })}
+										aria-current={collection.name === current ? 'page' : undefined}>{collection.label}</a
+									>
+								</li>
+							{/if}
 						{:else}
 							<li class="none">No collection matches “{filter}”.</li>
 						{/each}
@@ -353,6 +374,27 @@
 		text-decoration: none;
 		line-height: 1.3;
 		overflow-wrap: anywhere;
+	}
+
+	/* Feature 022: a collection of single pages is a small heading over its pages */
+	.pages-label {
+		display: block;
+		font-family: var(--font-ui);
+		font-size: 0.7rem;
+		letter-spacing: 0.1em;
+		text-transform: uppercase;
+		color: var(--muted);
+		padding: 0.9rem 0 0.25rem;
+	}
+
+	.pages ul {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+	}
+
+	.pages + li:not(.pages) {
+		margin-top: 0.6rem;
 	}
 
 	.collections a:hover,

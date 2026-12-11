@@ -24,6 +24,8 @@ export const load: PageServerLoad = async ({ params, url, locals }) => {
 
 	return {
 		collection,
+		// Feature 022: single pages are set up in bark.config.yml
+		singles: collection.kind === 'files' ? (collection.pages ?? []).map((p) => ({ label: p.label, file: p.file, fields: p.fields.length })) : null,
 		types: FIELD_TYPES,
 		lists: Object.keys(config.lists),
 		// Feature 019: what a reference field can point to

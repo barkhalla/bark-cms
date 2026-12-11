@@ -25,7 +25,12 @@ export const load: LayoutServerLoad = async ({ locals }) => {
 		const { collections, media, site } = await getStore(locals).config();
 		return {
 			user,
-			collections: collections.map(({ name, label }) => ({ name, label })),
+			// Feature 022: single pages show under their collection in the sidebar
+			collections: collections.map(({ name, label, pages }) => ({
+				name,
+				label,
+				pages: pages?.map((p) => ({ name: p.name, label: p.label })) ?? null
+			})),
 			media: !!media,
 			configError: null,
 			look: fallback({ theme: site.theme, appearance: site.appearance, layout: site.layout })

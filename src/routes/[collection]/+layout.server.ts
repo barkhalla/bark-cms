@@ -10,7 +10,8 @@ export const load: LayoutServerLoad = async ({ params, parent, locals }) => {
 
 	const store = getStore(locals);
 	const collection = await store.collection(params.collection);
-	if (!collection) return { pane: null }; // the page itself says "not found"
+	// the page itself says "not found"; single pages have no entries to list (feature 022)
+	if (!collection || collection.kind === 'files') return { pane: null };
 
 	return {
 		pane: {

@@ -8,7 +8,8 @@ export {
 	type Config,
 	type Field,
 	type FieldType,
-	type Media
+	type Media,
+	type Page
 } from './config';
 export {
 	ConflictError,
@@ -20,7 +21,7 @@ export {
 	type Files,
 	type ListedFile
 } from './files';
-export { formToUploads, formToValues, isDeleteConfirmed, UPLOAD_SUFFIX } from './forms';
+export { formToUploads, formToValues, isDeleteConfirmed, structureOp, UPLOAD_SUFFIX } from './forms';
 export {
 	contentType,
 	isSafeMediaName,
@@ -52,6 +53,7 @@ export {
 	type Entry,
 	type EntrySummary,
 	type FieldValues,
+	type PageEntry,
 	type SaveResult,
 	type Uploads
 } from './store';
