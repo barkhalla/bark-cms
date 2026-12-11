@@ -19,6 +19,7 @@
 - **`bark check`** notes short texts that already have more than one paragraph, or a heading or a list.
 - **Fixed on the way:**
   - **Markdown fields in JSON and YAML pages** opened empty. The form read them from a body these pages don't have, so saving would have emptied them. They now read and save their own key.
+  - **Aseprite uploads** (asked for tre-assets): a file field can hold `.aseprite` and `.ase` files, stored as plain downloads. Before, Bark refused them whatever `accept` said.
   - **Trailing newline:** a text that ended without a newline keeps ending without one when edited, so a JSON value doesn't gain a `\n`.
 
 ## User Scenarios & Testing *(mandatory)*
@@ -28,4 +29,4 @@
 3. **Given** `inline: true` on a string field, **Then** a configuration error says it is for markdown fields.
 4. **Given** a short text with two paragraphs, **Then** `bark check` notes it.
 
-Tests: `features/inline-markdown.feature` and `features/ui-inline-markdown.feature`. The second also covers a markdown field in a JSON page.
+Tests: `features/inline-markdown.feature` and `features/ui-inline-markdown.feature`. The second also covers a markdown field in a JSON page. `features/aseprite-uploads.feature` covers the uploads.

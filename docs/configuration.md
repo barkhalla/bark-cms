@@ -314,7 +314,7 @@ With `transform` (**Settings → Media → When a photo is uploaded**), the brow
 
 ### Other files
 
-A `file` field uploads into the same folder: audio (MP3, M4A, AAC, WAV, OGG, FLAC, Opus), video (MP4, WebM), PDF, ZIP, TXT or CSV, up to 4 MB. `accept` narrows it, as in an HTML file input: `audio/mpeg`, `audio/*`, `.pdf`. An audio file gets a player in the form.
+A `file` field uploads into the same folder: audio (MP3, M4A, AAC, WAV, OGG, FLAC, Opus), video (MP4, WebM), PDF, ZIP, TXT, CSV or Aseprite (`.aseprite`, `.ase`), up to 4 MB. `accept` narrows it, as in an HTML file input: `audio/mpeg`, `audio/*`, `.pdf`. An audio file gets a player in the form.
 
 ### Big files in a bucket
 

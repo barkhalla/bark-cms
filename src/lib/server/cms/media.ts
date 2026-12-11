@@ -46,7 +46,10 @@ const FILE_TYPES: Record<string, string> = {
 	pdf: 'application/pdf',
 	zip: 'application/zip',
 	txt: 'text/plain',
-	csv: 'text/csv'
+	csv: 'text/csv',
+	// Aseprite sources (tre-assets): downloaded, never shown or run
+	aseprite: 'application/octet-stream',
+	ase: 'application/octet-stream'
 };
 
 const MIME_BY_EXT: Record<string, string> = {
