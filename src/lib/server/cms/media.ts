@@ -1,6 +1,7 @@
 import type { Config, Media } from './config';
 import { ConflictError, gitBlobSha, joinPath, type Change, type Files, type ListedFile } from './files';
 import { parseMarkdown } from './frontmatter';
+import { parse as parseYaml } from 'yaml';
 import { slugify } from './slug';
 
 /** Feature 009: Netlify takes 6 MB per request, and the body arrives base64-encoded (+33 %). */
@@ -29,7 +30,40 @@ const IMAGE_TYPES: { ext: string; mime: string; test: (b: Buffer) => boolean }[]
 	{ ext: 'avif', mime: 'image/avif', test: (b) => b.subarray(4, 8).toString('latin1') === 'ftyp' && /^avi[fs]$/.test(b.subarray(8, 12).toString('latin1')) }
 ];
 
-const MIME_BY_EXT: Record<string, string> = { jpeg: 'image/jpeg', ...Object.fromEntries(IMAGE_TYPES.map((t) => [t.ext, t.mime])) };
+/** Feature 022: other files a file field may hold, by extension. Never HTML, SVG or scripts. */
+const FILE_TYPES: Record<string, string> = {
+	mp3: 'audio/mpeg',
+	m4a: 'audio/mp4',
+	aac: 'audio/aac',
+	wav: 'audio/wav',
+	ogg: 'audio/ogg',
+	oga: 'audio/ogg',
+	flac: 'audio/flac',
+	opus: 'audio/opus',
+	mp4: 'video/mp4',
+	webm: 'video/webm',
+	pdf: 'application/pdf',
+	zip: 'application/zip',
+	txt: 'text/plain',
+	csv: 'text/csv'
+};
+
+const MIME_BY_EXT: Record<string, string> = {
+	jpeg: 'image/jpeg',
+	...Object.fromEntries(IMAGE_TYPES.map((t) => [t.ext, t.mime])),
+	...FILE_TYPES
+};
+
+/** Feature 022: does a file of this type and name match an `accept` list ("audio/*,.pdf")? */
+export function accepts(accept: string | undefined, mime: string, name: string): boolean {
+	if (!accept) return true;
+	const ext = `.${name.split('.').pop()!.toLowerCase()}`;
+	return accept
+		.split(',')
+		.map((a) => a.trim().toLowerCase())
+		.filter(Boolean)
+		.some((a) => (a.startsWith('.') ? a === ext : a.endsWith('/*') ? mime.startsWith(a.slice(0, -1)) : a === mime));
+}
 
 /** FR-904: the type comes from the bytes, never from the name. SVG is not an image here. */
 export function sniffImage(bytes: Buffer) {
@@ -125,6 +159,31 @@ export class MediaLibrary {
 		}
 	}
 
+	/**
+	 * Feature 022: a file field's upload (audio, PDF…). Its type comes from the
+	 * extension, among FILE_TYPES and the images; it must match the field's `accept`.
+	 */
+	async prepareFile(label: string, file: File, accept?: string, taken?: ListedFile[]): Promise<Prepared> {
+		if (file.size > MAX_IMAGE_BYTES) return { ok: false, error: `${label} is larger than 4 MB` };
+		const bytes = Buffer.from(await file.arrayBuffer());
+		const image = sniffImage(bytes);
+		const ext = image?.ext ?? file.name.split('.').pop()!.toLowerCase();
+		const mime = image?.mime ?? FILE_TYPES[ext];
+		if (!mime || !accepts(accept, mime, `x.${ext}`)) {
+			return { ok: false, error: `${label} can't be a .${ext} file${accept ? ` (${accept})` : ''}` };
+		}
+		const existing = new Map((taken ?? (await this.listed())).map((f) => [nameOf(f.path), f.sha]));
+		const base = slugify(file.name.replace(/\.[^.]*$/, '')) || 'file';
+		const sha = gitBlobSha(bytes);
+		for (let n = 1; ; n++) {
+			const name = `${n === 1 ? base : `${base}-${n}`}.${ext}`;
+			const path = this.pathOf(name);
+			const there = existing.get(name);
+			if (there === sha) return { ok: true, url: this.urlOf(name), path };
+			if (there === undefined) return { ok: true, url: this.urlOf(name), path, change: { path, bytes } };
+		}
+	}
+
 	/** The Media page's upload: the file alone, one commit. */
 	async upload(file: File): Promise<MediaResult & { url?: string }> {
 		const prepared = await this.prepare('The file', file);
@@ -156,12 +215,34 @@ export class MediaLibrary {
 		return { ok: true };
 	}
 
-	/** stored URL → entries that use it, across every image field of every collection. */
+	/**
+	 * stored URL → entries that use it, across every collection and single page.
+	 * Feature 022: any string under the media URL counts, inside groups and items too.
+	 */
 	async usage(): Promise<Map<string, string[]>> {
 		const usage = new Map<string, string[]>();
+		const add = (value: unknown, entry: string) => {
+			if (typeof value === 'string') {
+				if (!this.owns(value)) return;
+				const list = usage.get(value) ?? [];
+				if (!list.includes(entry)) list.push(entry);
+				usage.set(value, list);
+			} else if (Array.isArray(value)) value.forEach((v) => add(v, entry));
+			else if (value && typeof value === 'object') Object.values(value).forEach((v) => add(v, entry));
+		};
 		for (const collection of this.config.collections) {
-			const fields = collection.fields.filter((f) => f.type === 'image');
-			if (!fields.length) continue;
+			if (collection.kind === 'files') {
+				for (const page of collection.pages ?? []) {
+					const file = await this.files.read(page.file);
+					if (!file) continue;
+					try {
+						add(page.file.endsWith('.json') ? JSON.parse(file.text) : parseMarkdownOrYaml(page.file, file.text), `${collection.name}/${page.name}`);
+					} catch {
+						continue;
+					}
+				}
+				continue;
+			}
 			for (const file of await this.files.readDir(collection.folder)) {
 				if (!file.path.endsWith('.md')) continue;
 				let data;
@@ -170,16 +251,13 @@ export class MediaLibrary {
 				} catch {
 					continue;
 				}
-				const entry = `${collection.name}/${nameOf(file.path).slice(0, -3)}`;
-				for (const field of fields) {
-					const value = data[field.name];
-					if (typeof value !== 'string') continue;
-					const list = usage.get(value) ?? [];
-					if (!list.includes(entry)) list.push(entry);
-					usage.set(value, list);
-				}
+				add(data, `${collection.name}/${nameOf(file.path).slice(0, -3)}`);
 			}
 		}
 		return usage;
 	}
+}
+
+function parseMarkdownOrYaml(path: string, text: string): unknown {
+	return path.endsWith('.md') ? parseMarkdown(text).data : parseYaml(text);
 }

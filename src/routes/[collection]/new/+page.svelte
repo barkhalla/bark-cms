@@ -32,7 +32,14 @@
 	</PageBar>
 
 	<div class="editor-grid">
-		<EntryForm fields={data.collection.fields} values={form?.values ?? {}} errors={form?.errors} media={data.media} {save} />
+		<EntryForm
+			fields={data.collection.fields}
+			values={form?.values ?? data.values}
+			errors={form?.errors}
+			open={form && 'open' in form ? form.open : undefined}
+			media={data.media}
+			{save}
+		/>
 	</div>
 </div>
 

@@ -27,6 +27,10 @@ See `specs/008-select-fields/`.
 
 Decided 2026-12-11, before 0.1.0 (#23). `type: reference, collection: locations` points to entries of another collection: the editor picks by title, the file stores the slug; `multiple: true` stores a list. See `specs/019-reference-fields/`.
 
+### 022 · Content structures ✅ built
+
+Decided 2026-12-11, before 0.1.0: what juanma-onse-portfolio uses in Sveltia CMS that Bark couldn't do. Single pages (`files:`, stored as JSON, YAML or Markdown), groups, repeating items with summaries, sections with an eye to hide them, numbers, file fields with an audio player, hints, defaults, and photos made smaller in the browser before upload. All of it works without JavaScript. See `specs/022-content-structures/`. Sections can also show two other pages pinned above and below them (`pinned: { first: hero, last: footer }`). Later: editing nested fields in Settings (they're written in the configuration for now).
+
 ### 009 · Media in the repo (small files) ✅ built
 
 See `specs/009-media/`. `media: { folder, url }` is set explicitly (no default: SvelteKit serves `static/`, Vite and Astro `public/`). Limit 4 MB per image, because Netlify functions take 6 MB per request and the body arrives base64-encoded. Later: subfolders, non-image files.

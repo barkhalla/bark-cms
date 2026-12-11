@@ -14,8 +14,17 @@
 		markdown: 'Markdown',
 		select: 'Choice',
 		image: 'Image',
-		reference: 'Entry from a collection'
+		reference: 'Entry from a collection',
+		// Feature 022
+		number: 'Number',
+		file: 'File',
+		object: 'Group',
+		list: 'Repeating items'
 	};
+	const typeOf = (field: { type: string; types?: unknown[] }) => (field.type === 'list' && field.types ? 'Sections' : typeLabels[field.type]);
+	/** Feature 022: groups, items and sections hold fields of their own, written in bark.config.yml */
+	const STRUCTURES = ['object', 'list'];
+	const simpleTypes = $derived(data.types.filter((t) => !STRUCTURES.includes(t)));
 
 	const here = $derived(resolve('/settings/collections/[collection]', { collection: data.collection.name }));
 	const removeHref = (what: string) => `${here}?remove=${encodeURIComponent(what)}`;
@@ -26,13 +35,33 @@
 <p class="crumb"><a href={resolve('/settings/collections')}>← Collections</a></p>
 <div class="head">
 	<h1>{data.collection.label}</h1>
-	<a href={resolve('/[collection]', { collection: data.collection.name })}>Open entries</a>
+	{#if !data.singles}<a href={resolve('/[collection]', { collection: data.collection.name })}>Open entries</a>{/if}
 </div>
 
 {#if data.saved && !form?.error}
 	<p class="notice" role="status">Saved.</p>
 {/if}
 
+{#if data.singles}
+	<!-- Feature 022 -->
+	<section>
+		<header>
+			<h2>Single pages</h2>
+			<p>Each page is one file, edited as one screen. Their fields are written in the configuration.</p>
+		</header>
+		<div class="scroll">
+			<table class="singles">
+				<thead><tr><th scope="col">Page</th><th scope="col">File</th><th scope="col" class="num">Fields</th></tr></thead>
+				<tbody>
+					{#each data.singles as p (p.file)}
+						<tr><th scope="row">{p.label}</th><td><code>{p.file}</code></td><td class="num">{p.fields}</td></tr>
+					{/each}
+				</tbody>
+			</table>
+		</div>
+		<p class="muted small"><a href={resolve('/settings/raw')}>Edit bark.config.yml</a> to add pages or change their fields.</p>
+	</section>
+{:else}
 <!-- Each section flows top to bottom: title, one line, then its content -->
 <section>
 	<header>
@@ -76,7 +105,7 @@
 				<summary class="row">
 					<span data-cell="label">{field.label}</span>
 					<span data-cell="key" class="key">{field.name}</span>
-					<span data-cell="type">{typeLabels[field.type]}</span>
+					<span data-cell="type">{typeOf(field)}</span>
 					<span data-cell="required" data-required={field.required}>
 						{#if field.required}<span class="wide">Yes</span><span class="narrow">Required</span>{:else}—{/if}
 					</span>
@@ -98,13 +127,22 @@
 							</div>
 							<div class="f">
 								<label for="f-{i}-type">Type</label>
-								<select id="f-{i}-type" name="type">
-									{#each data.types as t (t)}
-										<option value={t} selected={t === field.type}>{typeLabels[t]}</option>
-									{/each}
-								</select>
+								{#if STRUCTURES.includes(field.type)}
+									<input id="f-{i}-type" type="text" value={typeOf(field)} readonly />
+								{:else}
+									<select id="f-{i}-type" name="type">
+										{#each simpleTypes as t (t)}
+											<option value={t} selected={t === field.type}>{typeLabels[t]}</option>
+										{/each}
+									</select>
+								{/if}
 							</div>
 						</div>
+						{#if STRUCTURES.includes(field.type)}
+							<p class="muted structure-note">
+								Its fields are written in the configuration: <a href={resolve('/settings/raw')}>edit bark.config.yml</a>.
+							</p>
+						{/if}
 						{@render typeExtras(`f-${i}`, field)}
 						<div class="bar">
 							<div class="checks">
@@ -156,7 +194,7 @@
 			<div class="f">
 				<label for="n-type">Type</label>
 				<select id="n-type" name="type">
-					{#each data.types as t (t)}
+					{#each simpleTypes as t (t)}
 						<option value={t}>{typeLabels[t]}</option>
 					{/each}
 				</select>
@@ -173,6 +211,7 @@
 		</div>
 	</form>
 </section>
+{/if}
 
 <section data-danger>
 	<header>
@@ -254,6 +293,36 @@
 {/if}
 
 <style>
+	.singles {
+		width: 100%;
+		border-collapse: collapse;
+		margin-bottom: 0.75rem;
+	}
+
+	.singles :is(th, td) {
+		text-align: left;
+		padding: 0.6rem 0.75rem 0.6rem 0;
+		border-bottom: 1px solid var(--soft);
+		font-weight: normal;
+	}
+
+	.singles thead th {
+		font-size: 0.7rem;
+		letter-spacing: 0.1em;
+		text-transform: uppercase;
+		color: var(--muted);
+	}
+
+	.singles .num {
+		text-align: right;
+		padding-right: 0;
+	}
+
+	.structure-note {
+		margin: 0.75rem 0 0;
+		font-size: 0.85rem;
+	}
+
 	.crumb {
 		margin: 0 0 0.5rem;
 	}

@@ -1,7 +1,23 @@
 import { parse } from 'yaml';
 import type { Files } from './files';
 
-export const FIELD_TYPES = ['string', 'text', 'date', 'boolean', 'markdown', 'select', 'image', 'reference'] as const;
+export const FIELD_TYPES = [
+	'string',
+	'text',
+	'date',
+	'boolean',
+	'markdown',
+	'select',
+	'image',
+	'reference',
+	// Feature 022
+	'number',
+	'file',
+	'object',
+	'list'
+] as const;
+/** Feature 022: types whose value is made of other fields */
+export const STRUCTURE_TYPES: FieldType[] = ['object', 'list'];
 export type FieldType = (typeof FIELD_TYPES)[number];
 
 export interface Field {
@@ -26,6 +42,50 @@ export interface Field {
 	labels?: Record<string, string>;
 	/** image (feature 009): show a miniature in the entry list */
 	preview?: boolean;
+	/** Feature 022: shown under the field */
+	hint?: string;
+	/** Feature 022: the value a new entry (or a new item) starts with */
+	default?: unknown;
+	/** number */
+	min?: number;
+	max?: number;
+	step?: number;
+	/** file: what the file input accepts, e.g. "audio/mpeg" or "audio/*,application/pdf" */
+	accept?: string;
+	/** object, list: the fields of the group or of each item */
+	fields?: Field[];
+	/** list with `types`: the kinds of sections that can be added */
+	types?: ItemType[];
+	/** list: one line per item, e.g. "{{fields.title}} · {{fields.tag}}" */
+	summary?: string;
+	/** list: "song" in "Add a song" */
+	labelSingular?: string;
+	/** sections in a `files` collection: other pages of it shown fixed above and below, e.g. the hero and the footer */
+	pinned?: { first?: PinnedPage; last?: PinnedPage };
+}
+
+/** Feature 022: a single page shown as a fixed row of a list, linking to its own screen */
+export interface PinnedPage {
+	collection: string;
+	page: string;
+	label: string;
+}
+
+/** Feature 022: a kind of section in a list with `types` */
+export interface ItemType {
+	name: string;
+	label: string;
+	fields: Field[];
+	summary?: string;
+}
+
+/** Feature 022: one file edited as one page (a `files:` collection) */
+export interface Page {
+	name: string;
+	label: string;
+	/** inside the content root; .json, .yml, .yaml or .md */
+	file: string;
+	fields: Field[];
 }
 
 /** Feature 009: where uploads go (inside the content root) and where the site serves them. */
@@ -33,13 +93,34 @@ export interface Media {
 	folder: string;
 	/** "/media" or "https://cdn.example.com/media", never with a trailing "/" */
 	url: string;
+	/** Feature 022: photos are made smaller in the browser before they upload */
+	transform?: Transform;
+}
+
+export interface Transform {
+	format: 'webp';
+	/** 1–100 */
+	quality: number;
+	/** the longest side, in pixels */
+	maxSize: number;
 }
 
 export interface Collection {
 	name: string;
 	label: string;
+	/** Feature 022: a folder of entries, or a set of single pages */
+	kind: 'folder' | 'files';
+	/** folder collections; "" for `files` */
 	folder: string;
+	/** folder collections; [] for `files` */
 	fields: Field[];
+	/** `files` collections */
+	pages?: Page[];
+}
+
+/** Feature 022: what a page file is stored as */
+export function formatOf(file: string): 'json' | 'yaml' | 'md' {
+	return file.endsWith('.json') ? 'json' : /\.ya?ml$/.test(file) ? 'yaml' : 'md';
 }
 
 export interface Config {
@@ -112,33 +193,116 @@ export function validateConfig(raw: unknown): Config {
 		if (names.has(name)) throw new ConfigError(`Collection "${name}" is defined twice`);
 		names.add(name);
 
+		const label = String(c.label ?? name);
+		const ctx: Ctx = { lists, media };
+
+		// Feature 022: single pages
+		if (c.files !== undefined) {
+			if (c.folder !== undefined) {
+				throw new ConfigError(`Collection "${name}" has both a folder and files: keep one`);
+			}
+			if (!Array.isArray(c.files) || c.files.length === 0) {
+				throw new ConfigError(`Collection "${name}" needs at least one file`);
+			}
+			const pageNames = new Set<string>();
+			const pages = c.files.map((p: Record<string, unknown>): Page => {
+				const pageName = String(p?.name ?? '');
+				if (!/^[a-z0-9-]+$/.test(pageName)) {
+					throw new ConfigError(`Page name "${pageName}" in collection "${name}" may only use a-z, 0-9 and "-"`);
+				}
+				if (pageNames.has(pageName)) throw new ConfigError(`Page "${pageName}" is defined twice in collection "${name}"`);
+				pageNames.add(pageName);
+				const file = cleanFolder(p.file);
+				const where = `Page "${pageName}" in collection "${name}"`;
+				if (!file) throw new ConfigError(`${where} needs a file`);
+				if (escapesRoot(file)) throw new ConfigError(`${where}: the file must stay inside the content root`);
+				if (!/\.(json|ya?ml|md)$/.test(file)) throw new ConfigError(`${where}: the file must end in .json, .yml, .yaml or .md`);
+				const fields = parseFields(p.fields, `page "${pageName}" in collection "${name}"`, ctx);
+				if (formatOf(file) === 'md' && fields.filter((f) => f.type === 'markdown').length > 1) {
+					throw new ConfigError(`${where} can only have one markdown field`);
+				}
+				return { name: pageName, label: String(p.label ?? pageName), file, fields };
+			});
+			for (const f of allFields(pages.flatMap((p: Page) => p.fields))) {
+				for (const end of Object.values(f.pinned ?? {})) {
+					const target = pages.find((p: Page) => p.name === end.page);
+					if (!target) throw new ConfigError(`Field "${f.name}" in collection "${name}" pins the page "${end.page}", which is not one of its pages`);
+					Object.assign(end, { collection: name, label: target.label });
+				}
+			}
+			return { name, label, kind: 'files', folder: '', fields: [], pages };
+		}
+
 		const folder = cleanFolder(c.folder);
 		if (!folder) throw new ConfigError(`Collection "${name}" needs a folder`);
 		if (escapesRoot(folder)) {
 			throw new ConfigError(`Collection "${name}" folder must stay inside the content root`);
 		}
 
-		if (!Array.isArray(c.fields) || c.fields.length === 0) {
-			throw new ConfigError(`Collection "${name}" needs at least one field`);
+		const fields = parseFields(c.fields, `collection "${name}"`, ctx);
+		if (allFields(fields).some((f) => f.pinned)) {
+			throw new ConfigError(`Collection "${name}": only single pages can pin other pages`);
 		}
-		const fieldNames = new Set<string>();
-		const fields = c.fields.map((f: Record<string, unknown>): Field => {
+		if (fields.filter((f) => f.type === 'markdown').length > 1) {
+			throw new ConfigError(`Collection "${name}" can only have one markdown field`);
+		}
+
+		return { name, label, kind: 'folder', folder, fields };
+	});
+
+	// Feature 019: a reference points to a collection that exists (anywhere, nested too)
+	for (const c of collections) {
+		for (const f of allFields([...c.fields, ...(c.pages ?? []).flatMap((p) => p.fields)])) {
+			if (f.type !== 'reference') continue;
+			const target = collections.find((t) => t.name === f.collection);
+			if (!target) {
+				throw new ConfigError(
+					`Field "${f.name}" in collection "${c.name}" points to the collection "${f.collection}", which is not defined`
+				);
+			}
+			if (target.kind !== 'folder') {
+				throw new ConfigError(`Field "${f.name}" in collection "${c.name}" points to "${f.collection}", which has single pages, not entries`);
+			}
+			f.collectionLabel = target.label;
+		}
+	}
+
+	return { collections, lists, site, ...(media ? { media } : {}) };
+}
+
+interface Ctx {
+	lists: Record<string, string[]>;
+	media?: Media;
+}
+
+/** Every field, the ones inside groups, items and sections too. */
+export function allFields(fields: Field[]): Field[] {
+	return fields.flatMap((f) => [f, ...allFields(f.fields ?? []), ...(f.types ?? []).flatMap((t) => allFields(t.fields))]);
+}
+
+/** A list of field definitions (a collection's, a page's, or a group's, item's or section's). */
+function parseFields(raw: unknown, owner: string, ctx: Ctx): Field[] {
+	if (!Array.isArray(raw) || raw.length === 0) {
+		throw new ConfigError(`${owner[0].toUpperCase()}${owner.slice(1)} needs at least one field`);
+	}
+	const name = owner;
+	const { lists, media } = ctx;
+	const fieldNames = new Set<string>();
+	return raw.map((f: Record<string, unknown>): Field => {
 			const fieldName = String(f?.name ?? '');
-			if (!fieldName) throw new ConfigError(`A field in collection "${name}" has no name`);
+			if (!fieldName) throw new ConfigError(`A field in ${name} has no name`);
 			if (!/^[A-Za-z0-9_-]+$/.test(fieldName)) {
 				throw new ConfigError(
-					`Field name "${fieldName}" in collection "${name}" may only use letters, digits, "_" and "-"`
+					`Field name "${fieldName}" in ${name} may only use letters, digits, "_" and "-"`
 				);
 			}
 			if (fieldNames.has(fieldName)) {
-				throw new ConfigError(`Field "${fieldName}" is defined twice in collection "${name}"`);
+				throw new ConfigError(`Field "${fieldName}" is defined twice in ${name}`);
 			}
 			fieldNames.add(fieldName);
 			const type = String(f.type ?? 'string');
 			if (!FIELD_TYPES.includes(type as FieldType)) {
-				throw new ConfigError(
-					`Field "${fieldName}" in collection "${name}" has unknown type "${type}"`
-				);
+				throw new ConfigError(`Field "${fieldName}" in ${name} has unknown type "${type}"`);
 			}
 			const field: Field = {
 				name: fieldName,
@@ -146,7 +310,7 @@ export function validateConfig(raw: unknown): Config {
 				type: type as FieldType,
 				required: f.required === true && type !== 'boolean'
 			};
-			const where = `Field "${fieldName}" in collection "${name}"`;
+			const where = `Field "${fieldName}" in ${name}`;
 			if (type === 'select') {
 				if (typeof f.options === 'string') {
 					if (!lists[f.options]) {
@@ -172,35 +336,102 @@ export function validateConfig(raw: unknown): Config {
 			if (type === 'image') {
 				if (!media) {
 					throw new ConfigError(
-						`Collection "${name}" has an image field: set the media folder in Settings (media: folder and url)`
+						`${name[0].toUpperCase()}${name.slice(1)} has an image field: set the media folder in Settings (media: folder and url)`
 					);
 				}
 				field.preview = f.preview === true;
 			}
+			// Feature 022
+			if (type === 'file') {
+				if (!media) {
+					throw new ConfigError(`${name[0].toUpperCase()}${name.slice(1)} has a file field: set the media folder in Settings (media: folder and url)`);
+				}
+				if (f.accept !== undefined) field.accept = String(f.accept).trim();
+			}
+			if (type === 'number') {
+				for (const key of ['min', 'max', 'step'] as const) {
+					if (f[key] === undefined) continue;
+					if (typeof f[key] !== 'number' || !Number.isFinite(f[key])) throw new ConfigError(`${where}: ${key} must be a number`);
+					field[key] = f[key] as number;
+				}
+				if (field.step !== undefined && field.step <= 0) throw new ConfigError(`${where}: step must be more than 0`);
+				if (field.min !== undefined && field.max !== undefined && field.min > field.max) {
+					throw new ConfigError(`${where}: min is more than max`);
+				}
+			}
+			if (type === 'object') {
+				field.fields = parseFields(f.fields, `the group "${fieldName}"`, ctx);
+			}
+			if (type === 'list') {
+				if (f.fields !== undefined && f.types !== undefined) throw new ConfigError(`${where} has both fields and types: keep one`);
+				if (f.types !== undefined) {
+					if (!Array.isArray(f.types) || f.types.length === 0) throw new ConfigError(`${where} needs at least one type`);
+					const typeNames = new Set<string>();
+					field.types = f.types.map((t: Record<string, unknown>): ItemType => {
+						const typeName = String(t?.name ?? '');
+						if (!/^[A-Za-z0-9_-]+$/.test(typeName)) {
+							throw new ConfigError(`A type in ${where.toLowerCase()} needs a name of letters, digits, "_" and "-"`);
+						}
+						if (typeNames.has(typeName)) throw new ConfigError(`${where} has the type "${typeName}" twice`);
+						typeNames.add(typeName);
+						const fields = Array.isArray(t.fields) && t.fields.length ? parseFields(t.fields, `the type "${typeName}"`, ctx) : [];
+						if (fields.some((x) => x.name === 'type')) throw new ConfigError(`The type "${typeName}" can't have a field named "type"`);
+						return { name: typeName, label: String(t.label ?? typeName), fields, ...(t.summary ? { summary: String(t.summary) } : {}) };
+					});
+				} else {
+					field.fields = parseFields(f.fields, `the list "${fieldName}"`, ctx);
+				}
+				if (f.summary) field.summary = String(f.summary);
+				if (f.pinned !== undefined) {
+					const p = (typeof f.pinned === 'object' && f.pinned) || {};
+					const ends = Object.entries(p as Record<string, unknown>);
+					if (!ends.length || ends.some(([k]) => k !== 'first' && k !== 'last')) {
+						throw new ConfigError(`${where}: pinned takes first and last, e.g. pinned: { first: hero, last: footer }`);
+					}
+					// the pages are checked, and their labels filled in, once the collection is read
+					field.pinned = Object.fromEntries(ends.map(([k, v]) => [k, { collection: '', page: String(v), label: '' }]));
+				}
+				if (f.label_singular) field.labelSingular = String(f.label_singular);
+			}
+			if (f.hint !== undefined && f.hint !== null) field.hint = String(f.hint);
+			if (f.default !== undefined) field.default = checkDefault(field, f.default, where);
 			return field;
 		});
-		if (fields.filter((f) => f.type === 'markdown').length > 1) {
-			throw new ConfigError(`Collection "${name}" can only have one markdown field`);
+}
+
+const DATE_VALUE = /^\d{4}-\d{2}-\d{2}$/;
+
+/** Feature 022: a default must be a value the field could hold. */
+function checkDefault(field: Field, value: unknown, where: string): unknown {
+	const bad = (what: string) => new ConfigError(`${where}: the default must be ${what}`);
+	switch (field.type) {
+		case 'boolean':
+			if (typeof value !== 'boolean') throw bad('true or false');
+			return value;
+		case 'number':
+			if (typeof value !== 'number') throw bad('a number');
+			return value;
+		case 'date': {
+			const text = value instanceof Date ? value.toISOString().slice(0, 10) : String(value);
+			if (!DATE_VALUE.test(text)) throw bad('a date (YYYY-MM-DD)');
+			return text;
 		}
-
-		return { name, label: String(c.label ?? name), folder, fields };
-	});
-
-	// Feature 019: a reference points to a collection that exists
-	for (const c of collections) {
-		for (const f of c.fields) {
-			if (f.type !== 'reference') continue;
-			const target = collections.find((t) => t.name === f.collection);
-			if (!target) {
-				throw new ConfigError(
-					`Field "${f.name}" in collection "${c.name}" points to the collection "${f.collection}", which is not defined`
-				);
+		case 'select':
+			if (field.multiple) {
+				if (!Array.isArray(value) || value.some((v) => !field.options?.includes(String(v)))) throw bad('a list of its options');
+				return value.map(String);
 			}
-			f.collectionLabel = target.label;
-		}
+			if (!field.options?.includes(String(value))) throw bad('one of its options');
+			return String(value);
+		case 'object':
+		case 'list':
+			if (field.type === 'list' ? !Array.isArray(value) : typeof value !== 'object' || Array.isArray(value)) {
+				throw bad(field.type === 'list' ? 'a list' : 'a set of fields');
+			}
+			return value;
+		default:
+			return String(value);
 	}
-
-	return { collections, lists, site, ...(media ? { media } : {}) };
 }
 
 function validateSite(raw: unknown): Site {
@@ -259,7 +490,7 @@ function validateLists(raw: unknown): Record<string, string[]> {
 
 function validateMedia(raw: unknown): Media | undefined {
 	if (raw == null) return undefined;
-	const m = raw as { folder?: unknown; url?: unknown };
+	const m = raw as { folder?: unknown; url?: unknown; transform?: unknown };
 	const folder = cleanFolder(m.folder);
 	if (!folder) throw new ConfigError('media needs a folder, e.g. public/media');
 	if (escapesRoot(folder)) throw new ConfigError('The media folder must stay inside the content root');
@@ -267,5 +498,21 @@ function validateMedia(raw: unknown): Media | undefined {
 	if (url === undefined || !(url === '' || url.startsWith('/') || /^https?:\/\//.test(url))) {
 		throw new ConfigError('The media URL must start with "/" or "https://", e.g. /media');
 	}
-	return { folder, url };
+	return { folder, url, ...(m.transform != null ? { transform: validateTransform(m.transform) } : {}) };
+}
+
+/** Feature 022 (FR-2207) */
+function validateTransform(raw: unknown): Transform {
+	const t = (typeof raw === 'object' && raw ? raw : {}) as Record<string, unknown>;
+	const format = t.format ?? 'webp';
+	if (format !== 'webp') throw new ConfigError('media transform: format can only be webp');
+	const quality = t.quality ?? 85;
+	if (typeof quality !== 'number' || !Number.isInteger(quality) || quality < 1 || quality > 100) {
+		throw new ConfigError('media transform: quality must be a whole number from 1 to 100');
+	}
+	const maxSize = t.max_size ?? 2000;
+	if (typeof maxSize !== 'number' || !Number.isInteger(maxSize) || maxSize < 100 || maxSize > 10000) {
+		throw new ConfigError('media transform: max_size must be a whole number of pixels from 100 to 10000');
+	}
+	return { format, quality, maxSize };
 }
