@@ -85,6 +85,25 @@ function run(args, env) {
 
 // --- commands -------------------------------------------------------------------
 
+/**
+ * Feature 025: the file storage keys from the project's .env and .env.local, and
+ * nothing else from them. A variable already set in the shell wins.
+ */
+function bucketKeysFrom(dirs) {
+	const keys = {};
+	for (const dir of dirs) {
+		for (const file of ['.env', '.env.local']) {
+			const path = join(dir, file);
+			if (!existsSync(path)) continue;
+			for (const line of readFileSync(path, 'utf8').split(/\r?\n/)) {
+				const m = line.match(/^\s*(?:export\s+)?((?:S3|R2)_(?:ACCESS_KEY_ID|SECRET_ACCESS_KEY))\s*=\s*(.*?)\s*$/);
+				if (m && !process.env[m[1]]) keys[m[1]] = m[2].replace(/^(['"])(.*)\1$/, '$2');
+			}
+		}
+	}
+	return keys;
+}
+
 async function dev({ content, port = '5173' }) {
 	if (!content) throw new UsageError('--content is required, e.g. --content src/content');
 	const root = resolve(PROJECT, content);
@@ -92,7 +111,10 @@ async function dev({ content, port = '5173' }) {
 		throw new UsageError(`No bark.config.yml in ${root}`);
 	}
 	console.log(`[bark] editing ${root}`);
+	const keys = bucketKeysFrom([PROJECT, root]);
+	if (Object.keys(keys).length) console.log(`[bark] file storage keys from .env: ${Object.keys(keys).join(', ')}`);
 	await run(['dev', '--port', port, '--strictPort'], {
+		...keys,
 		BARK_ROOT: root,
 		BARK_BASE_PATH: '',
 		GITHUB_REPO: '', // local mode, even if the shell has GitHub settings

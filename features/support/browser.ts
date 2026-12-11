@@ -22,7 +22,11 @@ export const BASE_PATH = (process.env.BARK_BASE_PATH ?? '').replace(/^\/*|\/*$/g
 
 const SERVERS = {
 	// adapter-node refuses bodies over 512K by default; uploads (feature 009) need 4 MB + fields
-	local: { port: 4319, env: { BARK_ROOT: UI_ROOT, BARK_LOCAL: '1', BODY_SIZE_LIMIT: '5M' } },
+	local: {
+		port: 4319,
+		// Feature 025: the fake bucket's keys
+		env: { BARK_ROOT: UI_ROOT, BARK_LOCAL: '1', BODY_SIZE_LIMIT: '5M', S3_ACCESS_KEY_ID: 'test-access-key', S3_SECRET_ACCESS_KEY: 'test-secret-key' }
+	},
 	github: {
 		port: 4320,
 		env: {
