@@ -159,6 +159,9 @@
 								<label class="check only-image">
 									<input type="checkbox" name="preview" checked={field.preview} /> {t('settings.field.preview')}
 								</label>
+								<label class="check only-badge">
+									<input type="checkbox" name="badge" checked={!!field.badge} /> {t('settings.field.badge')}
+								</label>
 							</div>
 							<button type="submit">{t('save.button.save')}</button>
 						</div>
@@ -210,6 +213,7 @@
 				<label class="check"><input type="checkbox" name="required" /> {t('settings.field.required')}</label>
 				<label class="check only-choice"><input type="checkbox" name="multiple" /> {t('settings.field.multiple')}</label>
 				<label class="check only-image"><input type="checkbox" name="preview" /> {t('settings.field.preview')}</label>
+				<label class="check only-badge"><input type="checkbox" name="badge" /> {t('settings.field.badge')}</label>
 			</div>
 			<button type="submit">{t('settings.field.add')}</button>
 		</div>
@@ -652,7 +656,8 @@
 	.only-select,
 	.only-reference,
 	.only-choice,
-	.only-image {
+	.only-image,
+	.only-badge {
 		display: none;
 	}
 
@@ -663,7 +668,9 @@
 
 	form:has(select[name='type'] option[value='select']:checked) label.only-choice,
 	form:has(select[name='type'] option[value='reference']:checked) label.only-choice,
-	form:has(select[name='type'] option[value='image']:checked) label.only-image {
+	form:has(select[name='type'] option[value='image']:checked) label.only-image,
+	form:has(select[name='type'] option[value='boolean']:checked) label.only-badge,
+	form:has(select[name='type'] option[value='select']:checked) label.only-badge {
 		display: inline-flex;
 	}
 

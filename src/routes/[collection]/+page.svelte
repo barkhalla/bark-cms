@@ -8,6 +8,10 @@
 	const { t } = ui();
 
 	let { data }: PageProps = $props();
+
+	const listHref = $derived(resolve('/[collection]', { collection: data.collection.name }));
+	// Feature 032: past three badges a row shows "+n"
+	const SHOWN = 3;
 </script>
 
 <div class="head">
@@ -19,14 +23,26 @@
 	<p class="notice" role="status">{t('list.deleted', { title: data.deleted })}</p>
 {/if}
 
-{#if data.entries.length === 0}
+{#if data.filters.length}
+	<!-- Feature 032: one link per badge value; the URL keeps the choice -->
+	<nav class="filter" aria-label={t('list.filter')} data-filter>
+		<a href={listHref} aria-current={data.show ? undefined : 'page'}>{t('list.all')} <span class="count">{data.total}</span></a>
+		{#each data.filters as f (f.key)}
+			<a href="{listHref}?show={encodeURIComponent(f.key)}" aria-current={data.show === f.key ? 'page' : undefined}>{f.text} <span class="count">{f.count}</span></a>
+		{/each}
+	</nav>
+{/if}
+
+{#if data.entries.length === 0 && data.show}
+	<p class="empty">{t('list.noneShown')} <a href={listHref}>{t('list.showAll')}</a></p>
+{:else if data.entries.length === 0}
 	<p class="empty">
 		{t('list.empty')} <a href={resolve('/[collection]/new', { collection: data.collection.name })}>{t('list.createFirst')}</a>
 	</p>
 {:else}
 	<ol class="entries">
 		{#each data.entries as entry (entry.slug)}
-			<li>
+			<li class:marked={entry.badges}>
 				{#if entry.error}
 					<span>
 						{entry.slug}
@@ -39,6 +55,7 @@
 						{#if src}<img class="thumb" {src} alt="" loading="lazy" />{/if}
 						<span>{entry.title}</span>
 					</a>
+					{#if entry.badges}{@render badges(entry.badges, !!src)}{/if}
 					{#if data.editing[entry.slug]}{@render faces(data.editing[entry.slug])}{/if}
 					{#if entry.date}<time class="muted" datetime={entry.date}>{entry.date}</time>{/if}
 				{/if}
@@ -46,6 +63,16 @@
 		{/each}
 	</ol>
 {/if}
+
+{#snippet badges(list: { key: string; text: string }[], thumbed: boolean)}
+	<span class="badges" class:thumbed data-badges>
+		{#each list.slice(0, SHOWN) as b (b.key)}<span class="badge">{b.text}</span>{/each}
+		{#if list.length > SHOWN}
+			{@const rest = list.slice(SHOWN).map((b) => b.text).join(', ')}
+			<span class="badge more" title={rest}>+{list.length - SHOWN}<span class="visually-hidden">: {rest}</span></span>
+		{/if}
+	</span>
+{/snippet}
 
 {#snippet faces(people: { login: string; name: string; avatar: string | null }[])}
 	<!-- Feature 018: who is editing this entry right now -->
@@ -61,6 +88,96 @@
 		flex: none;
 		gap: 2px;
 		margin-left: auto;
+	}
+
+	/* Feature 032: a column between the title and the date */
+	.badges {
+		display: flex;
+		flex: none;
+		flex-wrap: wrap;
+		justify-content: flex-end;
+		gap: 0.35rem;
+		max-width: 13rem;
+		margin-left: auto;
+	}
+
+	.badges + .editing {
+		margin-left: 0;
+	}
+
+	.filter {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.25rem;
+		margin: 1.1rem 0 0.8rem;
+	}
+
+	.filter a {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.35rem;
+		min-height: 2.25rem;
+		padding: 0 0.6rem;
+		color: var(--ink);
+		font-size: 0.8rem;
+	}
+
+	.filter a[aria-current='page'] {
+		background: var(--ink);
+		color: var(--paper);
+		text-decoration: none;
+	}
+
+	/* outside the link's underline */
+	.count {
+		display: inline-block;
+		opacity: 0.7;
+		font-variant-numeric: tabular-nums;
+	}
+
+	:global([data-theme='soft']) .filter a {
+		border-radius: 999px;
+		text-decoration: none;
+	}
+
+	:global([data-theme='soft']) .filter a[aria-current='page'] {
+		background: var(--soft);
+		color: var(--ink);
+		font-weight: 600;
+	}
+
+	/* phones: the badges, faces and date go under the title */
+	@media (max-width: 40rem) {
+		li.marked {
+			flex-wrap: wrap;
+			row-gap: 0.5rem;
+		}
+
+		li.marked .title {
+			flex-basis: 100%;
+		}
+
+		li.marked .badges {
+			justify-content: flex-start;
+			max-width: none;
+			margin-left: 0;
+		}
+
+		li.marked .badges.thumbed {
+			margin-left: 3.6rem;
+		}
+
+		li.marked .editing {
+			margin-left: auto;
+		}
+
+		li.marked time {
+			margin-left: auto;
+		}
+
+		li.marked .editing + time {
+			margin-left: 0;
+		}
 	}
 
 	.head {
@@ -90,6 +207,7 @@
 		display: inline-flex;
 		align-items: center;
 		gap: 0.85rem;
+		min-width: 0;
 	}
 
 	.thumb {

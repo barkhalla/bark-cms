@@ -2,7 +2,38 @@ import { error, redirect } from '@sveltejs/kit';
 import { resolve } from '$app/paths';
 import { getStore } from '#lib/server/store.ts';
 import { editingIn } from '#lib/server/presence.ts';
+import type { Field } from '#lib/server/cms/config.ts';
+import type { EntrySummary } from '#lib/server/cms/store.ts';
 import type { PageServerLoad } from './$types';
+
+/** Feature 032: one link above the list per badge value, with how many entries have it. */
+function filtersOf(fields: Field[], entries: EntrySummary[]) {
+	const has = (e: EntrySummary, key: string) => !!e.badges?.some((b) => b.key === key);
+	const out: { key: string; text: string; count: number }[] = [];
+	for (const field of fields) {
+		if (!field.badge) continue;
+		if (field.type === 'boolean') {
+			const yes = `${field.name}:yes`;
+			out.push({ key: yes, text: field.badge.yes ?? field.label, count: entries.filter((e) => has(e, yes)).length });
+			if (field.badge.no) out.push({ key: `${field.name}:no`, text: field.badge.no, count: entries.filter((e) => !e.error && !has(e, yes)).length });
+		} else {
+			for (const option of field.badge.values ?? field.options ?? []) {
+				const key = `${field.name}:${option}`;
+				out.push({ key, text: field.labels?.[option] ?? option, count: entries.filter((e) => has(e, key)).length });
+			}
+		}
+	}
+	return out;
+}
+
+/** The entries a filter key keeps: `name:no` is every readable entry without `name:yes`. */
+function keep(entries: EntrySummary[], key: string) {
+	if (key.endsWith(':no')) {
+		const yes = `${key.slice(0, -3)}:yes`;
+		return entries.filter((e) => !e.error && !e.badges?.some((b) => b.key === yes));
+	}
+	return entries.filter((e) => e.badges?.some((b) => b.key === key));
+}
 
 export const load: PageServerLoad = async ({ params, url, locals, parent }) => {
 	const store = getStore(locals);
@@ -13,11 +44,20 @@ export const load: PageServerLoad = async ({ params, url, locals, parent }) => {
 		redirect(303, resolve('/[collection]/[slug]', { collection: collection.name, slug: collection.pages![0].name }));
 	}
 
+	// Feature 017: in Panes the layout has listed them already
+	const all = (await parent()).pane?.entries ?? (await store.list(collection.name));
+	const filters = filtersOf(collection.fields, all);
+	const show = url.searchParams.get('show');
+	const current = filters.find((f) => f.key === show) ?? null;
+
 	return {
 		collection: { name: collection.name, label: collection.label },
 		mediaUrl: (await store.config()).media?.url ?? null,
-		// Feature 017: in Panes the layout has listed them already
-		entries: (await parent()).pane?.entries ?? (await store.list(collection.name)),
+		entries: current ? keep(all, current.key) : all,
+		// Feature 032: only values some entry has, and the one being shown
+		filters: filters.filter((f) => f.count > 0 || f === current),
+		total: all.length,
+		show: current?.key ?? null,
 		// Feature 018 (FR-1805): who else has which entry open
 		editing: locals.user?.token ? await editingIn(collection.name, locals.user.login) : {},
 		deleted: url.searchParams.get('deleted')

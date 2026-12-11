@@ -55,7 +55,8 @@ function typeOptions(get: (key: string) => string | undefined, form: FormData) {
 		options: list || (get('options') ?? '').split(/\r?\n/).map((o) => o.trim()).filter(Boolean),
 		multiple: form.has('multiple'),
 		collection: get('collection') ?? '',
-		preview: form.has('preview')
+		preview: form.has('preview'),
+		badge: form.has('badge')
 	};
 }
 

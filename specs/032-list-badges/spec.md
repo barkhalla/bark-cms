@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-11
 
-**Status**: Draft · planned for **0.3.0**
+**Status**: Built · **0.3.0**
 
 **Input**: eldestape's article list doesn't say which articles are drafts: "can we show something when borrador or when live?" tre-assets needs the same thing for "Needs fix" and "Provisional" across 253 assets. Scenarios are drawn in the canvas "Bark list badges: scenarios": drafts, many labels, a thumbnail, someone editing, no date, Classic and Soft, dark, phone.
 
@@ -52,8 +52,11 @@ These come from tre-assets' report:
 - Adding a new option from the entry form, for editors without Settings.
 - A supported way for a site to share Bark's sign-in.
 
-## To confirm with Manuel
+## Decided (2026-12-11)
 
-- **Placement:** the badge column before the date (recommended), or right after the title? Both are on the canvas.
-- **Filter for "not ticked":** is `no: Publicado` worth it, or is "All · Borrador" enough?
-- **Many badges:** past three on one row, show three and "+2"?
+Manuel looked at the canvas and liked it:
+- **Placement:** a column before the date.
+- **Unticked filter:** kept, as `badge: { yes, no }`.
+- **Rows with many badges:** past three a row shows "+n", and the rest are in its title and read aloud.
+- **The URL:** `?show=<field>:<value>`, for example `?show=draft:yes` and `?show=draft:no`.
+- **Panes layout:** the badges show in the entries column, on one line with the date.

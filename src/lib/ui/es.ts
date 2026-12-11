@@ -357,4 +357,9 @@ export const es: Messages = {
 	"md.linkAddress": "Dirección del enlace",
 	"md.addLink": "Añadir enlace",
 	"md.cancel": "Cancelar",
+	"list.filter": "Mostrar",
+	"list.all": "Todos",
+	"list.noneShown": "No hay entradas con esta etiqueta.",
+	"list.showAll": "Mostrar todas",
+	"settings.field.badge": "Mostrar en la lista de entradas",
 };

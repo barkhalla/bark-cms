@@ -88,6 +88,21 @@ An option can show a label and store something else:
     - { label: 'Straight (0°)', value: '0' }
 ```
 
+## Badges in the entry list
+
+A yes/no or choice field can show in the entry list as a small label. Set `badge` on it, or tick "Show in the entry list" in Settings:
+
+```yaml
+- { name: draft, label: Borrador, type: boolean, badge: true }
+- { name: status, label: Estado, type: select, options: [Borrador, En revisión, Publicado], badge: [Borrador, En revisión] }
+- { name: labels, label: Labels, type: select, options: [Needs fix, Provisional], multiple: true, badge: true }
+```
+
+- **A yes/no field** shows its label ("Borrador") when the box is ticked, and nothing otherwise. `badge: { yes: Draft, no: Published }` names both states. The `no` name only adds a filter link and never shows on a row.
+- **A choice field** shows the chosen option, or one badge per option of a multiple choice. A list shows only those options, so "Publicado" can stay unmarked.
+- **A row** shows up to three badges, then "+2". On a phone they go under the title.
+- **Above the list**, links filter it: "All 17 · Borrador 11 · Publicados 6". The address keeps the choice (`?show=draft:yes`), so it can be bookmarked.
+
 ## Colors
 
 `type: color` is the browser's color picker; the file stores the code, `#fae001`. A color already written in capitals (`#FAE001`) stays as it is until it's changed.

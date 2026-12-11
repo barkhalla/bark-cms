@@ -28,6 +28,8 @@ export interface FieldInput {
 	collection?: string;
 	/** image (feature 009): miniature in the entry list */
 	preview?: boolean;
+	/** boolean, select (feature 032): a badge in the entry list */
+	badge?: boolean;
 }
 
 /** Thrown inside an operation to stop it with a message for the editor (feature 029: a key, translated when returned). */
@@ -464,7 +466,7 @@ function failure(e: unknown, t: T): SchemaResult {
 
 /**
  * Keys that only make sense for one type: options/multiple for select,
- * preview for image. Switching type drops the others (spec 008 edge case).
+ * preview for image, badge for boolean and select. Switching type drops the others (spec 008 edge case).
  */
 function setTypeOptions(doc: Document, node: YAMLMap, type: FieldType, input: FieldInput) {
 	if (type !== 'reference') node.delete('collection');
@@ -496,6 +498,13 @@ function setTypeOptions(doc: Document, node: YAMLMap, type: FieldType, input: Fi
 				}
 			}
 		}
+	}
+	// Feature 032: ticking keeps a badge written by hand ({ yes, no } or a list of options)
+	if (type !== 'boolean' && type !== 'select') node.delete('badge');
+	else if (input.badge !== undefined) {
+		const before = node.get('badge');
+		if (!input.badge) node.delete('badge');
+		else if (before === undefined || before === false || (type === 'select' && isMap(before)) || (type === 'boolean' && isSeq(before))) node.set('badge', true);
 	}
 	if (type !== 'image') node.delete('preview');
 	else if (input.preview !== undefined) {

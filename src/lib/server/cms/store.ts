@@ -16,7 +16,34 @@ export interface EntrySummary {
 	date?: string;
 	/** Feature 009: the stored value of the first image field with `preview: true` */
 	thumbnail?: string;
+	/** Feature 032: the badges it shows, in field and option order */
+	badges?: ListBadge[];
 	error?: string;
+}
+
+/** Feature 032: one badge on a row; `key` is what the list's filter uses. */
+export interface ListBadge {
+	key: string;
+	text: string;
+}
+
+/** Feature 032: the badges an entry's data shows. */
+export function badgesOf(fields: Field[], data: Record<string, unknown>): ListBadge[] {
+	const out: ListBadge[] = [];
+	for (const field of fields) {
+		if (!field.badge) continue;
+		const value = data[field.name];
+		if (field.type === 'boolean') {
+			if (value === true) out.push({ key: `${field.name}:yes`, text: field.badge.yes ?? field.label });
+			continue;
+		}
+		const chosen = new Set((Array.isArray(value) ? value : [value]).filter((v) => v !== undefined && v !== null && v !== '').map(String));
+		const shown = field.badge.values ?? field.options ?? [...chosen];
+		for (const option of shown) {
+			if (chosen.has(option)) out.push({ key: `${field.name}:${option}`, text: field.labels?.[option] ?? option });
+		}
+	}
+	return out;
 }
 
 /** Feature 031: the text a file had when it was read, if the reader kept it. */
@@ -156,11 +183,13 @@ export class ContentStore {
 					const { data } = parseMarkdown(file.text);
 					const date = dateField ? data[dateField.name] : undefined;
 					const thumbnail = previewField ? data[previewField.name] : undefined;
+					const badges = badgesOf(collection.fields, data);
 					return {
 						slug,
 						title: titleOf(collection, data, slug),
 						date: typeof date === 'string' ? date : undefined,
-						...(typeof thumbnail === 'string' && thumbnail ? { thumbnail } : {})
+						...(typeof thumbnail === 'string' && thumbnail ? { thumbnail } : {}),
+						...(badges.length ? { badges } : {})
 					};
 				} catch (e) {
 					return { slug, title: slug, error: (e as Error).message };
