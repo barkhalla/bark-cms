@@ -40,6 +40,12 @@ Feature: Live reload for the site
     And they press "Save publishing"
     Then live reload is on
     And the page shows the script tag for "/live-reload.js"
+    And "Save publishing" is on its own line under "Live reload"
+
+  @US1 @ui
+  Scenario: Off, the button still sits under the checkbox
+    Given the editor opens "/settings/publishing" in the browser
+    Then "Save publishing" is on its own line under "Live reload"
 
   @US3 @ui @js
   Scenario: A page reloads when a new deploy is live, and only then
