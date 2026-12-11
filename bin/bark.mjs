@@ -113,7 +113,9 @@ async function dev({ content, port = '5173' }) {
 	console.log(`[bark] editing ${root}`);
 	const keys = bucketKeysFrom([PROJECT, root]);
 	if (Object.keys(keys).length) console.log(`[bark] file storage keys from .env: ${Object.keys(keys).join(', ')}`);
-	await run(['dev', '--port', port, '--strictPort'], {
+	// Every `bark dev` runs Vite inside Bark's own folder; each edits its own
+	// project (BARK_ROOT), so two can run at once (Vite 8 locks one per folder).
+	await run(['dev', '--port', port, '--strictPort', '--bypass-lock'], {
 		...keys,
 		BARK_ROOT: root,
 		BARK_BASE_PATH: '',
