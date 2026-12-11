@@ -195,7 +195,7 @@ export const DEFAULT_LOOK: Look = { theme: 'classic', appearance: 'system', layo
 
 export interface Site extends Look {
 	liveReload: boolean;
-	/** Feature 029: Bark's interface language for people whose browser isn't in English, German or Spanish (null = English) */
+	/** Feature 029: Bark's interface language for everyone (null = each person's browser, English when Bark doesn't have it) */
 	language: Lang | null;
 }
 

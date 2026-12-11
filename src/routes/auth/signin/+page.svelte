@@ -2,7 +2,6 @@
 	import { resolve } from '$app/paths';
 	import Logo from '#lib/components/Logo.svelte';
 	import Version from '#lib/components/Version.svelte';
-	import LanguagePicker from '#lib/components/LanguagePicker.svelte';
 	import { ui } from '#lib/ui/context.ts';
 	import type { PageProps } from './$types';
 
@@ -52,18 +51,13 @@
 				{t('signin.github')}
 			</a>
 
-			<div class="version-line"><Version /><LanguagePicker /></div>
+			<div class="version-line"><Version /></div>
 		</div>
 	</main>
 </div>
 
 <style>
 	.version-line {
-		display: flex;
-		flex-wrap: wrap;
-		justify-content: space-between;
-		align-items: baseline;
-		gap: 0.5rem 1rem;
 		margin-top: 0.5rem;
 		padding-top: 0.85rem;
 		border-top: 1px solid var(--soft);

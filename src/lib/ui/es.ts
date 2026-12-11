@@ -25,7 +25,6 @@ export const es: Messages = {
 	"config.fixLink": "edítalo aquí como texto",
 	"config.fixAfter": ".",
 	"loading": "Cargando {what}",
-	"language.label": "Idioma de la interfaz",
 	"signin.about": "Sobre Bark",
 	"signin.claim": "Los textos de tu sitio, guardados en su",
 	"signin.claimEnd": "repositorio.",

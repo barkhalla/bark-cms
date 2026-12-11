@@ -10,7 +10,6 @@
 	import Version from '#lib/components/Version.svelte';
 	import Avatar from '#lib/components/Avatar.svelte';
 	import { SETTINGS_MENU } from '#lib/settings-menu.ts';
-	import LanguagePicker from '#lib/components/LanguagePicker.svelte';
 	import { setUi } from '#lib/ui/context.ts';
 	import type { LayoutProps } from './$types';
 
@@ -131,7 +130,6 @@
 							<button type="submit" class="signout">{t('account.signOut')}</button>
 						</form>
 						<div class="account-version"><Version update={data.update} inline /></div>
-						<div class="account-language"><LanguagePicker /></div>
 					</div>
 				{/if}
 			</nav>
@@ -246,7 +244,6 @@
 					</form>
 				{/if}
 				<Version update={data.update} />
-				<LanguagePicker />
 			</div>
 		</aside>
 

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { LANGS, LANG_NAMES } from '#lib/ui/index.ts';
 	import type { PageProps } from './$types';
 
 	let { data, form }: PageProps = $props();
@@ -64,6 +65,33 @@
 		</div>
 	</fieldset>
 	<button type="submit">Save appearance</button>
+</form>
+
+<!-- Feature 029: Bark's own language; the site's content is never translated -->
+<form method="POST" action="?/saveLanguage" class="panel look" data-language-setting>
+	{#if errorFor('saveLanguage')}<p class="notice" role="alert">{errorFor('saveLanguage')}</p>{/if}
+	<input type="hidden" name="version" value={data.version} />
+	<fieldset>
+		<legend>Bark's language</legend>
+		<p class="muted small">
+			The language of Bark's menus, buttons and messages, for everyone who edits this site. The site's content
+			is not translated. Settings stays in English.
+		</p>
+		<div class="pills">
+			<label class="pill">
+				<input type="radio" name="language" value="" checked={!data.language} />
+				Each person's browser
+			</label>
+			{#each LANGS as l (l)}
+				<label class="pill" lang={l}>
+					<input type="radio" name="language" value={l} checked={data.language === l} />
+					{LANG_NAMES[l]}
+				</label>
+			{/each}
+		</div>
+		<p class="muted small">With "Each person's browser", a browser in another language gets English.</p>
+	</fieldset>
+	<button type="submit">Save language</button>
 </form>
 
 <style>

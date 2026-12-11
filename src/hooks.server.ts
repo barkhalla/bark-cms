@@ -10,7 +10,7 @@ import {
 } from "#lib/server/auth.ts";
 import { DEFAULT_LOOK, type Look } from "#lib/server/cms/config.ts";
 import { clearPresence } from "#lib/server/presence.ts";
-import { fromBrowser, isLang, LANG_COOKIE } from "#lib/ui/index.ts";
+import { fromBrowser } from "#lib/ui/index.ts";
 import {
   ConfigError,
   fetchRole,
@@ -23,8 +23,7 @@ import {
   SECURITY_HEADERS,
 } from "#lib/server/setup.ts";
 
-// Feature 029: /language remembers the interface language, signed in or not
-const PUBLIC = ["/auth/", "/language"];
+const PUBLIC = ["/auth/"];
 /** Feature 025: bark dev, a form with a file for the bucket */
 const LOCAL_UPLOAD_REQUEST_BYTES = 1024 * 1024 * 1024;
 
@@ -52,10 +51,9 @@ export const handle: Handle = async (input) => {
       transformPageChunk: ({ html }) =>
         html.replace("%bark.look%", lookAttributes(event.locals.look)).replace("%bark.lang%", event.locals.lang ?? "en"),
     });
-  // Feature 029: the person's own choice, else their browser's language; the root
-  // layout falls back to the site's default and then English (locals.lang stays null till then)
-  const chosen = input.event.cookies.get(LANG_COOKIE);
-  input.event.locals.lang = isLang(chosen) ? chosen : fromBrowser(input.event.request.headers.get("accept-language"));
+  // Feature 029: the browser's language, if Bark has it. The root layout puts the
+  // site's language (Settings → Appearance) first, and English last.
+  input.event.locals.lang = fromBrowser(input.event.request.headers.get("accept-language"));
   try {
     response = await guard({ ...input, resolve });
   } catch (e) {

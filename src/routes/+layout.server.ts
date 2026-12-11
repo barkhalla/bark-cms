@@ -18,8 +18,9 @@ export const load: LayoutServerLoad = async ({ locals }) => {
 				repo: githubRepo()?.repo ?? null
 			}
 		: null;
-	// Feature 029: own choice or browser (hooks.server.ts), else the site's default, else English
-	const language = (siteDefault: Lang | null = null): Lang => (locals.lang = locals.lang ?? siteDefault ?? 'en');
+	// Feature 029: the site's language (Settings → Appearance), else the browser's (hooks.server.ts), else English.
+	// Before sign-in the configuration can't be read yet: the browser's language then.
+	const language = (site: Lang | null = null): Lang => (locals.lang = site ?? locals.lang ?? 'en');
 	const fallback = (look: Look = DEFAULT_LOOK) => {
 		locals.look = look; // hooks.server.ts puts it on <html> (FR-1503)
 		return look;

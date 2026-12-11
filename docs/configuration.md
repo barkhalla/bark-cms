@@ -324,13 +324,11 @@ The site needs two things, once:
 
 ## Bark's own language
 
-Bark's buttons, menus and messages come in English, German and Spanish. Each person sees the language of their browser. To pick a different one, they choose **English · Deutsch · Español** at the bottom of the menu, in the account menu in Panes, or on the sign-in page. The choice is kept on their device. Your site's content is never translated: this only changes Bark itself.
-
-For people whose browser is in none of these languages, the site can set which one they get (English if not set):
+Bark's menus, buttons and messages come in English, German and Spanish. An admin picks the language in **Settings → Appearance → Bark's language**, for everyone who edits the site:
 
 ```yaml
 site:
   language: es   # en, de or es
 ```
 
-The Settings pages and configuration errors stay in English for now: only admins see them.
+Without it ("Each person's browser"), everyone sees their browser's language, or English when Bark doesn't have that language. The sign-in page always follows the browser, because the configuration can't be read before signing in. Your site's content is never translated: this only changes Bark itself. The Settings pages and configuration errors stay in English for now, since only admins see them.

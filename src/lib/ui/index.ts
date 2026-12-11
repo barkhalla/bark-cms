@@ -13,7 +13,7 @@ export type Params = Record<string, string | number>;
 export type Message = string | ((p: Params) => string);
 export type Messages = Record<Key, Message>;
 
-/** Each language by its own name, as the switcher shows it. */
+/** Each language by its own name, as Settings → Appearance shows it. */
 export const LANG_NAMES: Record<Lang, string> = { en: 'English', de: 'Deutsch', es: 'Español' };
 
 const ALL: Record<Lang, Messages> = { en, de, es };
@@ -44,6 +44,3 @@ export function fromBrowser(header: string | null | undefined): Lang | null {
 		.sort((a, b) => b.q - a.q || a.i - b.i);
 	return wanted.map((w) => w.base).find(isLang) ?? null;
 }
-
-/** The cookie that keeps a person's own choice, on their device. */
-export const LANG_COOKIE = 'bark-lang';
