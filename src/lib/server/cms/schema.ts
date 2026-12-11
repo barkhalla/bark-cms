@@ -1,4 +1,5 @@
 import { stringifyLike } from './yaml-style.ts';
+import { LANG_NAMES, type Lang } from '../../ui/index.ts';
 import { isMap, isSeq, parseDocument, type Document, type YAMLMap, type YAMLSeq } from 'yaml';
 import { CONFIG_FILE, ConfigError, DEFAULT_LOOK, RESERVED, validateConfig, type Config, type FieldType, type Look } from './config';
 import { ConflictError, joinPath, type Change, type Expect, type Files } from './files';
@@ -322,6 +323,22 @@ export class SchemaEditor {
 			}
 			const site = doc.get('site');
 			if (isMap(site) && site.items.length === 0) doc.delete('site');
+		});
+	}
+
+	// --- Bark's language (feature 029) ----------------------------------------------
+
+	/** null: each person's browser decides, and nothing is written */
+	setLanguage(language: Lang | null, opts: SchemaOptions = {}): Promise<SchemaResult> {
+		return this.apply(opts, language ? `Show Bark in ${LANG_NAMES[language]}` : "Show Bark in each person's browser language", (doc) => {
+			if (language) {
+				topMap(doc, 'site').set('language', language);
+				return;
+			}
+			const site = doc.get('site');
+			if (!isMap(site)) return;
+			site.delete('language');
+			if (site.items.length === 0) doc.delete('site');
 		});
 	}
 

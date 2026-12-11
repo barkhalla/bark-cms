@@ -26,7 +26,6 @@ export const en = {
 	"config.fixLink": "edit it here as text",
 	"config.fixAfter": ".",
 	"loading": "Loading {what}",
-	"language.label": "Interface language",
 	"signin.about": "About Bark",
 	"signin.claim": "Your site’s words, kept in its",
 	"signin.claimEnd": "repository.",

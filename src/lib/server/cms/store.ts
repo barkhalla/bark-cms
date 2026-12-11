@@ -73,17 +73,17 @@ export class ContentStore {
 	private cached?: Promise<Config>;
 
 	/**
-	 * Feature 029: `lang` is the person's interface language (their choice or their
-	 * browser's), for the messages a save can return; without it, the site's default.
+	 * Feature 029: `lang` is the browser's language, for the messages a save can
+	 * return. The site's language (Settings → Appearance) comes first.
 	 */
 	constructor(
 		readonly files: Files,
 		readonly lang: Lang | null = null
 	) {}
 
-	/** Feature 029: the person's language, else the site's, else English */
+	/** Feature 029: the site's language, else the browser's, else English */
 	async ui(): Promise<T> {
-		return translator(this.lang ?? (await this.config().catch(() => null))?.site.language ?? 'en');
+		return translator((await this.config().catch(() => null))?.site.language ?? this.lang ?? 'en');
 	}
 
 	/** Loaded once per store; a store lives for one request. */

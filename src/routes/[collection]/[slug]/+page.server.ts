@@ -126,7 +126,7 @@ export const actions: Actions = {
 			const { _, ...errors } = result.errors;
 			const file = found ? (i18n ? inLocale(found.page.file, i18n.default) : found.page.file) : `${collection.folder}/${params.slug}.md`;
 			const by = await lastChange(locals, file);
-			const conflict: Conflict | null = by ? { name: by.name, avatar: by.avatar, ago: ago(by.date, locals.lang ?? 'en') } : null;
+			const conflict: Conflict | null = by ? { name: by.name, avatar: by.avatar, ago: ago(by.date, (await store.config()).site.language ?? locals.lang ?? 'en') } : null;
 			return fail(409, { values, errors, conflict });
 		}
 		if (!result.ok) return fail(400, { values, errors: result.errors });
