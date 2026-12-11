@@ -440,6 +440,13 @@ function topMap(doc: Document, key: string): YAMLMap {
 	node.flow = false;
 	const root = doc.contents as YAMLMap;
 	const pair = doc.createPair(key, node);
+	// A comment above the first key opens the file ("# The contract between…"):
+	// it stays on top, and the new block goes right below it.
+	const first = root.items[0]?.key as { commentBefore?: string | null } | undefined;
+	if (first?.commentBefore) {
+		(pair.key as { commentBefore?: string | null }).commentBefore = first.commentBefore;
+		first.commentBefore = null;
+	}
 	root.items.unshift(pair as (typeof root.items)[number]);
 	return node;
 }

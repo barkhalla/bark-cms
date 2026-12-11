@@ -187,3 +187,8 @@ Then(
 		assert.ok(this.readText('bark.config.yml')!.includes(text));
 	}
 );
+
+Then('the configuration file starts with:', function (this: BarkWorld, start: string) {
+	const text = this.readText('bark.config.yml')!;
+	assert.ok(text.startsWith(start), `the file starts:\n${text.slice(0, start.length + 40)}`);
+});
