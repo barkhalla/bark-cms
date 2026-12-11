@@ -14,7 +14,9 @@ export const FIELD_TYPES = [
 	'number',
 	'file',
 	'object',
-	'list'
+	'list',
+	// Feature 026
+	'color'
 ] as const;
 /** Feature 022: types whose value is made of other fields */
 export const STRUCTURE_TYPES: FieldType[] = ['object', 'list'];
@@ -38,6 +40,7 @@ export interface Field {
 	/**
 	 * reference: slug → title of the entries, filled in when a form is built or
 	 * checked (ContentStore.withChoices); `options` then holds the slugs.
+	 * Feature 026: select options written as `{ label, value }` show their label.
 	 */
 	labels?: Record<string, string>;
 	/** image (feature 009): show a miniature in the entry list */
@@ -46,7 +49,7 @@ export interface Field {
 	hint?: string;
 	/** Feature 022: the value a new entry (or a new item) starts with */
 	default?: unknown;
-	/** number */
+	/** number; feature 026: for a list, how many items it holds */
 	min?: number;
 	max?: number;
 	step?: number;
@@ -60,6 +63,10 @@ export interface Field {
 	summary?: string;
 	/** list: "song" in "Add a song" */
 	labelSingular?: string;
+	/** Feature 026: a list of plain values (`field:`), stored as ["#fae001", "#292929"]; `fields` holds that one field */
+	single?: boolean;
+	/** Feature 026: `allow_add: false`, the items can be changed but not added or removed */
+	fixed?: boolean;
 	/** sections in a `files` collection: other pages of it shown fixed above and below, e.g. the hero and the footer */
 	pinned?: { first?: PinnedPage; last?: PinnedPage };
 	/** Feature 024: false = the same value in every language (a date, a photo, a company name) */
@@ -142,6 +149,8 @@ export interface Config {
 	collections: Collection[];
 	/** Feature 008: shared lists of options, by name */
 	lists: Record<string, string[]>;
+	/** Feature 026: their labels, for options written as `{ label, value }` */
+	listLabels?: Record<string, Record<string, string>>;
 	media?: Media;
 	/** Feature 024 */
 	i18n?: I18n;
@@ -194,7 +203,7 @@ export function validateConfig(raw: unknown): Config {
 	if (!Array.isArray(list) || list.length === 0) {
 		throw new ConfigError('Config must define at least one collection');
 	}
-	const lists = validateLists((raw as { lists?: unknown }).lists);
+	const { lists, labels: listLabels } = validateLists((raw as { lists?: unknown }).lists);
 	const media = validateMedia((raw as { media?: unknown }).media);
 	const site = validateSite((raw as { site?: unknown }).site);
 	const i18n = validateI18n((raw as { i18n?: unknown }).i18n);
@@ -212,7 +221,7 @@ export function validateConfig(raw: unknown): Config {
 		names.add(name);
 
 		const label = String(c.label ?? name);
-		const ctx: Ctx = { lists, media };
+		const ctx: Ctx = { lists, listLabels, media };
 
 		// Feature 022: single pages
 		if (c.files !== undefined) {
@@ -288,11 +297,19 @@ export function validateConfig(raw: unknown): Config {
 		}
 	}
 
-	return { collections, lists, site, ...(media ? { media } : {}), ...(i18n ? { i18n } : {}) };
+	return {
+		collections,
+		lists,
+		...(Object.keys(listLabels).length ? { listLabels } : {}),
+		site,
+		...(media ? { media } : {}),
+		...(i18n ? { i18n } : {})
+	};
 }
 
 interface Ctx {
 	lists: Record<string, string[]>;
+	listLabels: Record<string, Record<string, string>>;
 	media?: Media;
 }
 
@@ -307,7 +324,8 @@ function parseFields(raw: unknown, owner: string, ctx: Ctx): Field[] {
 		throw new ConfigError(`${owner[0].toUpperCase()}${owner.slice(1)} needs at least one field`);
 	}
 	const name = owner;
-	const { lists, media } = ctx;
+	const { media } = ctx;
+	const lists = ctx.lists;
 	const fieldNames = new Set<string>();
 	return raw.map((f: Record<string, unknown>): Field => {
 			const fieldName = String(f?.name ?? '');
@@ -339,8 +357,11 @@ function parseFields(raw: unknown, owner: string, ctx: Ctx): Field[] {
 					}
 					field.options = lists[f.options];
 					field.list = f.options;
+					if (ctx.listLabels[f.options]) field.labels = ctx.listLabels[f.options];
 				} else if (Array.isArray(f.options) && f.options.length > 0) {
-					field.options = options(f.options, where);
+					const read = options(f.options, where);
+					field.options = read.values;
+					if (read.labels) field.labels = read.labels;
 				} else {
 					throw new ConfigError(`${where} needs options`);
 				}
@@ -384,8 +405,14 @@ function parseFields(raw: unknown, owner: string, ctx: Ctx): Field[] {
 				field.fields = parseFields(f.fields, `the group "${fieldName}"`, ctx);
 			}
 			if (type === 'list') {
-				if (f.fields !== undefined && f.types !== undefined) throw new ConfigError(`${where} has both fields and types: keep one`);
-				if (f.types !== undefined) {
+				if ([f.fields, f.types, f.field].filter((x) => x !== undefined).length > 1) throw new ConfigError(`${where} has more than one of fields, types and field: keep one`);
+				if (f.field !== undefined) {
+					// Feature 026: a list of plain values
+					const [child] = parseFields([f.field], `the list "${fieldName}"`, ctx);
+					if (STRUCTURE_TYPES.includes(child.type) || child.type === 'markdown') throw new ConfigError(`${where}: the field of a list of values can't be a ${child.type}`);
+					field.fields = [child];
+					field.single = true;
+				} else if (f.types !== undefined) {
 					if (!Array.isArray(f.types) || f.types.length === 0) throw new ConfigError(`${where} needs at least one type`);
 					const typeNames = new Set<string>();
 					field.types = f.types.map((t: Record<string, unknown>): ItemType => {
@@ -413,6 +440,14 @@ function parseFields(raw: unknown, owner: string, ctx: Ctx): Field[] {
 					field.pinned = Object.fromEntries(ends.map(([k, v]) => [k, { collection: '', page: String(v), label: '' }]));
 				}
 				if (f.label_singular) field.labelSingular = String(f.label_singular);
+				// Feature 026
+				if (f.allow_add === false) field.fixed = true;
+				for (const key of ['min', 'max'] as const) {
+					if (f[key] === undefined) continue;
+					if (typeof f[key] !== 'number' || !Number.isInteger(f[key]) || (f[key] as number) < 0) throw new ConfigError(`${where}: ${key} must be a whole number`);
+					field[key] = f[key] as number;
+				}
+				if (field.min !== undefined && field.max !== undefined && field.min > field.max) throw new ConfigError(`${where}: min is more than max`);
 			}
 			if (f.hint !== undefined && f.hint !== null) field.hint = String(f.hint);
 			if (f.translate !== undefined) {
@@ -501,21 +536,34 @@ export function cleanFolder(value: unknown): string {
 
 const escapesRoot = (folder: string) => folder.split(/[\\/]/).includes('..');
 
-/** Options are strings; YAML numbers (2024) become "2024". No duplicates. */
-function options(raw: unknown[], where: string): string[] {
-	const out = raw.map((o) => String(o ?? '').trim());
+/**
+ * Options are strings; YAML numbers (2024) become "2024". No duplicates.
+ * Feature 026: `{ label: Left (-4°), value: '-4' }` stores the value and shows the label.
+ */
+function options(raw: unknown[], where: string): { values: string[]; labels?: Record<string, string> } {
+	const labels: Record<string, string> = {};
+	const out = raw.map((o) => {
+		if (o && typeof o === 'object' && !Array.isArray(o)) {
+			const { label, value } = o as { label?: unknown; value?: unknown };
+			const v = String(value ?? '').trim();
+			if (v && label != null && String(label).trim()) labels[v] = String(label).trim();
+			return v;
+		}
+		return String(o ?? '').trim();
+	});
 	if (out.some((o) => !o)) throw new ConfigError(`${where} has an empty option`);
 	const twice = out.find((o, i) => out.indexOf(o) !== i);
 	if (twice) throw new ConfigError(`${where} lists "${twice}" twice`);
-	return out;
+	return Object.keys(labels).length ? { values: out, labels } : { values: out };
 }
 
-function validateLists(raw: unknown): Record<string, string[]> {
-	if (raw == null) return {};
+function validateLists(raw: unknown): { lists: Record<string, string[]>; labels: Record<string, Record<string, string>> } {
+	if (raw == null) return { lists: {}, labels: {} };
 	if (typeof raw !== 'object' || Array.isArray(raw)) {
 		throw new ConfigError('lists must map names to lists of options');
 	}
 	const lists: Record<string, string[]> = {};
+	const labels: Record<string, Record<string, string>> = {};
 	for (const [name, items] of Object.entries(raw)) {
 		if (!/^[a-z0-9_-]+$/.test(name)) {
 			throw new ConfigError(`List name "${name}" may only use a-z, 0-9, "_" and "-"`);
@@ -523,9 +571,11 @@ function validateLists(raw: unknown): Record<string, string[]> {
 		if (!Array.isArray(items) || items.length === 0) {
 			throw new ConfigError(`The list "${name}" needs at least one item`);
 		}
-		lists[name] = options(items, `The list "${name}"`);
+		const read = options(items, `The list "${name}"`);
+		lists[name] = read.values;
+		if (read.labels) labels[name] = read.labels;
 	}
-	return lists;
+	return { lists, labels };
 }
 
 function validateMedia(raw: unknown): Media | undefined {

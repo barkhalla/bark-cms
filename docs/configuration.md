@@ -63,6 +63,21 @@ collections:
 
 A value that isn't an option is refused, except the value an entry already has, so removing an option never loses data. Lists are edited in Settings → Shared lists. `bark check` reports values outside the options.
 
+An option can show a label and store something else:
+
+```yaml
+- name: rotate
+  label: Photo tilt
+  type: select
+  options:
+    - { label: 'Left (-4°)', value: '-4' }
+    - { label: 'Straight (0°)', value: '0' }
+```
+
+## Colors
+
+`type: color` is the browser's color picker; the file stores the code, `#fae001`. A color already written in capitals (`#FAE001`) stays as it is until it's changed.
+
 ## References to other entries
 
 A `reference` field points to entries of another collection: a character's home, the locations they visited. The editor picks by title; the file stores the entry's file name without `.md`, which is what your site uses to find it.
@@ -204,6 +219,23 @@ In a collection of single pages, sections can show two of its other pages fixed 
 Everything works without JavaScript: the arrows, add, duplicate and remove buttons send the form and come back with the change, marked "Not saved yet". With JavaScript they happen in the page, and rows can also be dragged by their handle. Saving checks the fields inside items too, and names them: "Songs 2 · Title is required". Keys inside items that Bark doesn't know are kept.
 
 These names follow Sveltia and Decap CMS (`files`, `list`, `object`, `types`, `summary`, `label_singular`, `hint`, `default`), so most of a Sveltia configuration moves over as it is.
+
+### Lists of plain values
+
+A list whose items are one value each (tags, two colors) takes `field:` instead of `fields:`, and is stored as plain values: `["indie", "pop"]`. `min` and `max` say how many there must be, and `allow_add: false` keeps the number as it is (the values can still change):
+
+```yaml
+- name: color
+  label: Colors
+  type: list
+  allow_add: false
+  min: 2
+  max: 2
+  default: ['#fae001', '#292929']
+  field: { name: color, label: Color, type: color }
+```
+
+An emptied value is dropped when saving. `min` and `max` work on any list.
 
 ## Images
 

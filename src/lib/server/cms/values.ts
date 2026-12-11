@@ -142,6 +142,25 @@ function applyField(
 		case 'list': {
 			const before = Array.isArray(data[f.name]) ? (data[f.name] as unknown[]) : [];
 			const items = (Array.isArray(raw) ? raw : []) as Item[];
+			const count = (n: number) => {
+				const one = f.labelSingular ?? 'item';
+				if (f.min !== undefined && n < f.min) errors[here.path] = `${here.label} needs at least ${f.min} ${f.min === 1 ? one : `${one}s`}`;
+				else if (f.max !== undefined && n > f.max) errors[here.path] = `${here.label} can have at most ${f.max} ${f.max === 1 ? one : `${one}s`}`;
+			};
+			if (f.single) {
+				// Feature 026: plain values; an emptied one is dropped
+				const child = f.fields![0];
+				const values = items.flatMap((item, i) => {
+					const key = item[KEY];
+					const box: Record<string, unknown> = /^\d+$/.test(key) && before[Number(key)] !== undefined ? { [child.name]: before[Number(key)] } : {};
+					applyField(child, box, item[child.name] ?? '', errors, options, { path: `${here.path}.${item[KEY]}.${child.name}`, label: `${here.label} ${i + 1}` });
+					return box[child.name] === undefined || box[child.name] === '' ? [] : [box[child.name]];
+				});
+				count(values.length);
+				data[f.name] = values;
+				return;
+			}
+			count(items.length);
 			data[f.name] = items.map((item, i) => {
 				const key = item[KEY];
 				const stored = /^\d+$/.test(key) && isObject(before[Number(key)]) ? (before[Number(key)] as Record<string, unknown>) : {};
@@ -160,6 +179,13 @@ function applyField(
 	if (value.trim() === '') {
 		if (options.keepEmpty && typeof data[f.name] === 'string') data[f.name] = '';
 		else delete data[f.name];
+		return;
+	}
+	if (f.type === 'color') {
+		const c = value.trim().toLowerCase();
+		if (!/^#([0-9a-f]{3}|[0-9a-f]{6}|[0-9a-f]{8})$/.test(c)) errors[here.path] = `${here.label} must be a color like #fae001`;
+		// an unchanged value keeps how it was written (#FAE001)
+		else data[f.name] = typeof data[f.name] === 'string' && (data[f.name] as string).toLowerCase() === c ? data[f.name] : c;
 		return;
 	}
 	if (f.type === 'date' && !DATE.test(value.trim())) {

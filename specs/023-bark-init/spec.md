@@ -11,7 +11,7 @@
 ## Decisions
 
 - One command, `bark init`, run in the site's root. It asks a few questions with detected answers; `--yes` takes them all, and every answer has a flag.
-- The starter config comes from the content found: a collection per folder of Markdown files (fields from the frontmatter), single pages for JSON and YAML files in folders named content, data, i18n, locales, lang, translations or messages. Pages with the same fields share them with a YAML anchor. Keys Bark can't name and lists of plain values are left out, and said so; the files keep them.
+- The starter config comes from the content found: a collection per folder of Markdown files (fields from the frontmatter), single pages for JSON and YAML files in folders named content, data, i18n, locales, lang, translations or messages. Pages with the same fields share them with a YAML anchor. Keys Bark can't name and lists of mixed values are left out, and said so; the files keep them. (Lists of plain values became `field:` lists in feature 026.)
 - An existing `bark.config.yml` is never overwritten.
 - The GitHub App is created with GitHub's manifest flow: a local page posts the filled-in form, the person clicks Create, the code comes back to the local server and becomes the client id and secret. The private key GitHub also returns is not kept.
 - Secrets are never written to a file. With the Netlify CLI linked to the site, `bark init` sets them there (marked secret); otherwise it prints them once.

@@ -445,9 +445,13 @@ function setTypeOptions(doc: Document, node: YAMLMap, type: FieldType, input: Fi
 			if (typeof input.options === 'string') node.set('options', input.options.trim());
 			else {
 				const clean = input.options.map((o) => o.trim()).filter(Boolean);
+				// feature 026: options written as { label, value } keep their label
+				const before = node.get('options');
+				const labels = new Map<string, unknown>();
+				if (isSeq(before)) for (const item of before.items) if (isMap(item)) labels.set(String(item.get('value') ?? ''), item.get('label'));
 				if (!clean.length) node.delete('options'); // validation says "needs options"
 				else {
-					const seq = doc.createNode(clean) as YAMLSeq;
+					const seq = doc.createNode(clean.map((v) => (labels.has(v) ? { label: labels.get(v), value: v } : v))) as YAMLSeq;
 					seq.flow = true;
 					node.set('options', seq);
 				}

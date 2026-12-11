@@ -27,6 +27,10 @@ See `specs/008-select-fields/`.
 
 Decided 2026-12-11, before 0.1.0 (#23). `type: reference, collection: locations` points to entries of another collection: the editor picks by title, the file stores the slug; `multiple: true` stores a list. See `specs/019-reference-fields/`.
 
+### 026 · Labelled choices, colors, lists of plain values ✅ built
+
+Decided 2026-12-11, comparing the two Keenan sites' Sveltia configs with Bark. Select options as `{ label, value }`, `type: color`, lists of plain values (`field:`), `min`/`max` items and `allow_add: false`. `bark init` writes lists of plain values instead of leaving them out. See `specs/026-field-gaps/`.
+
 ### 024 · Pages in several languages ✅ built
 
 Decided 2026-12-11, after drawing it on the canvas (Sidebar, phone, dark). `i18n: { locales, default }` and `{locale}` in a single page's file make the files of every language one page: side by side when there is room, one language at a time otherwise, with what is missing marked and counted in the sidebar, **Copy from English**, **Only what's missing**, and `translate: false` for shared values. `bark init` sets it up when it finds `en.json` and `de.json`. See `specs/024-bilingual/`. Later: a folder per language for entries (`posts/{locale}/`), shown in the Panes board of the canvas.
