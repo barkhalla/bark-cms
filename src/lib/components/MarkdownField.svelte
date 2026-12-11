@@ -89,25 +89,43 @@
 	}
 </script>
 
+{#snippet tool(label: string, hint: string, pressed: boolean | undefined, onclick: () => void, icon: string, extra = '')}
+	<button type="button" class="tool {extra}" aria-label={label} title="{label} ({hint})" aria-pressed={pressed} {onclick}>
+		{#if icon === 'bold'}<b class="glyph">B</b>
+		{:else if icon === 'italic'}<i class="glyph serif">I</i>
+		{:else if icon === 'h2'}<span class="glyph">H2</span>
+		{:else if icon === 'h3'}<span class="glyph small">H3</span>
+		{:else if icon === 'footnote'}<span class="glyph small">[1]</span>
+		{:else}
+			<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+				{#if icon === 'link'}<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1" /><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1" />
+				{:else if icon === 'quote'}<path d="M6 17c2-1 3-3 3-6V7H5v4h4" /><path d="M15 17c2-1 3-3 3-6V7h-4v4h4" />
+				{:else if icon === 'bullets'}<path d="M9 6h11M9 12h11M9 18h11" /><circle cx="4.5" cy="6" r="1" fill="currentColor" /><circle cx="4.5" cy="12" r="1" fill="currentColor" /><circle cx="4.5" cy="18" r="1" fill="currentColor" />
+				{:else if icon === 'numbers'}<path d="M10 6h10M10 12h10M10 18h10" /><path d="M4 4.5 5.5 3.5V9" stroke-width="1.5" /><path d="M3.8 13.5c.3-.9 2.7-1 2.7.4 0 1-2.7 2-2.7 3.1h2.8" stroke-width="1.5" />
+				{:else if icon === 'markdown'}<path d="m8 7-5 5 5 5M16 7l5 5-5 5" />
+				{/if}
+			</svg>
+		{/if}
+	</button>
+{/snippet}
+
 <div class="md" class:rich data-markdown-field>
 	{#if editor}
 		<div class="toolbar" role="toolbar" aria-label={t('md.toolbar')} bind:this={toolbar} style:top="{top}px">
 			{#if !source}
-				<button type="button" class="tool" aria-pressed={active.strong} aria-label={t('md.bold')} title={t('md.bold') + ' (⌘B)'} onclick={() => run('strong')}><b>B</b></button>
-				<button type="button" class="tool" aria-pressed={active.em} aria-label={t('md.italic')} title={t('md.italic') + ' (⌘I)'} onclick={() => run('em')}><i>I</i></button>
-				<button type="button" class="tool" aria-pressed={active.link} title={t('md.link') + ' (⌘K)'} onclick={() => (active.link ? run('unlink') : openLink())}
-					>{active.link ? t('md.unlink') : t('md.link')}</button
-				>
+				{@render tool(t('md.bold'), '⌘B', active.strong, () => run('strong'), 'bold')}
+				{@render tool(t('md.italic'), '⌘I', active.em, () => run('em'), 'italic')}
+				{@render tool(active.link ? t('md.unlink') : t('md.link'), '⌘K', active.link, () => (active.link ? run('unlink') : openLink()), 'link')}
 				<span class="sep" aria-hidden="true"></span>
-				<button type="button" class="tool" aria-pressed={active.heading === 2} onclick={() => run(active.heading === 2 ? 'paragraph' : 'heading', '2')}>{t('md.heading')}</button>
-				<button type="button" class="tool" aria-pressed={active.heading === 3} onclick={() => run(active.heading === 3 ? 'paragraph' : 'heading', '3')}>{t('md.subheading')}</button>
-				<button type="button" class="tool" aria-pressed={active.quote} onclick={() => run('quote')}>{t('md.quote')}</button>
-				<button type="button" class="tool" aria-pressed={active.bullet} onclick={() => run('bullet')}>• {t('md.list')}</button>
-				<button type="button" class="tool" aria-pressed={active.ordered} onclick={() => run('ordered')}>1. {t('md.list')}</button>
-				<button type="button" class="tool" title={t('md.footnoteHint')} onclick={() => run('footnote')}>{t('md.footnote')}</button>
+				{@render tool(t('md.heading'), '##', active.heading === 2, () => run(active.heading === 2 ? 'paragraph' : 'heading', '2'), 'h2')}
+				{@render tool(t('md.subheading'), '###', active.heading === 3, () => run(active.heading === 3 ? 'paragraph' : 'heading', '3'), 'h3')}
+				{@render tool(t('md.quote'), '>', active.quote, () => run('quote'), 'quote')}
+				{@render tool(t('md.bullets'), '-', active.bullet, () => run('bullet'), 'bullets')}
+				{@render tool(t('md.numbers'), '1.', active.ordered, () => run('ordered'), 'numbers')}
+				{@render tool(t('md.footnote'), t('md.footnoteHint'), false, () => run('footnote'), 'footnote')}
 			{/if}
 			<span class="grow"></span>
-			<button type="button" class="tool mode" aria-pressed={source} onclick={toggleSource}>{source ? t('md.formatted') : 'Markdown'}</button>
+			{@render tool('Markdown', t(source ? 'md.formatted' : 'md.showMarkdown'), source, toggleSource, 'markdown', 'mode')}
 		</div>
 		{#if linking && !source}
 			<form class="link" onsubmit={addLink}>
@@ -158,9 +176,12 @@
 	}
 
 	.tool {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
 		min-height: 2.5rem;
 		min-width: 2.5rem;
-		padding: 0 0.6rem;
+		padding: 0 0.4rem;
 		font-size: 0.85rem;
 		color: var(--ink);
 		background: transparent;
@@ -177,8 +198,21 @@
 		background: var(--ink);
 	}
 
-	.mode {
-		border-color: var(--rule);
+	.glyph {
+		font-family: var(--font-ui, system-ui, sans-serif);
+		font-size: 1rem;
+		font-weight: 700;
+		line-height: 1;
+	}
+
+	.glyph.serif {
+		font-family: Georgia, serif;
+		font-weight: 400;
+		font-size: 1.1rem;
+	}
+
+	.glyph.small {
+		font-size: 0.8rem;
 	}
 
 	.sep {
@@ -201,12 +235,22 @@
 			padding-right: 0;
 		}
 
+		.toolbar {
+			gap: 0;
+		}
+
 		.tool {
-			flex: none;
+			flex: 1 1 auto;
+			min-width: 1.6rem;
+			padding: 0;
+		}
+
+		.grow {
+			display: none;
 		}
 
 		.sep {
-			flex: none;
+			display: none;
 		}
 
 		.mode {
@@ -214,7 +258,6 @@
 			right: 0;
 			background: var(--paper);
 			border-width: 0 0 0 1px;
-			box-shadow: -0.75rem 0 0.75rem var(--paper);
 		}
 	}
 
