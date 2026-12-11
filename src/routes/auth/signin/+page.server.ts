@@ -10,7 +10,6 @@ export const load: PageServerLoad = ({ url, cookies }) => {
 	const error = url.searchParams.get('error');
 	if (readSession(cookies) && !error) redirect(303, next);
 	return {
-		repo: repo.repo,
 		next,
 		expired: url.searchParams.has('expired'),
 		signedOut: url.searchParams.has('signedout'),

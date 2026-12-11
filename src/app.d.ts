@@ -1,6 +1,7 @@
 // See https://svelte.dev/docs/kit/types#app.d.ts
 import type { User } from '#lib/server/auth.ts';
 import type { Look } from '#lib/server/cms/config.ts';
+import type { Lang } from '#lib/ui/index.ts';
 
 declare global {
 	namespace App {
@@ -11,6 +12,8 @@ declare global {
 			look?: Look;
 			/** Feature 025: set by the root layout when a bucket is set up; hooks.server.ts lets the page reach it */
 			bucket?: { endpoint: string; publicUrl: string };
+			/** Feature 029: the interface language: set by hooks.server.ts from the cookie or the browser, completed by the root layout */
+			lang?: Lang | null;
 		}
 	}
 }

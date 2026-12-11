@@ -27,7 +27,7 @@ export const load: PageServerLoad = async ({ url, locals }) => {
 export const actions: Actions = {
 	upload: async ({ request, locals }) => {
 		const file = (await request.formData()).get('file');
-		if (!(file instanceof File) || file.size === 0) return fail(400, { error: 'Choose an image to upload.' });
+		if (!(file instanceof File) || file.size === 0) return fail(400, { error: (await getStore(locals).ui())('media.choose') });
 		const result = await (await getStore(locals).media()).upload(file);
 		if (!result.ok) return fail(400, { error: result.error });
 		redirect(303, `${resolve('/media')}?uploaded=${encodeURIComponent(result.url!)}`);

@@ -1,5 +1,8 @@
 <script lang="ts">
 	import type { SaveState } from '#lib/save-state.svelte.ts';
+	import { ui } from '#lib/ui/context.ts';
+
+	const { t } = ui();
 
 	// Feature 016: Save in the top bar, for the form with the given id. The same
 	// width in every state (FR-1601); without JavaScript a plain submit button.
@@ -15,14 +18,14 @@
 <button type="submit" {form} class="save" data-save-button disabled={off} aria-busy={state.step === 'saving'}>
 	{#if state.ready && state.step === 'saving'}
 		<svg class="spin" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 9 9" /></svg>
-		Saving…
+		{t('save.button.saving')}
 	{:else if state.ready && state.step === 'saved'}
 		<svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 5 5 9-10" /></svg>
-		Saved
+		{t('save.button.saved')}
 	{:else if state.ready && state.step === 'failed'}
-		Try again
+		{t('save.button.retry')}
 	{:else}
-		Save
+		{t('save.button.save')}
 	{/if}
 </button>
 

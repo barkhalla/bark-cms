@@ -2,7 +2,10 @@
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import Avatar from '#lib/components/Avatar.svelte';
+	import { ui } from '#lib/ui/context.ts';
 	import type { LayoutProps } from './$types';
+
+	const { t } = ui();
 
 	// Feature 017: Panes. From 64rem up the entries stand in their own column;
 	// below that this layout adds nothing and the pages look as in the Sidebar
@@ -24,19 +27,19 @@
 		<section class="pane" data-entries-pane aria-labelledby="pane-title">
 			<div class="pane-head">
 				<h2 id="pane-title">{pane.label}</h2>
-				<a class="new" href={resolve('/[collection]/new', { collection: pane.name })} aria-label="New {pane.label} entry" title="New entry">
+				<a class="new" href={resolve('/[collection]/new', { collection: pane.name })} aria-label={t('list.newOf', { collection: pane.label })} title={t('list.new')}>
 					<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
 				</a>
 			</div>
 			<div class="pane-filter needs-js">
-				<label class="visually-hidden" for="pane-filter">Search {pane.label}</label>
-				<input id="pane-filter" type="search" placeholder="Search {pane.label}" bind:value={filter} autocomplete="off" />
+				<label class="visually-hidden" for="pane-filter">{t('list.search', { collection: pane.label })}</label>
+				<input id="pane-filter" type="search" placeholder={t('list.search', { collection: pane.label })} bind:value={filter} autocomplete="off" />
 			</div>
 			<ul data-pane-entries>
 				{#each entries as entry (entry.slug)}
 					<li>
 						{#if entry.error}
-							<span class="unreadable">{entry.slug} <span class="muted">— unreadable</span></span>
+							<span class="unreadable">{entry.slug} <span class="muted">— {t('list.unreadable')}</span></span>
 						{:else}
 							<a
 								href={resolve('/[collection]/[slug]', { collection: pane.name, slug: entry.slug })}
@@ -47,14 +50,14 @@
 								{#if entry.date}<time datetime={entry.date}>{entry.date}</time>{/if}
 								{#if pane.editing[entry.slug]}
 									<span class="editing" data-editing>
-										{#each pane.editing[entry.slug] as person (person.login)}<Avatar name={person.name} avatar={person.avatar} size={20} label="{person.name} is editing" />{/each}
+										{#each pane.editing[entry.slug] as person (person.login)}<Avatar name={person.name} avatar={person.avatar} size={20} label={t('presence.isEditing', { name: person.name })} />{/each}
 									</span>
 								{/if}
 							</a>
 						{/if}
 					</li>
 				{:else}
-					<li class="none">{filter ? `Nothing matches “${filter}”.` : 'No entries yet.'}</li>
+					<li class="none">{filter ? t('list.noMatch', { filter }) : t('list.empty')}</li>
 				{/each}
 			</ul>
 		</section>
@@ -62,7 +65,7 @@
 		<div class="pane-main">
 			{#if onList}
 				<div class="choose">
-					<p>Choose an entry, or <a href={resolve('/[collection]/new', { collection: pane.name })}>create a new one</a>.</p>
+					<p>{t('list.chooseBefore')}<a href={resolve('/[collection]/new', { collection: pane.name })}>{t('list.chooseLink')}</a>{t('list.chooseAfter')}</p>
 				</div>
 				<div class="list-narrow">{@render children()}</div>
 			{:else}

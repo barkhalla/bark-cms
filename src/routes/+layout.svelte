@@ -10,9 +10,14 @@
 	import Version from '#lib/components/Version.svelte';
 	import Avatar from '#lib/components/Avatar.svelte';
 	import { SETTINGS_MENU } from '#lib/settings-menu.ts';
+	import LanguagePicker from '#lib/components/LanguagePicker.svelte';
+	import { setUi } from '#lib/ui/context.ts';
 	import type { LayoutProps } from './$types';
 
 	let { data, children }: LayoutProps = $props();
+
+	// Feature 029: the interface language, for every component below
+	const { t } = setUi(() => data.lang);
 
 	// Feature 014. Without JavaScript the sidebar is plain links (FR-1406). What
 	// needs JavaScript (the filter, the folding menu) is hidden by CSS with
@@ -91,18 +96,18 @@
 		{#if panes}
 			<!-- Feature 017: the rail, shown only where Panes applies (from 64rem); below it the sidebar has the same links -->
 			<nav class="rail" data-rail aria-label="Bark">
-				<a class="rail-brand" href={resolve('/')} aria-label="Bark CMS, all collections"><Logo size={22} /></a>
+				<a class="rail-brand" href={resolve('/')} aria-label={t('nav.home')}><Logo size={22} /></a>
 				{#if data.media}
 					<a href={resolve('/media')} aria-current={here(resolve('/media')) ? 'page' : undefined}>
 						<svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2" /><circle cx="9" cy="10" r="2" /><path d="m21 16-5-5-9 9" /></svg>
-						<span class="visually-hidden">Media</span>
+						<span class="visually-hidden">{t('nav.media')}</span>
 					</a>
 				{/if}
 				{#if data.user.role === 'admin'}
 					<a href={resolve('/settings')} aria-current={here(resolve('/settings')) ? 'page' : undefined}>
 						<!-- a gear: the sun it replaced read as "switch the theme" -->
 						<svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z" /><circle cx="12" cy="12" r="3" /></svg>
-						<span class="visually-hidden">Settings</span>
+						<span class="visually-hidden">{t('nav.settings')}</span>
 					</a>
 				{/if}
 				{#if !data.user.local}
@@ -111,7 +116,7 @@
 						type="button"
 						class="avatar rail-who"
 						popovertarget="bark-account"
-						aria-label="Account, {data.user.name}{data.update ? ', a Bark update is out' : ''}"
+						aria-label={data.update ? t('account.labelUpdate', { name: data.user.name }) : t('account.label', { name: data.user.name })}
 					>
 						<Avatar name={data.user.name} avatar={data.user.avatar} size={38} />
 						{#if data.update}<span class="update-dot" data-update-dot aria-hidden="true"></span>{/if}
@@ -120,12 +125,13 @@
 						<p class="account-name">{data.user.name}</p>
 						<p class="muted">@{data.user.login}</p>
 						<p class="account-role">
-							{data.user.role === 'admin' ? 'Admin' : 'Editor'}{#if data.user.repo}<span class="muted">{' · '}{data.user.repo}</span>{/if}
+							{data.user.role === 'admin' ? t('role.admin') : t('role.editor')}{#if data.user.repo}<span class="muted">{' · '}{data.user.repo}</span>{/if}
 						</p>
 						<form method="POST" action={resolve('/auth/signout')}>
-							<button type="submit" class="signout">Sign out</button>
+							<button type="submit" class="signout">{t('account.signOut')}</button>
 						</form>
 						<div class="account-version"><Version update={data.update} inline /></div>
+						<div class="account-language"><LanguagePicker /></div>
 					</div>
 				{/if}
 			</nav>
@@ -140,9 +146,9 @@
 					onclick={() => (menuOpen = !menuOpen)}
 				>
 					<svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" /></svg>
-					Menu
+					{t('nav.menu')}
 				</button>
-			<a class="brand" href={resolve('/')} aria-label="Bark CMS, all collections"><Logo size={22} /></a>
+			<a class="brand" href={resolve('/')} aria-label={t('nav.home')}><Logo size={22} /></a>
 		</div>
 
 		{#if menuOpen}
@@ -152,15 +158,15 @@
 
 		<aside id="bark-sidebar" class="sidebar" data-sidebar>
 			<div class="sidebar-head">
-				<a class="brand" href={resolve('/')} aria-label="Bark CMS, all collections"><Logo size={26} /></a>
-				<button type="button" class="close" aria-label="Close the menu" onclick={() => (menuOpen = false)}>
+				<a class="brand" href={resolve('/')} aria-label={t('nav.home')}><Logo size={26} /></a>
+				<button type="button" class="close" aria-label={t('nav.closeMenu')} onclick={() => (menuOpen = false)}>
 					<svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
 				</button>
 			</div>
 
 			{#if inSettings}
-				<nav aria-label="Settings" class="group grow settings-menu" data-settings-menu in:slide={{ from: 24 }}>
-					<a class="back" href={resolve('/')}><span aria-hidden="true">←</span> Back to content</a>
+				<nav aria-label={t('nav.settings')} class="group grow settings-menu" data-settings-menu in:slide={{ from: 24 }}>
+					<a class="back" href={resolve('/')}><span aria-hidden="true">←</span> {t('nav.backToContent')}</a>
 					{#each SETTINGS_MENU as group (group.group)}
 						<p class="caption">{group.group}</p>
 						<ul class="links">
@@ -172,11 +178,11 @@
 					{/each}
 				</nav>
 			{:else if data.collections.length > 0}
-				<nav aria-label="Collections" class="group grow" in:slide={{ from: -24 }}>
-					<p class="caption">Content</p>
+				<nav aria-label={t('nav.collections')} class="group grow" in:slide={{ from: -24 }}>
+					<p class="caption">{t('nav.content')}</p>
 					<div class="filter needs-js">
-						<label class="visually-hidden" for="bark-filter">Find a collection</label>
-						<input id="bark-filter" type="search" placeholder="Find a collection" bind:value={filter} autocomplete="off" />
+						<label class="visually-hidden" for="bark-filter">{t('nav.find')}</label>
+						<input id="bark-filter" type="search" placeholder={t('nav.find')} bind:value={filter} autocomplete="off" />
 					</div>
 					<ul class="collections" data-collections>
 						{#each shown as collection (collection.name)}
@@ -191,7 +197,7 @@
 													href={resolve('/[collection]/[slug]', { collection: collection.name, slug: p.name })}
 													aria-current={collection.name === current && p.name === currentPage ? 'page' : undefined}
 													>{p.label}{#each p.missing as m (m.code)}<span class="gaps" aria-hidden="true">{m.code} {m.n}</span
-														><span class="visually-hidden">, {m.n} missing in {m.label}</span>{/each}</a
+														><span class="visually-hidden">{t('nav.missingIn', { n: m.n, language: m.label })}</span>{/each}</a
 												>
 											</li>
 										{/each}
@@ -206,22 +212,22 @@
 								</li>
 							{/if}
 						{:else}
-							<li class="none">No collection matches “{filter}”.</li>
+							<li class="none">{t('nav.noMatch', { filter })}</li>
 						{/each}
 					</ul>
 				</nav>
 			{/if}
 
 			{#if !inSettings && (data.media || data.user.role === 'admin')}
-				<nav aria-label="Site" class="group" in:slide={{ from: -24 }}>
-					<p class="caption">Site</p>
+				<nav aria-label={t('nav.site')} class="group" in:slide={{ from: -24 }}>
+					<p class="caption">{t('nav.site')}</p>
 					<ul class="links">
 						{#if data.media}
-							<li><a href={resolve('/media')} aria-current={here(resolve('/media')) ? 'page' : undefined}>Media</a></li>
+							<li><a href={resolve('/media')} aria-current={here(resolve('/media')) ? 'page' : undefined}>{t('nav.media')}</a></li>
 						{/if}
 						{#if data.user.role === 'admin'}
 							<li>
-								<a href={resolve('/settings')} aria-current={here(resolve('/settings')) ? 'page' : undefined}>Settings</a>
+								<a href={resolve('/settings')} aria-current={here(resolve('/settings')) ? 'page' : undefined}>{t('nav.settings')}</a>
 							</li>
 						{/if}
 					</ul>
@@ -234,12 +240,13 @@
 					<form method="POST" action={resolve('/auth/signout')}>
 						<p>
 							{data.user.name}
-							<span class="muted">{data.user.role === 'admin' ? 'Admin' : 'Editor'}</span>
+							<span class="muted">{data.user.role === 'admin' ? t('role.admin') : t('role.editor')}</span>
 						</p>
-						<button type="submit" class="link">Sign out</button>
+						<button type="submit" class="link">{t('account.signOut')}</button>
 					</form>
 				{/if}
 				<Version update={data.update} />
+				<LanguagePicker />
 			</div>
 		</aside>
 
@@ -247,14 +254,14 @@
 			{#if navigating.to}<div class="loading-line" data-loading-line aria-hidden="true"><span></span></div>{/if}
 			<div class="content">
 				{#if data.configError && page.url.pathname !== resolve('/settings/raw')}
-					<h1>Configuration problem</h1>
+					<h1>{t('config.problem')}</h1>
 					<p class="notice" role="alert">{data.configError}</p>
 					<p class="muted">
-						Fix <code>bark.config.yml</code> in your editor, or <a href={resolve('/settings/raw')}>edit it here as text</a>.
+						{t('config.fixBefore')}<code>bark.config.yml</code>{t('config.fixMiddle')}<a href={resolve('/settings/raw')}>{t('config.fixLink')}</a>{t('config.fixAfter')}
 					</p>
 				{:else if loadingList}
 					<div class="placeholder" data-placeholder-rows>
-						<p class="visually-hidden" role="status">Loading {loadingLabel}</p>
+						<p class="visually-hidden" role="status">{t('loading', { what: loadingLabel })}</p>
 						<h1>{loadingLabel}</h1>
 						<ul aria-hidden="true">
 							{#each [62, 48, 70, 55] as width, i (i)}

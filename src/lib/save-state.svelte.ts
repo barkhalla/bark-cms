@@ -45,13 +45,8 @@ export class SaveState {
 		this.step = step;
 	}
 
+	/** Feature 029: the key of the status text; the page translates it */
 	get status() {
-		return {
-			clean: 'No unsaved changes',
-			dirty: 'Unsaved changes',
-			saving: 'Saving…',
-			saved: 'Saved just now',
-			failed: 'Not saved. Nothing is lost.'
-		}[this.step];
+		return `save.${this.step}` as const;
 	}
 }

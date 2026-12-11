@@ -23,6 +23,9 @@
 	import type { PinnedPage } from '#lib/server/cms/config.ts';
 	import { shrink, size } from '#lib/shrink.ts';
 	import { fieldsOfItem, KEY, summaryOf, type Item, type Values } from '#lib/structures.ts';
+	import { ui } from '#lib/ui/context.ts';
+
+	const { t } = ui();
 
 	interface Props {
 		fields: Field[];
@@ -67,7 +70,7 @@
 		const file = input.files?.[0];
 		const transform = ctx.media?.transform;
 		if (!file || !transform) return;
-		photo[id] = 'Making it smaller…';
+		photo[id] = t('upload.shrinking');
 		const job = shrink(file, transform).then((done) => {
 			if (input.files?.[0] !== file) return; // another file was chosen meanwhile
 			if (!done) {
@@ -77,7 +80,7 @@
 			const list = new DataTransfer();
 			list.items.add(done.file);
 			input.files = list.files;
-			photo[id] = `Made smaller: ${size(file.size)} → ${size(done.file.size)}, ${done.width} × ${done.height} WebP.`;
+			photo[id] = t('upload.shrunk', { from: size(file.size), to: size(done.file.size), width: done.width, height: done.height });
 		});
 		ctx.pending.add(job);
 		job.finally(() => ctx.pending.delete(job));
@@ -98,7 +101,7 @@
 		const file = input.files?.[0];
 		const field = document.getElementById(id) as HTMLInputElement | null;
 		if (!file || !field) return;
-		sent[id] = `Uploading ${file.name}…`;
+		sent[id] = t('upload.sending', { name: file.name });
 		const job = (async () => {
 			const res = await fetch(resolve('/media/upload-url'), {
 				method: 'POST',
@@ -112,19 +115,19 @@
 				xhr.open('PUT', link.url);
 				for (const [k, v] of Object.entries(link.headers)) xhr.setRequestHeader(k, v);
 				xhr.upload.onprogress = (p) => {
-					if (p.lengthComputable) sent[id] = `Uploading ${file.name}… ${Math.round((p.loaded / p.total) * 100)}% of ${mb(file.size)}`;
+					if (p.lengthComputable) sent[id] = t('upload.progress', { name: file.name, percent: Math.round((p.loaded / p.total) * 100), size: mb(file.size) });
 				};
-				xhr.onload = () => (xhr.status < 300 ? done() : fail(new Error(`the storage answered ${xhr.status}`)));
-				xhr.onerror = () => fail(new Error('the storage could not be reached from this page'));
+				xhr.onload = () => (xhr.status < 300 ? done() : fail(new Error(t('upload.storageAnswered', { status: xhr.status }))));
+				xhr.onerror = () => fail(new Error(t('upload.storageUnreachable')));
 				xhr.send(file);
 			});
 			if (input.files?.[0] !== file) return;
 			field.value = link.publicUrl;
 			input.value = '';
-			sent[id] = `Uploaded ${file.name} (${mb(file.size)}). Save to keep it in the page.`;
+			sent[id] = t('upload.sent', { name: file.name, size: mb(file.size) });
 			ctx.changed();
 		})().catch((err: Error) => {
-			sent[id] = `Couldn’t upload it straight away (${err.message}). It will go with the page when you save.`;
+			sent[id] = t('upload.later', { reason: err.message });
 		});
 		ctx.pending.add(job);
 		job.finally(() => ctx.pending.delete(job));
@@ -157,7 +160,7 @@
 
 {#each fields as field (field.name)}{@render input(field)}{/each}
 
-{#snippet required()}<span class="req" aria-hidden="true">&nbsp;· required</span>{/snippet}
+{#snippet required()}<span class="req" aria-hidden="true">&nbsp;· {t('field.required')}</span>{/snippet}
 
 {#snippet hint(field: Field, id: string)}
 	{#if field.hint}<p class="muted hint" id="{id}-hint">{field.hint}</p>{/if}
@@ -298,7 +301,7 @@
 						{#if src && !image && AUDIO.test(current)}
 							<audio class="player" controls preload="none" {src}></audio>
 						{/if}
-						<label class="upload" for="{id}-upload">{image ? 'Upload an image' : 'Upload a file'}</label>
+						<label class="upload" for="{id}-upload">{image ? t('upload.image') : t('upload.file')}</label>
 						{#if image}
 							<input
 								id="{id}-upload"
@@ -309,19 +312,17 @@
 							/>
 							{#if photo[id]}<p class="muted hint" role="status">{photo[id]}</p>{/if}
 							<p class="muted hint">
-								PNG, JPEG, GIF, WebP or AVIF{ctx.media?.transform
-									? `. Photos become WebP, at most ${ctx.media.transform.maxSize} px`
-									: ', up to 4 MB'}. It’s saved with the entry.
+								{ctx.media?.transform ? t('upload.imageHintWebp', { px: ctx.media.transform.maxSize }) : t('upload.imageHint')}
 							</p>
 						{:else if field.bucket}
 							<input id="{id}-upload" type="file" name="{name}__upload" accept={field.accept} onchange={(e) => toBucket(e, id)} />
 							{#if sent[id]}<p class="muted hint" role="status">{sent[id]}</p>{/if}
 							<p class="muted hint">
-								Goes to the file storage, not the repository{ctx.media?.bucket ? `, up to ${Math.round(ctx.media.bucket.maxSize / 1024 / 1024)} MB` : ''}.
+								{ctx.media?.bucket ? t('upload.bucketHintMax', { mb: Math.round(ctx.media.bucket.maxSize / 1024 / 1024) }) : t('upload.bucketHint')}
 							</p>
 						{:else}
 							<input id="{id}-upload" type="file" name="{name}__upload" accept={field.accept} />
-							<p class="muted hint">Up to 4 MB. It’s saved with the entry.</p>
+							<p class="muted hint">{t('upload.fileHint')}</p>
 						{/if}
 					</div>
 				</div>
@@ -343,13 +344,13 @@
 			><rect x="1.5" y="6" width="9" height="6.5" rx="1" /><path d="M3.5 6V4a2.5 2.5 0 0 1 5 0v2" /></svg
 		>
 		<span class="line">{p.label}</span>
-		<a href={resolve('/[collection]/[slug]', { collection: p.collection, slug: p.page })}>Edit on its own screen</a>
+		<a href={resolve('/[collection]/[slug]', { collection: p.collection, slug: p.page })}>{t('list.editOwnScreen')}</a>
 	</div>
 {/snippet}
 
 {#snippet list(field: Field, name: string, id: string, describedby: string | undefined)}
 	{@const items = (values[field.name] as Item[]) ?? []}
-	{@const one = field.labelSingular ?? 'item'}
+	{@const one = field.labelSingular ?? t('list.item')}
 	<fieldset class="items" aria-describedby={describedby}>
 		<legend>
 			{field.label}{#if field.required}{@render required()}{/if}
@@ -384,7 +385,7 @@
 									draggable="true"
 									ondragstart={(e) => dragStart(e, name, item[KEY])}
 									ondragend={() => ((dragging = null), (over = null))}
-									title="Drag to move"
+									title={t('list.drag')}
 									><svg width="10" height="14" viewBox="0 0 10 14" fill="currentColor"
 										><circle cx="2.5" cy="2.5" r="1.2" /><circle cx="7.5" cy="2.5" r="1.2" /><circle cx="2.5" cy="7" r="1.2" /><circle
 											cx="7.5"
@@ -400,16 +401,16 @@
 							</summary>
 							<div class="item-body">
 								{#if field.types && !type}
-									<p class="notice">This section has the type “{item.type}”, which is not in the config. It is kept as it is.</p>
+									<p class="notice">{t('list.unknownType', { type: item.type ?? '' })}</p>
 								{/if}
 								<Fields fields={itemFields.filter((f) => !isEye(field, f))} values={item} {ctx} prefix="{at}." />
 							</div>
 						</details>
 						<div class="item-actions">
 							{#if eye}
-								<label class="icon eye" title="Show on the site">
+								<label class="icon eye" title={t('list.showOnSite')}>
 									<input type="checkbox" name="{at}.hidden" checked={item.hidden === true} onchange={ctx.changed} />
-									<span class="visually-hidden">Hide {summary}</span>
+									<span class="visually-hidden">{t('list.hide', { item: summary })}</span>
 									<svg class="shown" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"
 										><path d="M1.5 8s2.4-4.5 6.5-4.5S14.5 8 14.5 8 12.1 12.5 8 12.5 1.5 8 1.5 8Z" /><circle cx="8" cy="8" r="2" /></svg
 									>
@@ -418,7 +419,7 @@
 									>
 								</label>
 							{/if}
-							<button class="icon" type="submit" name="__op" value="up|{name}|{item[KEY]}" disabled={i === 0} formnovalidate aria-label="Move {summary} up"
+							<button class="icon" type="submit" name="__op" value="up|{name}|{item[KEY]}" disabled={i === 0} formnovalidate aria-label={t('list.moveUp', { item: summary })}
 								><svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M2.5 7.5 6 4l3.5 3.5" /></svg></button
 							>
 							<button
@@ -428,15 +429,15 @@
 								value="down|{name}|{item[KEY]}"
 								disabled={i === items.length - 1}
 								formnovalidate
-								aria-label="Move {summary} down"
+								aria-label={t('list.moveDown', { item: summary })}
 								><svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M2.5 4.5 6 8l3.5-3.5" /></svg></button
 							>
-							<button class="icon" type="submit" name="__op" value="copy|{name}|{item[KEY]}" formnovalidate aria-label="Duplicate {summary}"
+							<button class="icon" type="submit" name="__op" value="copy|{name}|{item[KEY]}" formnovalidate aria-label={t('list.duplicate', { item: summary })}
 								><svg width="13" height="13" viewBox="0 0 13 13" fill="none" stroke="currentColor" stroke-width="1.3" aria-hidden="true"
 									><rect x="4" y="4" width="7.5" height="7.5" rx="1" /><path d="M9 4V2.5a1 1 0 0 0-1-1H2.5a1 1 0 0 0-1 1V8a1 1 0 0 0 1 1H4" /></svg
 								></button
 							>
-							<button class="icon" type="submit" name="__op" value="remove|{name}|{item[KEY]}" formnovalidate aria-label="Remove {summary}"
+							<button class="icon" type="submit" name="__op" value="remove|{name}|{item[KEY]}" formnovalidate aria-label={t('list.remove', { item: summary })}
 								><svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M3 3l6 6M9 3l-6 6" /></svg></button
 							>
 						</div>
@@ -444,16 +445,16 @@
 				{/each}
 			</ol>
 		{:else}
-			<p class="muted empty">Nothing here yet.</p>
+			<p class="muted empty">{t('list.nothing')}</p>
 		{/if}
 		{#if field.pinned?.last}{@render pin(field.pinned.last, 'last')}{/if}
 		{#if !field.fixed && (field.max === undefined || items.length < field.max)}<div class="add">
 			{#if field.types}
-				{#each field.types as t (t.name)}
-					<button class="button quiet" type="submit" name="__op" value="add|{name}|{t.name}" formnovalidate>+ {t.label}</button>
+				{#each field.types as ty (ty.name)}
+					<button class="button quiet" type="submit" name="__op" value="add|{name}|{ty.name}" formnovalidate>+ {ty.label}</button>
 				{/each}
 			{:else}
-				<button class="button quiet" type="submit" name="__op" value="add|{name}" formnovalidate>+ Add {one}</button>
+				<button class="button quiet" type="submit" name="__op" value="add|{name}" formnovalidate>+ {t('list.add', { one })}</button>
 			{/if}
 		</div>{/if}
 	</fieldset>
@@ -475,7 +476,7 @@
 					<Fields fields={[{ ...child, label: `${child.label} ${i + 1}` }]} values={item} {ctx} prefix="{at}." />
 					{#if !field.fixed}
 						<span class="value-actions">
-							<button class="icon" type="submit" name="__op" value="up|{name}|{item[KEY]}" disabled={i === 0} formnovalidate aria-label="Move {child.label} {i + 1} up"
+							<button class="icon" type="submit" name="__op" value="up|{name}|{item[KEY]}" disabled={i === 0} formnovalidate aria-label={t('list.moveUp', { item: `${child.label} ${i + 1}` })}
 								><svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M2.5 7.5 6 4l3.5 3.5" /></svg></button
 							>
 							<button
@@ -485,7 +486,7 @@
 								value="remove|{name}|{item[KEY]}"
 								disabled={field.min !== undefined && items.length <= field.min}
 								formnovalidate
-								aria-label="Remove {child.label} {i + 1}"
+								aria-label={t('list.remove', { item: `${child.label} ${i + 1}` })}
 								><svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M3 3l6 6M9 3l-6 6" /></svg></button
 							>
 						</span>
@@ -495,7 +496,7 @@
 		</ol>
 		{#if error}<p class="error" id="{id}-error">{error}</p>{/if}
 		{#if !field.fixed && (field.max === undefined || items.length < field.max)}
-			<div class="add"><button class="button quiet" type="submit" name="__op" value="add|{name}" formnovalidate>+ Add {(field.labelSingular ?? child.label).toLowerCase()}</button></div>
+			<div class="add"><button class="button quiet" type="submit" name="__op" value="add|{name}" formnovalidate>+ {t('list.addValue', { one: field.labelSingular ?? child.label })}</button></div>
 		{/if}
 	</fieldset>
 {/snippet}
@@ -1028,8 +1029,13 @@
 		white-space: nowrap;
 	}
 
-	/* on a phone the buttons stay in the row; a section's type goes above its line */
-	@media (max-width: 40rem) {
+	/* Feature 022: the list's own width decides, so a narrow column gets the phone layout too.
+	   Up to 32rem the buttons stay in the row and a section's type goes above its line */
+	.items {
+		container: items / inline-size;
+	}
+
+	@container items (max-width: 32rem) {
 		summary {
 			padding-right: 8.75rem;
 		}
@@ -1046,6 +1052,37 @@
 		.item-actions {
 			right: 0.25rem;
 			gap: 0;
+		}
+	}
+
+	/* Very narrow: the line gets the whole width, the buttons a row of their own under it */
+	@container items (max-width: 22rem) {
+		/* a fixed height: the line on top (2.6rem), the buttons' row under it (2.3rem) */
+		summary,
+		.item:has(.eye) summary {
+			height: 5.2rem;
+			padding: 0.3rem 0.75rem 2.3rem;
+		}
+
+		.item-actions {
+			top: 2.95rem;
+			left: 1.6rem;
+			right: auto;
+		}
+
+		.pin {
+			flex-wrap: wrap;
+			row-gap: 0.15rem;
+		}
+
+		.pin .line {
+			flex: 1 1 0;
+			min-width: 6rem;
+		}
+
+		.pin a {
+			flex-basis: 100%;
+			padding-left: 1.6rem;
 		}
 	}
 </style>

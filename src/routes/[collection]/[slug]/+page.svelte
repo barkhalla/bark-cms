@@ -6,6 +6,7 @@
 	import SaveButton from '#lib/components/SaveButton.svelte';
 	import { SaveState } from '#lib/save-state.svelte.ts';
 	import { onMount } from 'svelte';
+	import { ui } from '#lib/ui/context.ts';
 	import type { PageProps } from './$types';
 
 	let { data, form }: PageProps = $props();
@@ -25,8 +26,10 @@
 	// from the server on load (so it works without JavaScript), then from each renewal
 	let others = $derived<{ login: string; name: string; avatar: string | null }[]>(data.presence?.editing ?? []);
 	const readOnly = $derived(!!data.presence?.readOnly);
-	const names = (people: { name: string }[]) =>
-		people.length === 1 ? people[0].name : `${people.slice(0, -1).map((p) => p.name).join(', ')} and ${people.at(-1)!.name}`;
+	const i = ui();
+	const t = i.t;
+	// "Ana, Ben and Cleo", in the interface language
+	const names = (people: { name: string }[]) => new Intl.ListFormat(i.lang, { type: 'conjunction' }).format(people.map((p) => p.name));
 
 	$effect(() => {
 		const presence = data.presence;
@@ -72,11 +75,11 @@
 		{/snippet}
 		{#snippet status()}
 			{#if save.ready}
-				<span data-save-status role={save.step === 'failed' ? 'alert' : 'status'} class:failed={save.step === 'failed'}>{save.status}</span>
+				<span data-save-status role={save.step === 'failed' ? 'alert' : 'status'} class:failed={save.step === 'failed'}>{t(save.status)}</span>
 			{:else if pending}
-				<span data-save-status role="status">Not saved yet.</span>
+				<span data-save-status role="status">{t('save.notYet')}</span>
 			{:else if data.saved && !errors}
-				<span data-save-status role="status">Saved.</span>
+				<span data-save-status role="status">{t('save.savedDot')}</span>
 			{/if}
 		{/snippet}
 		{#snippet actions()}
@@ -91,14 +94,14 @@
 			</span>
 			{#if readOnly}
 				<p>
-					<strong>{names(others)} {others.length === 1 ? 'is' : 'are'} editing this entry.</strong>
-					It is open read-only, so you don't overwrite each other.
+					<strong>{t('presence.editingThis', { names: names(others), n: others.length })}</strong>
+					{t('presence.readOnly')}
 				</p>
-				<a class="edit-anyway" href="?edit=1">Edit anyway</a>
+				<a class="edit-anyway" href="?edit=1">{t('presence.editAnyway')}</a>
 			{:else}
 				<p>
-					<strong>{names(others)} {others.length === 1 ? 'is' : 'are'} also editing this entry.</strong>
-					Whoever saves second will be asked to reload first.
+					<strong>{t('presence.alsoEditing', { names: names(others), n: others.length })}</strong>
+					{t('presence.secondReloads')}
 				</p>
 			{/if}
 		</div>
@@ -109,16 +112,14 @@
 			{#if conflict}
 				<span class="faces"><Avatar name={conflict.name} avatar={conflict.avatar} size={28} /></span>
 				<p>
-					<strong>{conflict.name} changed this entry {conflict.ago}</strong>, after you opened it, so your save was
-					stopped. Your changes are still below: copy what you need, then reload.
+					<strong>{t('conflict.changedBy', { name: conflict.name, ago: conflict.ago })}</strong>{t('conflict.after')}
 				</p>
 			{:else}
 				<p>
-					<strong>This entry was changed by someone else</strong> after you opened it, so your save was stopped. Your
-					changes are still below: copy what you need, then reload.
+					<strong>{t('conflict.changed')}</strong>{t('conflict.after')}
 				</p>
 			{/if}
-			<a class="edit-anyway" href={resolve('/[collection]/[slug]', { collection: data.collection.name, slug: data.entry.slug })} target="_blank" rel="noopener">Open the latest version</a>
+			<a class="edit-anyway" href={resolve('/[collection]/[slug]', { collection: data.collection.name, slug: data.entry.slug })} target="_blank" rel="noopener">{t('conflict.openLatest')}</a>
 		</div>
 	{/if}
 
@@ -140,23 +141,23 @@
 		<div class="editor-meta" data-details>
 			{#if data.translation}
 				<p class="file">
-					<span class="caption">Files</span>
-					{#each data.translation.files as f (f.code)}<code>/{f.path}</code>{#if !f.exists}<span class="muted"> · saving creates it</span>{/if}<br />{/each}
+					<span class="caption">{t('entry.files')}</span>
+					{#each data.translation.files as f (f.code)}<code>/{f.path}</code>{#if !f.exists}<span class="muted"> · {t('entry.savingCreatesIt')}</span>{/if}<br />{/each}
 				</p>
 			{:else if data.page}
-				<p class="file"><span class="caption">File</span> <code>/{data.page.file}</code></p>
-				{#if !data.page.exists}<p class="muted small">This file doesn’t exist yet. Saving creates it.</p>{/if}
+				<p class="file"><span class="caption">{t('entry.file')}</span> <code>/{data.page.file}</code></p>
+				{#if !data.page.exists}<p class="muted small">{t('entry.noFileYet')}</p>{/if}
 			{:else}
-				<p class="file"><span class="caption">File</span> <code>/{data.collection.folder}/{data.entry.slug}.md</code></p>
+				<p class="file"><span class="caption">{t('entry.file')}</span> <code>/{data.collection.folder}/{data.entry.slug}.md</code></p>
 			{/if}
 
 			{#if !readOnly && !data.page}<form method="POST" action="?/delete" class="danger">
 				<label>
 					<input type="checkbox" name="confirm" value="yes" />
-					Yes, delete “{data.entry.title}”.
+					{t('entry.confirmDelete', { title: data.entry.title })}
 				</label>
 				{#if deleteError}<p class="error" role="alert">{deleteError}</p>{/if}
-				<button type="submit" class="quiet">Delete entry</button>
+				<button type="submit" class="quiet">{t('entry.delete')}</button>
 			</form>{/if}
 		</div>
 	</div>

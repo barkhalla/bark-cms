@@ -1,4 +1,5 @@
 import { parse } from 'yaml';
+import { isLang, LANGS, type Lang } from '../../ui/index.ts';
 import type { Files } from './files';
 
 export const FIELD_TYPES = [
@@ -194,6 +195,8 @@ export const DEFAULT_LOOK: Look = { theme: 'classic', appearance: 'system', layo
 
 export interface Site extends Look {
 	liveReload: boolean;
+	/** Feature 029: Bark's interface language for people whose browser isn't in English, German or Spanish (null = English) */
+	language: Lang | null;
 }
 
 /** Collection names taken by Bark's own pages. */
@@ -539,13 +542,17 @@ function validateI18n(raw: unknown): I18n | undefined {
 }
 
 function validateSite(raw: unknown): Site {
-	const site = (raw ?? {}) as { live_reload?: unknown; theme?: unknown; appearance?: unknown; layout?: unknown };
+	const site = (raw ?? {}) as { live_reload?: unknown; theme?: unknown; appearance?: unknown; layout?: unknown; language?: unknown };
 	const live = site.live_reload;
 	if (live !== undefined && typeof live !== 'boolean') {
 		throw new ConfigError('site.live_reload must be true or false');
 	}
+	if (site.language != null && !isLang(site.language)) {
+		throw new ConfigError(`site.language must be ${LANGS.join(', ')}`);
+	}
 	return {
 		liveReload: live === true,
+		language: isLang(site.language) ? site.language : null,
 		theme: oneOf(site.theme, THEMES, DEFAULT_LOOK.theme, 'site.theme must be classic or soft'),
 		appearance: oneOf(site.appearance, APPEARANCES, DEFAULT_LOOK.appearance, 'site.appearance must be system, light or dark'),
 		layout: oneOf(site.layout, LAYOUTS, DEFAULT_LOOK.layout, 'site.layout must be sidebar or panes')

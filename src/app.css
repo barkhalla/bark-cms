@@ -305,29 +305,20 @@ input[type='search'] {
 	align-self: start;
 }
 
-@media (max-width: 56rem) {
+/* The details go under the fields until the editor itself has room for both:
+   its own width decides, not the window's, so Sidebar, Panes and a narrow
+   window all get the same rule (the fields need about 28rem beside 18rem) */
+[data-editor] {
+	container: editor / inline-size;
+}
+
+@container editor (max-width: 48rem) {
 	.editor-grid {
 		display: block;
 	}
 
 	.editor-details,
 	.editor-meta {
-		padding: 1.5rem 0 0;
-		border-left: 0;
-		border-top: 1px solid var(--soft);
-		margin-top: 0.5rem;
-	}
-}
-
-/* Feature 017: in Panes the editor has less room; the details go under the
-   fields until there is enough for both */
-@media (min-width: 64rem) and (max-width: 85rem) {
-	[data-panes] .editor-grid {
-		display: block;
-	}
-
-	[data-panes] .editor-details,
-	[data-panes] .editor-meta {
 		padding: 1.5rem 0 0;
 		border-left: 0;
 		border-top: 1px solid var(--soft);

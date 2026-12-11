@@ -9,6 +9,9 @@
 	import Fields, { type FormContext } from './Fields.svelte';
 	import Translations from './Translations.svelte';
 	import type { Locale } from '#lib/i18n.ts';
+	import { ui } from '#lib/ui/context.ts';
+
+	const { t } = ui();
 
 	interface Props {
 		fields: Field[];
@@ -180,7 +183,7 @@
 		{/if}
 	</div>
 	{#if detailFields.length}
-		<div class="editor-details" aria-label="Details" role="group">
+		<div class="editor-details" aria-label={t('entry.details')} role="group">
 			<Fields fields={detailFields} values={current} {ctx} />
 		</div>
 	{/if}

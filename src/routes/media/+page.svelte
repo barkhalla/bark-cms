@@ -1,42 +1,43 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
 	import ConfirmDialog from '#lib/components/ConfirmDialog.svelte';
+	import { ui } from '#lib/ui/context.ts';
 	import type { PageProps } from './$types';
 
 	let { data, form }: PageProps = $props();
+	const { t } = ui();
 
 	const here = resolve('/media');
 	const size = (bytes: number) =>
 		bytes < 1024 * 1024 ? `${Math.max(1, Math.round(bytes / 1024))} KB` : `${(bytes / 1024 / 1024).toFixed(1)} MB`;
 </script>
 
-<h1>Media</h1>
+<h1>{t('nav.media')}</h1>
 
 {#if !data.media}
 	<p class="notice" role="status">
-		There’s no media folder yet. An admin can set one in <a href={resolve('/settings/media')}>Settings → Media</a>.
+		{t('media.noFolder')} <a href={resolve('/settings/media')}>{t('nav.settings')} → {t('nav.media')}</a>.
 	</p>
 {:else}
 	<p class="muted intro">
-		Images in <code>/{data.media.folder}</code>. Entries store the path on the left; the site serves
-		them from <code>{data.media.url || '/'}</code>.
+		{t('media.introIn')} <code>/{data.media.folder}</code>. {t('media.introServes')} <code>{data.media.url || '/'}</code>.
 	</p>
 
-	{#if data.uploaded && !form?.error}<p class="notice" role="status">Uploaded {data.uploaded}.</p>{/if}
-	{#if data.removed && !form?.error}<p class="notice" role="status">Removed {data.removed}.</p>{/if}
+	{#if data.uploaded && !form?.error}<p class="notice" role="status">{t('media.uploaded', { name: data.uploaded })}</p>{/if}
+	{#if data.removed && !form?.error}<p class="notice" role="status">{t('media.removed', { name: data.removed })}</p>{/if}
 	{#if form?.error}<p class="notice" role="alert">{form.error}</p>{/if}
 
 	<form method="POST" action="?/upload" enctype="multipart/form-data" class="upload">
-		<label for="file">Image</label>
+		<label for="file">{t('media.image')}</label>
 		<div class="row">
 			<input id="file" type="file" name="file" accept="image/png,image/jpeg,image/gif,image/webp,image/avif" />
-			<button type="submit">Upload</button>
+			<button type="submit">{t('media.upload')}</button>
 		</div>
-		<p class="muted hint">PNG, JPEG, GIF, WebP or AVIF, up to 4 MB. Each upload is a commit.</p>
+		<p class="muted hint">{t('media.hint')}</p>
 	</form>
 
 	{#if data.files.length === 0}
-		<p class="empty">No images yet.</p>
+		<p class="empty">{t('media.empty')}</p>
 	{:else}
 		<ul class="files">
 			{#each data.files as file (file.name)}
@@ -50,12 +51,12 @@
 						<code>{file.url}</code>
 						<span class="muted">
 							{size(file.size)} ·
-							{#if file.usedBy.length}used by {file.usedBy.join(', ')}{:else}not used{/if}
+							{#if file.usedBy.length}{t('media.usedBy', { entries: file.usedBy.join(', ') })}{:else}{t('media.unused')}{/if}
 						</span>
 					</div>
 					{#if data.canRemove && file.usedBy.length === 0}
-						<a href="{here}?remove={encodeURIComponent(file.name)}" data-sveltekit-reset="false" aria-label="Remove {file.name}…"
-							>Remove…</a
+						<a href="{here}?remove={encodeURIComponent(file.name)}" data-sveltekit-reset="false" aria-label={t('media.removeName', { name: file.name })}
+							>{t('media.removeDots')}</a
 						>
 					{/if}
 				</li>
@@ -65,13 +66,13 @@
 {/if}
 
 {#if data.removing}
-	<ConfirmDialog title="Remove “{data.removing.name}”?" cancelHref={here}>
-		<p>The file is deleted from the repository. No entry uses it.</p>
+	<ConfirmDialog title={t('media.removeTitle', { name: data.removing.name })} cancelHref={here}>
+		<p>{t('media.removeBody')}</p>
 		<form method="POST" action="?/remove" class="actions">
 			<input type="hidden" name="file" value={data.removing.name} />
 			<input type="hidden" name="confirm" value="yes" />
-			<a href={here} class="button quiet">Cancel</a>
-			<button type="submit">Remove file</button>
+			<a href={here} class="button quiet">{t('common.cancel')}</a>
+			<button type="submit">{t('media.removeFile')}</button>
 		</form>
 	</ConfirmDialog>
 {/if}

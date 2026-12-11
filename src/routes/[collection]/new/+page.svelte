@@ -5,9 +5,11 @@
 	import SaveButton from '#lib/components/SaveButton.svelte';
 	import { SaveState } from '#lib/save-state.svelte.ts';
 	import { onMount } from 'svelte';
+	import { ui } from '#lib/ui/context.ts';
 	import type { PageProps } from './$types';
 
 	let { data, form }: PageProps = $props();
+	const { t } = ui();
 
 	// Feature 016
 	const save = new SaveState();
@@ -19,11 +21,11 @@
 		{#snippet where()}
 			<a href={resolve('/[collection]', { collection: data.collection.name })}>{data.collection.label}</a>
 			<span aria-hidden="true">/</span>
-			<h1>New entry</h1>
+			<h1>{t('list.new')}</h1>
 		{/snippet}
 		{#snippet status()}
 			{#if save.ready}
-				<span data-save-status role={save.step === 'failed' ? 'alert' : 'status'}>{save.step === 'clean' ? 'Not saved yet' : save.status}</span>
+				<span data-save-status role={save.step === 'failed' ? 'alert' : 'status'}>{save.step === 'clean' ? t('save.notYetShort') : t(save.status)}</span>
 			{/if}
 		{/snippet}
 		{#snippet actions()}

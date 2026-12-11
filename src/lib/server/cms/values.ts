@@ -1,5 +1,6 @@
 // Feature 022: forms with groups, repeating items and sections, read and checked on the server.
 import { fieldsOfItem, KEY, readForm, type Item, type Value, type Values } from '../../structures.ts';
+import { translator, type T } from '../../ui/index.ts';
 
 export { readForm };
 import type { Field } from './config';
@@ -73,7 +74,11 @@ export function fileSlots(fields: Field[], values: Values, prefix = '', label = 
 export interface ApplyOptions {
 	/** Single pages stored as JSON or YAML: an emptied text the file already had stays "", so the file changes no more than needed */
 	keepEmpty?: boolean;
+	/** Feature 029: the errors in the person's interface language (English when not given) */
+	t?: T;
 }
+
+const english = translator('en');
 
 /**
  * Check the values and merge them into a copy of the stored data. Keys that
@@ -106,7 +111,7 @@ export function applyFields(
 		if (!f.required || errors[path]) continue;
 		const v = f.type === 'markdown' && body !== undefined ? body : data[f.name];
 		const missing = v == null || (Array.isArray(v) ? v.length === 0 : !isObject(v) && String(v).trim() === '');
-		if (missing) errors[path] = `${at.label}${f.label} is required`;
+		if (missing) errors[path] = (options.t ?? english)('error.required', { field: `${at.label}${f.label}` });
 	}
 	return { data, body };
 }
@@ -119,6 +124,7 @@ function applyField(
 	options: ApplyOptions,
 	here: { path: string; label: string }
 ) {
+	const t = options.t ?? english;
 	switch (f.type) {
 		case 'boolean': {
 			const on = raw === true || raw === 'true' || raw === 'on';
@@ -129,7 +135,7 @@ function applyField(
 		}
 		case 'select':
 		case 'reference': {
-			const error = applyChoice(f, data, raw, here.label);
+			const error = applyChoice(f, data, raw, here.label, t);
 			if (error) errors[here.path] = error;
 			return;
 		}
@@ -143,9 +149,9 @@ function applyField(
 			const before = Array.isArray(data[f.name]) ? (data[f.name] as unknown[]) : [];
 			const items = (Array.isArray(raw) ? raw : []) as Item[];
 			const count = (n: number) => {
-				const one = f.labelSingular ?? 'item';
-				if (f.min !== undefined && n < f.min) errors[here.path] = `${here.label} needs at least ${f.min} ${f.min === 1 ? one : `${one}s`}`;
-				else if (f.max !== undefined && n > f.max) errors[here.path] = `${here.label} can have at most ${f.max} ${f.max === 1 ? one : `${one}s`}`;
+				const one = f.labelSingular ?? t('list.item');
+				if (f.min !== undefined && n < f.min) errors[here.path] = t('error.atLeastItems', { field: here.label, n: f.min, one });
+				else if (f.max !== undefined && n > f.max) errors[here.path] = t('error.atMostItems', { field: here.label, n: f.max, one });
 			};
 			if (f.single) {
 				// Feature 026: plain values; an emptied one is dropped
@@ -167,7 +173,7 @@ function applyField(
 				const at = { path: `${here.path}.${key}.`, label: `${here.label} ${i + 1} · ` };
 				if (!f.types) return applyFields(f.fields ?? [], stored, item, errors, options, at).data;
 				const type = String(item.type ?? stored.type ?? '');
-				if (!f.types.some((t) => t.name === type)) errors[`${here.path}.${key}`] = `${here.label} ${i + 1} has an unknown type "${type}"`;
+				if (!f.types.some((t) => t.name === type)) errors[`${here.path}.${key}`] = t('error.unknownType', { field: `${here.label} ${i + 1}`, type: String(type) });
 				const { type: _, ...rest } = applyFields(fieldsOfItem(f, type), stored, item, errors, options, at).data;
 				return { type, ...rest };
 			});
@@ -183,21 +189,21 @@ function applyField(
 	}
 	if (f.type === 'color') {
 		const c = value.trim().toLowerCase();
-		if (!/^#([0-9a-f]{3}|[0-9a-f]{6}|[0-9a-f]{8})$/.test(c)) errors[here.path] = `${here.label} must be a color like #fae001`;
+		if (!/^#([0-9a-f]{3}|[0-9a-f]{6}|[0-9a-f]{8})$/.test(c)) errors[here.path] = t('error.color', { field: here.label });
 		// an unchanged value keeps how it was written (#FAE001)
 		else data[f.name] = typeof data[f.name] === 'string' && (data[f.name] as string).toLowerCase() === c ? data[f.name] : c;
 		return;
 	}
 	if (f.type === 'date' && !DATE.test(value.trim())) {
-		errors[here.path] = `${here.label} must be a date (YYYY-MM-DD)`;
+		errors[here.path] = t('error.date', { field: here.label });
 		return;
 	}
 	if (f.type === 'number') {
 		const n = Number(value.trim().replace(',', '.'));
-		if (!Number.isFinite(n)) errors[here.path] = `${here.label} must be a number`;
-		else if (f.min !== undefined && n < f.min) errors[here.path] = `${here.label} must be at least ${f.min}`;
-		else if (f.max !== undefined && n > f.max) errors[here.path] = `${here.label} must be at most ${f.max}`;
-		else if (f.step !== undefined && Number.isInteger(f.step) && !Number.isInteger(n)) errors[here.path] = `${here.label} must be a whole number`;
+		if (!Number.isFinite(n)) errors[here.path] = t('error.number', { field: here.label });
+		else if (f.min !== undefined && n < f.min) errors[here.path] = t('error.min', { field: here.label, n: f.min });
+		else if (f.max !== undefined && n > f.max) errors[here.path] = t('error.max', { field: here.label, n: f.max });
+		else if (f.step !== undefined && Number.isInteger(f.step) && !Number.isInteger(n)) errors[here.path] = t('error.whole', { field: here.label });
 		else data[f.name] = n;
 		return;
 	}
@@ -211,10 +217,10 @@ function applyField(
  * already has (FR-803), so an option removed from the config never loses data.
  * Several values are stored as a list in option order; none removes the key.
  */
-function applyChoice(field: Field, data: Record<string, unknown>, raw: Value, label: string): string | undefined {
+function applyChoice(field: Field, data: Record<string, unknown>, raw: Value, label: string, t: T): string | undefined {
 	const options = field.options ?? [];
 	const refused =
-		field.type === 'reference' ? `${label} must be one of the ${field.collectionLabel} entries` : `${label} must be one of the options`;
+		field.type === 'reference' ? t('error.reference', { field: label, collection: field.collectionLabel ?? '' }) : t('error.option', { field: label });
 	const before = data[field.name];
 	const kept = new Set((Array.isArray(before) ? before : before == null ? [] : [before]).map(String));
 	const allowed = (v: string) => options.includes(v) || kept.has(v);
