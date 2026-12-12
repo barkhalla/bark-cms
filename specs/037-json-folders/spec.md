@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-12
 
-**Status**: Building
+**Status**: Done · **0.3.7**
 
 **Input**: Manuel, adding Bark to feely-piano beside Sveltia: the shop's packs and bundles are folders of JSON files (`content/packs/*.json`), and Bark only read `.md` entries in a folder. Sveltia's `extension: json` should move over.
 
