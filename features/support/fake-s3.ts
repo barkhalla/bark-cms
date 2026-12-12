@@ -38,6 +38,17 @@ class FakeS3 {
 			}
 			if (!signed) return res.writeHead(403, cors).end('not signed');
 			if (req.method === 'HEAD') return res.writeHead(this.objects.has(key) ? 200 : 404, cors).end();
+			// Feature 037: ListObjectsV2 and GetObject, for presence records
+			if (req.method === 'GET' && url.searchParams.get('list-type') === '2') {
+				const prefix = url.searchParams.get('prefix') ?? '';
+				const keys = [...this.objects.keys()].filter((k) => k.startsWith(prefix)).sort();
+				const xml = `<?xml version="1.0" encoding="UTF-8"?><ListBucketResult>${keys.map((k) => `<Contents><Key>${k.replace(/&/g, '&amp;').replace(/</g, '&lt;')}</Key></Contents>`).join('')}</ListBucketResult>`;
+				return res.writeHead(200, { ...cors, 'content-type': 'application/xml' }).end(xml);
+			}
+			if (req.method === 'GET') {
+				const found = this.objects.get(key);
+				return found ? res.writeHead(200, { ...cors, 'content-type': found.type }).end(found.body) : res.writeHead(404, cors).end();
+			}
 			if (req.method === 'DELETE') return (this.objects.delete(key), res.writeHead(204, cors).end());
 			if (req.method === 'PUT') {
 				const chunks: Buffer[] = [];

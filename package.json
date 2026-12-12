@@ -1,6 +1,6 @@
 {
 	"name": "bark-cms",
-	"version": "0.3.6",
+	"version": "0.4.0",
 	"description": "A small CMS for sites whose content lives in a Git repository: forms for editors, Markdown files and commits in your repo.",
 	"license": "MIT",
 	"repository": {
@@ -50,6 +50,7 @@
 		"@netlify/blobs": "^10.7.13",
 		"@sveltejs/adapter-netlify": "^7.1.1",
 		"@sveltejs/adapter-node": "^6.0.6",
+		"@sveltejs/adapter-vercel": "^7.0.5",
 		"@sveltejs/kit": "^3.2.0",
 		"@sveltejs/vite-plugin-svelte": "^7.3.1",
 		"markdown-it": "^15.0.3",

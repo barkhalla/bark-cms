@@ -38,6 +38,9 @@ export function keyName(name: string): string {
 	return `${base || 'file'}${ext ? `.${ext}` : ''}`;
 }
 
+const unescapeXml = (s: string) =>
+	s.replace(/&(lt|gt|quot|apos|amp);/g, (_, e: string) => ({ lt: '<', gt: '>', quot: '"', apos: "'", amp: '&' })[e]!);
+
 export class Bucket {
 	constructor(
 		readonly storage: Storage,
@@ -58,7 +61,12 @@ export class Bucket {
 	 * AWS Signature Version 4. With `query`, the signature goes in the URL
 	 * (a link the browser can use for `expires` seconds); otherwise in headers.
 	 */
-	private sign(method: string, key: string, headers: Record<string, string>, opts: { query?: boolean; expires?: number; payload?: string } = {}) {
+	private sign(
+		method: string,
+		key: string,
+		headers: Record<string, string>,
+		opts: { query?: boolean; expires?: number; payload?: string; params?: Record<string, string> } = {}
+	) {
 		const url = new URL(this.objectUrl(key));
 		const date = this.now().toISOString().replace(/[-:]|\.\d{3}/g, '');
 		const day = date.slice(0, 8);
@@ -67,7 +75,7 @@ export class Bucket {
 		const names = Object.keys(all).map((h) => h.toLowerCase()).sort();
 		const lower = Object.fromEntries(Object.entries(all).map(([k, v]) => [k.toLowerCase(), String(v).trim()]));
 		const payload = opts.query ? 'UNSIGNED-PAYLOAD' : (opts.payload ?? 'UNSIGNED-PAYLOAD');
-		const params = new URLSearchParams();
+		const params = new URLSearchParams(opts.params);
 		if (opts.query) {
 			params.set('X-Amz-Algorithm', 'AWS4-HMAC-SHA256');
 			params.set('X-Amz-Credential', `${this.keys.accessKeyId}/${scope}`);
@@ -92,7 +100,7 @@ export class Bucket {
 		if (opts.query) return { url: `${url.origin}${url.pathname}?${query}&X-Amz-Signature=${signature}`, headers: {} };
 		const authorization = `AWS4-HMAC-SHA256 Credential=${this.keys.accessKeyId}/${scope}, SignedHeaders=${names.join(';')}, Signature=${signature}`;
 		const sent = Object.fromEntries(names.filter((n) => n !== 'host').map((n) => [n, lower[n]]));
-		return { url: url.toString(), headers: { ...sent, authorization } };
+		return { url: `${url.origin}${url.pathname}${query ? `?${query}` : ''}`, headers: { ...sent, authorization } };
 	}
 
 	/** Is there an object with this key? */
@@ -127,6 +135,23 @@ export class Bucket {
 		const { url, headers } = this.sign('DELETE', key, {});
 		const res = await fetch(url, { method: 'DELETE', headers });
 		if (!res.ok && res.status !== 404) throw new Error(`The bucket refused the delete (${res.status})`);
+	}
+
+	/** The object's text, or null when there is none (feature 037: presence records). */
+	async read(key: string): Promise<string | null> {
+		const { url, headers } = this.sign('GET', key, {});
+		const res = await fetch(url, { headers });
+		if (res.status === 404) return null;
+		if (!res.ok) throw new Error(`The bucket answered ${res.status} when reading ${key}`);
+		return res.text();
+	}
+
+	/** Every key under `prefix` (feature 037: presence records; at most 1000, plenty for those). */
+	async list(prefix: string): Promise<string[]> {
+		const { url, headers } = this.sign('GET', '', {}, { params: { 'list-type': '2', prefix } });
+		const res = await fetch(url, { headers });
+		if (!res.ok) throw new Error(`The bucket answered ${res.status} when listing ${prefix}`);
+		return [...(await res.text()).matchAll(/<Key>([^<]*)<\/Key>/g)].map((m) => unescapeXml(m[1]));
 	}
 
 	/** Upload from the server (a form sent without JavaScript). */

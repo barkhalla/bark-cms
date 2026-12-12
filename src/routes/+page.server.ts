@@ -1,5 +1,5 @@
 import { ConfigError } from '#lib/server/cms/index.ts';
-import { getStore, lastChange } from '#lib/server/store.ts';
+import { getStore, lastChange, presenceBucket } from '#lib/server/store.ts';
 import { editingAll } from '#lib/server/presence.ts';
 import { BASE, githubRepo } from '#lib/server/auth.ts';
 import type { PageServerLoad } from './$types';
@@ -14,7 +14,7 @@ export const load: PageServerLoad = async ({ locals }) => {
 		const titleOf = (i: number, slug: string) => collections[i].pages?.find((p) => p.name === slug)?.label ?? entries[i]?.find((e) => e.slug === slug)?.title;
 
 		// Feature 030: who else is editing what, in this site; only the hosted CMS records it
-		const others = locals.user?.token ? await editingAll(locals.user.login) : {};
+		const others = locals.user?.token ? await editingAll(locals.user.login, '', presenceBucket(locals)) : {};
 		const editing = Object.entries(others).flatMap(([key, editors]) => {
 			const cut = key.indexOf('/');
 			const i = collections.findIndex((c) => c.name === key.slice(0, cut));

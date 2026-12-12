@@ -1,7 +1,7 @@
 import { error, json } from '@sveltejs/kit';
 import { isSafeSlug } from '#lib/server/cms/index.ts';
 import { leave, touch } from '#lib/server/presence.ts';
-import { getStore } from '#lib/server/store.ts';
+import { getStore, presenceBucket } from '#lib/server/store.ts';
 import type { RequestHandler } from './$types';
 
 /**
@@ -15,9 +15,9 @@ export const POST: RequestHandler = async ({ params, request, locals }) => {
 
 	const form = await request.formData().catch(() => new FormData());
 	if (form.get('leave') === '1') {
-		await leave(params.collection, params.slug, me.login);
+		await leave(params.collection, params.slug, me.login, presenceBucket(locals));
 		return json({ editing: [] });
 	}
-	const editing = await touch(params.collection, params.slug, { login: me.login, name: me.name, avatar: me.avatar });
+	const editing = await touch(params.collection, params.slug, { login: me.login, name: me.name, avatar: me.avatar }, presenceBucket(locals));
 	return json({ editing });
 };

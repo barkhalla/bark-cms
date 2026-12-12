@@ -2,7 +2,7 @@
 // The `bark` command (feature 005). Used from any project that installed Bark:
 //
 //   bark dev   --content src/content [--port 5173]
-//   bark build --base /admin --out dist/admin [--adapter netlify|node]
+//   bark build --base /admin [--out dist/admin] [--adapter netlify|vercel|amplify|node]
 //   bark check --content src/content
 //   bark init  (asks; or --repo, --branch, --site, --base, --content, --yes …)
 //
@@ -23,22 +23,28 @@ const USAGE = `Bark ${JSON.parse(readFileSync(join(PKG, 'package.json'), 'utf8')
 
 Usage:
   bark dev   --content <dir> [--port <n>]
-  bark build --base <path> --out <dir> [--adapter netlify|node] [--content <dir>]
+  bark build --base <path> [--out <dir>] [--adapter netlify|vercel|amplify|node]
+             [--content <dir>] [--static <dir>]
   bark check --content <dir>
   bark init  [--repo owner/name] [--branch main] [--site https://…] [--base /admin]
-             [--content <dir>] [--out <dir>] [--yes] [--no-install] [--skip-github]
+             [--content <dir>] [--out <dir>] [--host netlify|vercel|amplify|node]
+             [--yes] [--no-install] [--skip-github]
 
   dev     edit the content in <dir> locally (no sign-in)
   build   build the CMS for a deploy; files go to <dir>, the CMS answers under <path>
   check   validate bark.config.yml and every entry (for CI)
   init    set Bark up in this project: config, package.json, GitHub App, secrets
 
-  --adapter defaults to netlify when NETLIFY is set, otherwise node.
+  --adapter defaults to the host the build runs on: netlify (NETLIFY), vercel
+  (VERCEL), amplify (AWS_APP_ID), otherwise node. --out is for netlify and node;
+  vercel and amplify write where the host reads (.vercel/output, .amplify-hosting).
+  --static: the site's built files, for a site without its own host output
+  (default: dist, build or public, whichever exists).
   --content lets build read Settings → Site (live reload) from bark.config.yml.`;
 
 class UsageError extends Error {}
 
-const VALUE_FLAGS = ['content', 'port', 'base', 'out', 'adapter', 'repo', 'branch', 'site'];
+const VALUE_FLAGS = ['content', 'port', 'base', 'out', 'adapter', 'repo', 'branch', 'site', 'static', 'host'];
 /** Feature 023: flags of `bark init` that are on or off */
 const SWITCHES = ['yes', 'no-install', 'skip-github', 'no-open'];
 
@@ -124,12 +130,21 @@ async function dev({ content, port = '5173' }) {
 	});
 }
 
-async function build({ base, out, adapter, content }) {
+const ADAPTERS = ['netlify', 'vercel', 'amplify', 'node'];
+
+/** Feature 037: the host this build runs on, from the variables each one sets. */
+const hostAdapter = (env = process.env) => (env.NETLIFY ? 'netlify' : env.VERCEL ? 'vercel' : env.AWS_APP_ID ? 'amplify' : 'node');
+
+async function build({ base, out, adapter, content, static: staticDir }) {
 	if (!base) throw new UsageError('--base is required, e.g. --base /admin');
-	if (!out) throw new UsageError('--out is required, e.g. --out dist/admin');
 	base = normalizeBase(base);
-	adapter ??= process.env.NETLIFY ? 'netlify' : 'node';
-	if (!['netlify', 'node'].includes(adapter)) throw new UsageError(`Unknown adapter: ${adapter}`);
+	adapter ??= hostAdapter();
+	if (!ADAPTERS.includes(adapter)) throw new UsageError(`Unknown adapter: ${adapter} (${ADAPTERS.join(', ')})`);
+	if (adapter === 'vercel' || adapter === 'amplify') {
+		const liveReload = await liveReloadSetting(content);
+		return adapter === 'vercel' ? buildVercel(base, liveReload, staticDir) : buildAmplify(base, liveReload, staticDir);
+	}
+	if (!out) throw new UsageError('--out is required, e.g. --out dist/admin');
 
 	const target = resolve(PROJECT, out);
 	if (adapter === 'netlify' && base && !target.replace(/\/+$/, '').endsWith(base)) {
@@ -160,7 +175,10 @@ async function build({ base, out, adapter, content }) {
 	const from = join(PKG, '.netlify', 'v1');
 	const to = join(PROJECT, '.netlify', 'v1');
 	rmSync(join(to, 'bark'), { recursive: true, force: true });
-	await bundleFunction(join(from, 'sveltekit'), join(to, 'bark'));
+	await bundleFunction(
+		{ serverless: join(from, 'sveltekit', 'serverless.js'), 'server-sveltekit-render': join(from, 'sveltekit', 'server-sveltekit-render.js') },
+		join(to, 'bark')
+	);
 	// The server code is ES modules; say so even if the project isn't "type": "module".
 	writeFileSync(join(to, 'bark', 'package.json'), '{ "type": "module" }\n');
 	mkdirSync(join(to, 'functions'), { recursive: true });
@@ -182,7 +200,7 @@ async function build({ base, out, adapter, content }) {
  * "Package subpath './env' is not defined"). Bundled, only Node's own modules
  * are left to import. Bundled here, in Bark's folder, with Bark's versions.
  */
-async function bundleFunction(from, to) {
+async function bundleFunction(input, to) {
 	const { build } = await import('vite');
 	await build({
 		configFile: false,
@@ -199,14 +217,163 @@ async function bundleFunction(from, to) {
 			sourcemap: false,
 			copyPublicDir: false,
 			rollupOptions: {
-				input: {
-					serverless: join(from, 'serverless.js'),
-					'server-sveltekit-render': join(from, 'server-sveltekit-render.js')
-				},
+				input,
 				output: { format: 'es', entryFileNames: '[name].js', chunkFileNames: 'chunks/[name]-[hash].js' }
 			}
 		}
 	});
+}
+
+/** Feature 037: the site's own built files, for a site without its own host output. */
+function siteFiles(staticDir) {
+	if (staticDir) {
+		const dir = resolve(PROJECT, staticDir);
+		if (!existsSync(dir)) throw new UsageError(`--static ${staticDir}: no such folder (build the site first)`);
+		return dir;
+	}
+	const found = ['dist', 'build', 'public'].map((d) => resolve(PROJECT, d)).find((d) => existsSync(d));
+	if (!found) throw new UsageError('Build the site first, or say where its files are: --static <dir>');
+	return found;
+}
+
+/** "/admin" → a route source for the CMS's own URLs; "" → every URL */
+const baseSource = (base) => (base ? `^${base.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?:/.*)?$` : '^/.*$');
+
+/**
+ * Feature 037: Vercel's Build Output API (.vercel/output). Bark joins the site's
+ * output when its build wrote one (a framework's Vercel adapter); otherwise the
+ * site's files become the static files. Bark is one function, bundled with its
+ * own packages; its routes come right after Vercel serves files, before the
+ * site's own routes, so a framework's catch-all never takes the CMS's URLs.
+ */
+async function buildVercel(base, liveReload, staticDir) {
+	const output = join(PROJECT, '.vercel', 'output');
+	const configFile = join(output, 'config.json');
+	const theirs = existsSync(configFile) ? JSON.parse(readFileSync(configFile, 'utf8')) : null;
+	if (!theirs) {
+		const site = siteFiles(staticDir);
+		rmSync(output, { recursive: true, force: true });
+		mkdirSync(output, { recursive: true });
+		cpSync(site, join(output, 'static'), { recursive: true });
+		console.log(`[bark] site files from ${site.slice(PROJECT.length + 1) || '.'}`);
+	}
+
+	console.log(`[bark] building for vercel under ${base || '/'}`);
+	await run(['build'], { BARK_BASE_PATH: base, BARK_ADAPTER: 'vercel', NETLIFY: '', VERCEL: '1' });
+
+	const from = join(PKG, '.vercel', 'output');
+	const staticTo = join(output, 'static', ...base.split('/').filter(Boolean));
+	if (base) rmSync(staticTo, { recursive: true, force: true });
+	cpSync(join(from, 'static', ...base.split('/').filter(Boolean)), staticTo, { recursive: true });
+	writeVersion(staticTo, liveReload);
+
+	const fn = join(output, 'functions', '__bark.func');
+	rmSync(fn, { recursive: true, force: true });
+	const catchall = join(from, 'functions', '![-]', 'catchall.func');
+	await bundleFunction({ index: join(catchall, '.svelte-kit', 'vercel-tmp', 'index.js') }, fn);
+	writeFileSync(join(fn, 'package.json'), '{ "type": "module" }\n');
+	const vc = JSON.parse(readFileSync(join(catchall, '.vc-config.json'), 'utf8'));
+	writeFileSync(join(fn, '.vc-config.json'), JSON.stringify({ ...vc, handler: 'index.js', framework: undefined }, null, '\t') + '\n');
+
+	const ours = [
+		{ src: `^${base}/_app/immutable/.+`, headers: { 'cache-control': 'public, immutable, max-age=31536000' }, continue: true },
+		{ src: baseSource(base), dest: '/__bark' }
+	];
+	const routes = (theirs?.routes ?? [{ handle: 'filesystem' }]).filter((r) => r.dest !== '/__bark' && !(r.continue && r.src === ours[0].src));
+	const at = routes.findIndex((r) => r.handle === 'filesystem');
+	const merged = at < 0 ? [ours[0], { handle: 'filesystem' }, ours[1], ...routes] : [ours[0], ...routes.slice(0, at + 1), ours[1], ...routes.slice(at + 1)];
+	// a static site's own 404 page, as its host would serve it
+	if (!theirs && existsSync(join(output, 'static', '404.html'))) merged.push({ handle: 'error' }, { status: 404, src: '^(?!/__bark).*$', dest: '/404.html' });
+	writeFileSync(configFile, JSON.stringify({ version: 3, ...theirs, routes: merged }, null, '\t') + '\n');
+
+	console.log(`[bark] CMS in .vercel/output: function __bark, files under static${base}`);
+}
+
+/** Bark's variables, for a host whose compute doesn't get the project's variables at run time. */
+const RUNTIME_VARS = [
+	'GITHUB_REPO', 'GITHUB_BRANCH', 'GITHUB_CONTENT_DIR', 'GITHUB_API_URL', 'GITHUB_CLIENT_ID', 'GITHUB_CLIENT_SECRET',
+	'SESSION_SECRET', 'S3_ACCESS_KEY_ID', 'S3_SECRET_ACCESS_KEY', 'R2_ACCESS_KEY_ID', 'R2_SECRET_ACCESS_KEY',
+	'BARK_RELEASES_URL', 'ORIGIN'
+];
+
+/**
+ * Feature 037: AWS Amplify Hosting (.amplify-hosting). Amplify runs one Node
+ * server, the "default" compute; Bark's Node build goes there, bundled, and its
+ * files under static/<base>. Amplify gives one compute per app, so a site that
+ * renders on Amplify itself needs a second Amplify app for the CMS.
+ */
+async function buildAmplify(base, liveReload, staticDir) {
+	const output = join(PROJECT, '.amplify-hosting');
+	const manifestFile = join(output, 'deploy-manifest.json');
+	const theirs = existsSync(manifestFile) ? JSON.parse(readFileSync(manifestFile, 'utf8')) : null;
+	const ourCompute = existsSync(join(output, 'compute', 'default', 'bark-env.json'));
+	if (theirs?.computeResources?.length && !ourCompute) {
+		throw new UsageError(
+			'This site already runs its own server on Amplify, and Amplify allows one per app. Put the CMS in a second Amplify app (bark build --base /).'
+		);
+	}
+	if (!theirs) {
+		const site = base ? siteFiles(staticDir) : null;
+		rmSync(output, { recursive: true, force: true });
+		mkdirSync(join(output, 'static'), { recursive: true });
+		if (site) cpSync(site, join(output, 'static'), { recursive: true });
+		if (site) console.log(`[bark] site files from ${site.slice(PROJECT.length + 1) || '.'}`);
+	}
+
+	console.log(`[bark] building for amplify under ${base || '/'}`);
+	await run(['build'], { BARK_BASE_PATH: base, BARK_ADAPTER: 'node', NETLIFY: '' });
+
+	const built = join(PKG, 'build');
+	const staticTo = join(output, 'static', ...base.split('/').filter(Boolean));
+	if (base) rmSync(staticTo, { recursive: true, force: true });
+	cpSync(join(built, 'client', ...base.split('/').filter(Boolean)), staticTo, { recursive: true });
+	writeVersion(staticTo, liveReload);
+
+	const compute = join(output, 'compute', 'default');
+	rmSync(compute, { recursive: true, force: true });
+	await bundleFunction({ server: join(built, 'index.js') }, compute);
+	cpSync(join(built, 'client'), join(compute, 'client'), { recursive: true });
+	if (existsSync(join(built, 'prerendered'))) cpSync(join(built, 'prerendered'), join(compute, 'prerendered'), { recursive: true });
+	writeFileSync(join(compute, 'package.json'), '{ "type": "module" }\n');
+	// Amplify's compute doesn't see the app's variables at run time: keep Bark's,
+	// and only Bark's, next to the server (never under static/).
+	const vars = Object.fromEntries(RUNTIME_VARS.filter((k) => process.env[k]).map((k) => [k, process.env[k]]));
+	writeFileSync(join(compute, 'bark-env.json'), JSON.stringify(vars) + '\n', { mode: 0o600 });
+	writeFileSync(
+		join(compute, 'index.js'),
+		`import { readFileSync } from 'node:fs';
+const vars = JSON.parse(readFileSync(new URL('./bark-env.json', import.meta.url), 'utf8'));
+for (const [k, v] of Object.entries(vars)) process.env[k] ??= v;
+process.env.PORT ??= '3000';
+process.env.BODY_SIZE_LIMIT ??= '5M';
+if (!process.env.ORIGIN) {
+	process.env.PROTOCOL_HEADER ??= 'x-forwarded-proto';
+	process.env.HOST_HEADER ??= 'x-forwarded-host';
+}
+await import('./server.js');
+`
+	);
+
+	const compute_ = { kind: 'Compute', src: 'default' };
+	const ours = [
+		{ path: `${base}/_app/immutable/*`, target: { kind: 'Static', cacheControl: 'public, max-age=31536000, immutable' } },
+		{ path: `${base}/*.*`, target: { kind: 'Static' }, fallback: compute_ },
+		...(base ? [{ path: base, target: compute_ }] : []),
+		{ path: `${base}/*`, target: compute_ }
+	];
+	const isOurs = (r) => r.path === base || r.path.startsWith(`${base}/`);
+	const rest = base ? (theirs?.routes ?? [{ path: '/*', target: { kind: 'Static' } }]).filter((r) => !isOurs(r)) : [];
+	const version = JSON.parse(readFileSync(join(PKG, 'package.json'), 'utf8')).version;
+	const manifest = {
+		version: 1,
+		framework: theirs?.framework ?? { name: 'bark-cms', version },
+		...theirs,
+		routes: [...ours, ...rest],
+		computeResources: [{ name: 'default', runtime: 'nodejs22.x', entrypoint: 'index.js' }]
+	};
+	writeFileSync(manifestFile, JSON.stringify(manifest, null, '\t') + '\n');
+	console.log(`[bark] CMS in .amplify-hosting: compute "default", files under static${base || '/'}`);
+	if (Object.keys(vars).length) console.log(`[bark] variables for the server: ${Object.keys(vars).join(', ')}`);
 }
 
 /** Feature 012: Settings → Site → Live reload, from the project's bark.config.yml. */

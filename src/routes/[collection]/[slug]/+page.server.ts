@@ -5,7 +5,7 @@ import { toValues } from '#lib/structures.ts';
 import { ContentStore } from '#lib/server/cms/index.ts';
 import { formatOf, inLocale } from '#lib/server/cms/config.ts';
 import { localesOf, localizedFields, missing } from '#lib/i18n.ts';
-import { getStore, lastChange, mediaInfo } from '#lib/server/store.ts';
+import { getStore, lastChange, mediaInfo, presenceBucket } from '#lib/server/store.ts';
 import { editing, leave, PRESENCE_RENEW_MS, touch } from '#lib/server/presence.ts';
 import { ago } from '#lib/ui/ago.ts';
 import type { Actions, PageServerLoad } from './$types';
@@ -148,7 +148,7 @@ export const actions: Actions = {
 		if (!(await getStore(locals).remove(params.collection, params.slug))) {
 			error(404, 'Entry not found');
 		}
-		if (locals.user?.token) await leave(params.collection, params.slug, locals.user.login);
+		if (locals.user?.token) await leave(params.collection, params.slug, locals.user.login, presenceBucket(locals));
 		redirect(303, `${resolve('/[collection]', { collection: params.collection })}?deleted=${encodeURIComponent(params.slug)}`);
 	}
 };
@@ -169,10 +169,10 @@ interface Conflict {
 async function presence(locals: App.Locals, collection: string, slug: string, editAnyway: boolean) {
 	const me = locals.user;
 	if (!me?.token) return null;
-	const everyone = await editing(collection, slug, '');
+	const everyone = await editing(collection, slug, '', presenceBucket(locals));
 	const others = everyone.filter((e) => e.login !== me.login);
 	const mine = everyone.length > others.length;
 	const readOnly = others.length > 0 && !editAnyway && !mine;
-	if (!readOnly) await touch(collection, slug, { login: me.login, name: me.name, avatar: me.avatar });
+	if (!readOnly) await touch(collection, slug, { login: me.login, name: me.name, avatar: me.avatar }, presenceBucket(locals));
 	return { editing: others, readOnly, renewMs: PRESENCE_RENEW_MS };
 }

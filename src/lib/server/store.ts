@@ -3,6 +3,7 @@ import { BARK_ROOT } from '$app/env/private';
 import { ContentStore, fetchHistory, GitHubFiles, LocalFiles, SchemaEditor, type Files } from './cms/index.ts';
 import { githubRepo } from './auth.ts';
 import type { MediaInfo } from '../media.ts';
+import type { Bucket } from './cms/bucket.ts';
 
 /**
  * Storage for this request: the local folder, or the GitHub repository
@@ -17,6 +18,21 @@ export function filesFor(locals: App.Locals): Files {
 
 export function getStore(locals: App.Locals): ContentStore {
 	return new ContentStore(filesFor(locals), locals.lang ?? null);
+}
+
+// Feature 037: the bucket for "who is editing" off Netlify. Reading it needs the
+// configuration (a GitHub request), so it is kept for a few minutes.
+let presenceBucketCache: { at: number; bucket: Bucket | null } | undefined;
+const PRESENCE_BUCKET_FOR = 5 * 60_000;
+
+/** The site's media bucket, or null without one; for presence.ts, which asks only off Netlify. */
+export function presenceBucket(locals: App.Locals): () => Promise<Bucket | null> {
+	return async () => {
+		if (presenceBucketCache && Date.now() - presenceBucketCache.at < PRESENCE_BUCKET_FOR) return presenceBucketCache.bucket;
+		const bucket = await getStore(locals).bucket().catch(() => null);
+		presenceBucketCache = { at: Date.now(), bucket };
+		return bucket;
+	};
 }
 
 export function getSchemaEditor(locals: App.Locals): SchemaEditor {

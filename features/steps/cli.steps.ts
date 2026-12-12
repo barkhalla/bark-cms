@@ -265,3 +265,88 @@ Then('no file in the project contains {string}', function (this: BarkWorld, text
 	const found = spawnSync('grep', ['-rl', text, '.'], { cwd: this.project, encoding: 'utf8' }).stdout.trim();
 	assert.equal(found, '', `found in ${found}`);
 });
+
+// --- Feature 037: Vercel and Amplify -------------------------------------------------
+
+const HOST_VARS: Record<string, Record<string, string>> = { Vercel: { VERCEL: '1' }, Amplify: { AWS_APP_ID: 'd123' } };
+
+When('the developer runs {string} on {word}', { timeout: 180_000 }, function (this: BarkWorld, command: string, host: string) {
+	const result = spawnSync(process.execPath, [BIN, ...command.split(' ').slice(1)], {
+		cwd: this.project,
+		encoding: 'utf8',
+		env: { ...process.env, NODE_OPTIONS: '', NETLIFY: '', VERCEL: '', AWS_APP_ID: '', ...HOST_VARS[host] }
+	});
+	this.cli = { status: result.status, output: result.stdout + result.stderr };
+});
+
+Then('the project has no file {string}', function (this: BarkWorld, path: string) {
+	assert.ok(!existsSync(join(this.project!, path)), `${path} is there`);
+});
+
+const vercelRoutes = (w: BarkWorld) => JSON.parse(readFileSync(join(w.project!, '.vercel/output/config.json'), 'utf8')).routes as Record<string, unknown>[];
+
+Then("Vercel routes {string} and {string} to Bark's function after its files", function (this: BarkWorld, a: string, b: string) {
+	const routes = vercelRoutes(this);
+	const fs = routes.findIndex((r) => r.handle === 'filesystem');
+	const ours = routes.findIndex((r) => r.dest === '/__bark');
+	assert.ok(fs >= 0 && ours === fs + 1, JSON.stringify(routes));
+	const re = new RegExp(String(routes[ours].src));
+	assert.ok(re.test(a) && re.test(b.replace('…', 'posts/hello')) && !re.test('/administrator'), String(routes[ours].src));
+	const fn = join(this.project!, '.vercel/output/functions/__bark.func/.vc-config.json');
+	assert.equal(JSON.parse(readFileSync(fn, 'utf8')).handler, 'index.js');
+});
+
+Then("Vercel serves the site's {string} for missing pages", function (this: BarkWorld, page: string) {
+	const routes = vercelRoutes(this);
+	assert.ok(routes.some((r) => r.handle === 'error'));
+	assert.ok(routes.some((r) => r.status === 404 && r.dest === page), JSON.stringify(routes));
+});
+
+Then('the Vercel routes are, in order: {}', function (this: BarkWorld, list: string) {
+	const want = [...list.matchAll(/"([^"]*)"/g)].map((m) => m[1]);
+	const got = vercelRoutes(this).filter((r) => !r.continue).map((r) => String(r.handle ?? r.src));
+	assert.deepEqual(got, want);
+});
+
+Then("the project's Vercel function runs without any node_modules", { timeout: 30_000 }, function (this: BarkWorld) {
+	const alone = mkdtempSync(join(tmpdir(), 'bark-vercel-'));
+	cpSync(join(this.project!, '.vercel/output/functions/__bark.func'), alone, { recursive: true });
+	const run = spawnSync(
+		process.execPath,
+		[
+			'--input-type=module',
+			'-e',
+			`const f = (await import(${JSON.stringify(pathToFileURL(join(alone, 'index.js')).href)})).default;
+			const res = await f.fetch(new Request('https://site.example/admin/'));
+			console.log('status', res.status);`
+		],
+		{ cwd: alone, encoding: 'utf8', env: { PATH: process.env.PATH ?? '' } }
+	);
+	rmSync(alone, { recursive: true, force: true });
+	assert.match(run.stdout, /status 503/, run.stderr.slice(0, 600));
+});
+
+Then('the Amplify routes are, in order: {}', function (this: BarkWorld, list: string) {
+	const want = [...list.matchAll(/"([^"]*)"/g)].map((m) => m[1]);
+	const manifest = JSON.parse(readFileSync(join(this.project!, '.amplify-hosting/deploy-manifest.json'), 'utf8'));
+	assert.deepEqual(manifest.routes.map((r: { path: string }) => r.path), want);
+	assert.deepEqual(manifest.computeResources, [{ name: 'default', runtime: 'nodejs22.x', entrypoint: 'index.js' }]);
+});
+
+Then('the Amplify server runs without any node_modules and answers {string}', { timeout: 30_000 }, async function (this: BarkWorld, path: string) {
+	const alone = mkdtempSync(join(tmpdir(), 'bark-amplify-'));
+	cpSync(join(this.project!, '.amplify-hosting/compute/default'), alone, { recursive: true });
+	const port = 5300 + Math.floor(Math.random() * 400);
+	const server = spawn(process.execPath, ['index.js'], { cwd: alone, env: { PATH: process.env.PATH ?? '', PORT: String(port) }, stdio: 'ignore' });
+	try {
+		let status = 0;
+		for (let i = 0; i < 50 && !status; i++) {
+			status = await fetch(`http://localhost:${port}${path}`).then((r) => r.status, () => 0);
+			if (!status) await new Promise((r) => setTimeout(r, 200));
+		}
+		assert.equal(status, 503); // no GITHUB_REPO: "not set up yet"
+	} finally {
+		server.kill();
+		rmSync(alone, { recursive: true, force: true });
+	}
+});

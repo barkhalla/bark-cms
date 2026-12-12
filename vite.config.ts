@@ -1,13 +1,16 @@
 import netlify from '@sveltejs/adapter-netlify';
 import node from '@sveltejs/adapter-node';
+import vercel from '@sveltejs/adapter-vercel';
 import { sveltekit } from '@sveltejs/kit/vite';
 import { defineConfig } from 'vite';
 
-// Netlify sets NETLIFY=true during its builds. Everywhere else (your laptop,
-// a Docker container, the UI tests) we build a plain Node server.
-// `bark build --adapter …` (feature 005) chooses explicitly via BARK_ADAPTER.
-const useNetlify = (process.env.BARK_ADAPTER || (process.env.NETLIFY ? 'netlify' : 'node')) === 'netlify';
-const adapter = useNetlify ? netlify({ nodeVersion: 'nodejs22.x' }) : node();
+// Each host sets a variable during its builds: NETLIFY=true, VERCEL=1. Everywhere
+// else (your laptop, a Docker container, Amplify, the UI tests) we build a plain
+// Node server. `bark build --adapter …` (features 005, 037) chooses explicitly via
+// BARK_ADAPTER; Amplify's folder is made by `bark build` around the Node server.
+const target = process.env.BARK_ADAPTER || (process.env.NETLIFY ? 'netlify' : process.env.VERCEL ? 'vercel' : 'node');
+const adapter =
+	target === 'netlify' ? netlify({ nodeVersion: 'nodejs22.x' }) : target === 'vercel' ? vercel({ runtime: 'nodejs22.x' }) : node();
 
 // Feature 004: serve the CMS under a path of the site, e.g. BARK_BASE_PATH=/admin.
 // "admin", "/admin/" and "/admin" all mean "/admin". Unset = root.

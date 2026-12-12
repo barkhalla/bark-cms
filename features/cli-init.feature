@@ -56,6 +56,21 @@ Feature: bark init sets Bark up in a project
     And the project file "package.json" still contains "bark dev --content ."
     And the project file ".gitignore" still contains ".netlify"
 
+  @F037
+  Scenario: A site on Vercel builds into Vercel's output, and the variables go to Vercel
+    Given the project file "vercel.json" contains "{}"
+    When the developer runs "bark init --yes --no-install --skip-github --repo owner/portfolio --site https://example.com"
+    Then the project file "package.json" still contains "astro build && bark build --base /admin --static dist --content ."
+    And the project file ".gitignore" still contains ".vercel"
+    And it prints "Add these in Vercel → your project → Settings → Environment Variables."
+
+  @F037
+  Scenario: A site on Amplify gets the build settings Amplify reads
+    When the developer runs "bark init --yes --no-install --skip-github --repo owner/portfolio --site https://example.com --host amplify"
+    Then the project file "amplify.yml" still contains "baseDirectory: .amplify-hosting"
+    And the project file "amplify.yml" still contains "npm run build"
+    And the project file ".gitignore" still contains ".amplify-hosting"
+
   @US1
   Scenario: A configuration that is already there is kept
     Given the project file "bark.config.yml" contains:

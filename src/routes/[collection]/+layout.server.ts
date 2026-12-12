@@ -1,4 +1,4 @@
-import { getStore } from '#lib/server/store.ts';
+import { getStore, presenceBucket } from '#lib/server/store.ts';
 import { editingIn } from '#lib/server/presence.ts';
 import type { LayoutServerLoad } from './$types';
 
@@ -19,7 +19,7 @@ export const load: LayoutServerLoad = async ({ params, parent, locals }) => {
 			label: collection.label,
 			entries: await store.list(collection.name),
 			// Feature 018: as of loading the pane; the editor itself stays current
-			editing: locals.user?.token ? await editingIn(collection.name, locals.user.login) : {}
+			editing: locals.user?.token ? await editingIn(collection.name, locals.user.login, presenceBucket(locals)) : {}
 		}
 	};
 };

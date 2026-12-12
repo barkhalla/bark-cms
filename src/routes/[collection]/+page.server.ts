@@ -1,6 +1,6 @@
 import { error, redirect } from '@sveltejs/kit';
 import { resolve } from '$app/paths';
-import { getStore } from '#lib/server/store.ts';
+import { getStore, presenceBucket } from '#lib/server/store.ts';
 import { editingIn } from '#lib/server/presence.ts';
 import type { Field } from '#lib/server/cms/config.ts';
 import type { EntrySummary } from '#lib/server/cms/store.ts';
@@ -75,7 +75,7 @@ export const load: PageServerLoad = async ({ params, url, cookies, locals, paren
 		total: all.length,
 		show: current?.key ?? null,
 		// Feature 018 (FR-1805): who else has which entry open
-		editing: locals.user?.token ? await editingIn(collection.name, locals.user.login) : {},
+		editing: locals.user?.token ? await editingIn(collection.name, locals.user.login, presenceBucket(locals)) : {},
 		deleted: url.searchParams.get('deleted')
 	};
 };

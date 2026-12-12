@@ -28,7 +28,7 @@
 ## What you get
 
 - **Your files, your repo.** Collections are declared in `bark.config.yml`; entries are Markdown files with frontmatter. There is no database, and fields Bark doesn't know about survive every save.
-- **The CMS lives on your site.** `bark build` adds it to your site's build under `/admin` (or any path). On Netlify that's one function that answers only `/admin`, so the rest of the domain stays your site.
+- **The CMS lives on your site.** `bark build` adds it to your site's build under `/admin` (or any path), on Netlify, Vercel, AWS Amplify or your own Node server. It answers only `/admin`, so the rest of the domain stays your site.
 - **GitHub decides who can edit.** People sign in with GitHub. Write access on the content repo makes them an editor, Maintain or Admin makes them an admin, and the role is checked on every request. Bark keeps no user list of its own.
 - **Edit the schema in the app.** Admins add collections and fields in Settings, or edit `bark.config.yml` as text. Comments in the YAML survive.
 - **Fields for real sites.** Text, numbers, dates, yes/no, colors, choices (with lists shared across collections), references to other entries, groups, repeating items, and pages built from sections. Markdown is edited as formatted text, and saving an unchanged text gives back the same bytes.
@@ -79,6 +79,8 @@ Then add the CMS to your site's build. Run your site's build first, so it can't 
 "build": "<your site's build> && bark build --base /admin --out dist/admin --content src/content"
 ```
 
+That line is for Netlify; on Vercel and Amplify it's `bark build --base /admin --static dist --content src/content` ([Deploying](docs/deploying.md) has each host).
+
 [`examples/site`](examples/site) is a complete project: 30 lines read the content, and `bark build` adds the CMS.
 
 To put it online with GitHub sign-in, follow [Deploying](docs/deploying.md): one GitHub App, six environment variables, and the people who should edit added to the repo.
@@ -88,7 +90,7 @@ Bark installs straight from this repository; there's no npm package yet. Pin a [
 ## Documentation
 
 - [Configuration](docs/configuration.md): `bark.config.yml`, field types, sections, badges, languages, images and files, live reload
-- [Deploying](docs/deploying.md): the `bark` command, Netlify with GitHub sign-in, a Node server, versions
+- [Deploying](docs/deploying.md): the `bark` command, GitHub sign-in, Netlify, Vercel, AWS Amplify, a Node server, versions
 - [Security](docs/security.md): what Bark protects, and what your site must do
 - [Roadmap](ROADMAP.md): what's built and what's next
 

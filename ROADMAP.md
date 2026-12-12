@@ -71,6 +71,12 @@ Decided 2026-12-11 for eldestape, whose long articles are rewritten in a branch 
 
 Done 2026-12-11: eldestape's 18 files, saved from the editor with and without JavaScript, come back byte for byte, and every text shows fully formatted. A sweep of 4,567 Markdown files (Bark's specs, the brain, every app and game, Unity's package docs) reads back byte for byte; an edited block only ever changes how it's written, never what it says.
 
+## 0.4.0
+
+### 037 · Vercel and AWS Amplify
+
+Decided 2026-12-12: Bark runs where the site is hosted, not only on Netlify. `bark build` writes the folder each host deploys and adds the CMS to the site's own deploy under its path. On Vercel that folder is `.vercel/output` (Build Output API), with one function. On AWS Amplify it is `.amplify-hosting`, with Bark's Node server as the app's compute. It picks the host it builds on by itself, and `bark init` asks for the host, writes the build line and `amplify.yml`, and says where the variables go. Off Netlify, "who is editing" lives in the site's file storage bucket, encrypted with `SESSION_SECRET`, so a public bucket gives nothing away. Gate: a new site on Vercel signs in, edits, saves, uploads to the bucket, and two browsers see each other. See `specs/037-hosts/`.
+
 ## 0.3.6
 
 ### 036 · The details column needs less room to stay

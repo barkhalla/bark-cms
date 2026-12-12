@@ -77,6 +77,40 @@ function outputOf(project, pkg) {
 	return deps['@sveltejs/kit'] ? 'build' : 'dist';
 }
 
+/** Feature 037: the host, from the files each one reads; null when none is there. */
+export function hostOf(project) {
+	if (existsSync(join(project, 'netlify.toml')) || existsSync(join(project, '.netlify'))) return 'netlify';
+	if (existsSync(join(project, 'vercel.json')) || existsSync(join(project, '.vercel'))) return 'vercel';
+	if (existsSync(join(project, 'amplify.yml'))) return 'amplify';
+	return null;
+}
+
+export const HOSTS = {
+	netlify: { name: 'Netlify', ignore: '.netlify', vars: 'Netlify → Site configuration → Environment variables' },
+	vercel: { name: 'Vercel', ignore: '.vercel', vars: 'Vercel → your project → Settings → Environment Variables' },
+	amplify: { name: 'AWS Amplify', ignore: '.amplify-hosting', vars: 'Amplify → your app → Hosting → Environment variables' },
+	node: { name: 'your server', ignore: null, vars: "your server's environment" }
+};
+
+/** Feature 037: Amplify builds with amplify.yml; it must publish .amplify-hosting. */
+function amplifyYml(pm) {
+	const install = pm === 'pnpm' ? 'corepack enable && pnpm install --frozen-lockfile' : pm === 'yarn' ? 'yarn install --frozen-lockfile' : 'npm ci';
+	return `version: 1
+frontend:
+  phases:
+    preBuild:
+      commands:
+        - ${install}
+    build:
+      commands:
+        - ${pm} run build
+  artifacts:
+    baseDirectory: .amplify-hosting
+    files:
+      - '**/*'
+`;
+}
+
 // --- a starter configuration -------------------------------------------------------
 
 const humanize = (key) => {
@@ -290,7 +324,7 @@ export function starterConfig(root) {
 
 // --- package.json --------------------------------------------------------------
 
-export function addToPackage(pkg, { content, base, out }) {
+export function addToPackage(pkg, { content, base, out, host = 'netlify' }) {
 	const changes = [];
 	pkg.devDependencies ??= {};
 	if (!pkg.dependencies?.['bark-cms'] && !pkg.devDependencies['bark-cms']) {
@@ -302,7 +336,10 @@ export function addToPackage(pkg, { content, base, out }) {
 		pkg.scripts.cms = `bark dev --content ${content}`;
 		changes.push(`added "cms": edit the content locally with npm run cms`);
 	}
-	const build = `bark build --base ${base} --out ${out}${base} --content ${content}`;
+	const build =
+		host === 'vercel' || host === 'amplify'
+			? `bark build --base ${base} --static ${out} --content ${content}`
+			: `bark build --base ${base} --out ${out}${base} --content ${content}`;
 	if (!pkg.scripts.build) {
 		pkg.scripts.build = build;
 		changes.push(`added "build": ${build}`);
@@ -435,6 +472,8 @@ export async function init(project, flags) {
 		const base = `/${(flags.base ?? (await ask.text('Where the CMS lives on the site', '/admin'))).replace(/^\/+|\/+$/g, '')}`;
 		const content = (flags.content ?? (await ask.text('Content folder', existsSync(join(project, 'src/content')) ? 'src/content' : '.'))).replace(/\/+$/, '') || '.';
 		const out = flags.out ?? outputOf(project, pkg);
+		const host = flags.host ?? hostOf(project) ?? (await ask.text('Where the site is hosted (netlify, vercel, amplify, node)', 'netlify')).trim().toLowerCase();
+		if (!HOSTS[host]) throw new InitError(`"${host}" is not a host Bark builds for: netlify, vercel, amplify or node.`);
 		const root = resolve(project, content);
 		if (!existsSync(root)) throw new InitError(`The content folder ${content} doesn't exist.`);
 
@@ -466,20 +505,31 @@ export async function init(project, flags) {
 
 		// 2. package.json, with its own indentation
 		const indent = readFileSync(pkgFile, 'utf8').match(/^[ \t]+(?=")/m)?.[0] ?? '  ';
-		const changes = addToPackage(pkg, { content, base, out });
+		const changes = addToPackage(pkg, { content, base, out, host });
 		if (changes.length) {
 			writeFileSync(pkgFile, `${JSON.stringify(pkg, null, indent)}\n`);
 			console.log(`\n✓ package.json: ${changes.join('; ')}`);
 		}
 		const ignore = join(project, '.gitignore');
-		if (!existsSync(ignore) || !/^\/?\.netlify\/?$/m.test(readFileSync(ignore, 'utf8'))) {
-			writeFileSync(ignore, `${existsSync(ignore) ? readFileSync(ignore, 'utf8').replace(/\n?$/, '\n') : ''}.netlify\n`);
-			console.log('✓ .gitignore: added .netlify');
+		const folder = HOSTS[host].ignore;
+		const ignored = new RegExp(`^/?${folder?.replace('.', '\\.')}/?$`, 'm');
+		if (folder && (!existsSync(ignore) || !ignored.test(readFileSync(ignore, 'utf8')))) {
+			writeFileSync(ignore, `${existsSync(ignore) ? readFileSync(ignore, 'utf8').replace(/\n?$/, '\n') : ''}${folder}\n`);
+			console.log(`✓ .gitignore: added ${folder}`);
+		}
+		const pm = existsSync(join(project, 'pnpm-lock.yaml')) ? 'pnpm' : existsSync(join(project, 'yarn.lock')) ? 'yarn' : 'npm';
+		if (host === 'amplify') {
+			const yml = join(project, 'amplify.yml');
+			if (!existsSync(yml)) {
+				writeFileSync(yml, amplifyYml(pm));
+				console.log('✓ Wrote amplify.yml: builds with your build script and publishes .amplify-hosting');
+			} else if (!/baseDirectory:\s*\.amplify-hosting/.test(readFileSync(yml, 'utf8'))) {
+				console.log('  amplify.yml: set artifacts → baseDirectory to .amplify-hosting, where Bark puts the site and the CMS');
+			}
 		}
 
 		// 3. install
 		if (!flags['no-install'] && (await ask.yesNo('\nInstall Bark now?'))) {
-			const pm = existsSync(join(project, 'pnpm-lock.yaml')) ? 'pnpm' : existsSync(join(project, 'yarn.lock')) ? 'yarn' : 'npm';
 			const r = spawnSync(pm, ['install'], { cwd: project, stdio: 'inherit', shell: process.platform === 'win32' });
 			if (r.status !== 0) console.log(`  ${pm} install failed; run it yourself later.`);
 		}
@@ -496,7 +546,7 @@ export async function init(project, flags) {
 		env.SESSION_SECRET = randomBytes(32).toString('base64');
 
 		let set = false;
-		if (netlifyLinked(project) && (await ask.yesNo('\nSet these in your Netlify site now?'))) {
+		if (host === 'netlify' && netlifyLinked(project) && (await ask.yesNo('\nSet these in your Netlify site now?'))) {
 			set = Object.entries(env).every(([k, v]) => {
 				const args = ['env:set', k, v, ...(secret.has(k) ? ['--secret'] : [])];
 				return spawnSync('netlify', args, { cwd: project, stdio: 'ignore' }).status === 0;
@@ -504,7 +554,7 @@ export async function init(project, flags) {
 			console.log(set ? '✓ Set in Netlify (the two secrets marked secret).' : '  Netlify refused some; set them by hand:');
 		}
 		if (!set) {
-			console.log('\nAdd these in Netlify → Site configuration → Environment variables.');
+			console.log(`\nAdd these in ${HOSTS[host].vars}.`);
 			console.log('Mark the secrets as secret. They are shown only now and written nowhere:\n');
 			for (const [k, v] of Object.entries(env)) console.log(`  ${k.padEnd(22)}${v}${secret.has(k) ? '   (secret)' : ''}`);
 			if (!env.GITHUB_CLIENT_ID) console.log(`  ${'GITHUB_CLIENT_ID'.padEnd(22)}from your GitHub App\n  ${'GITHUB_CLIENT_SECRET'.padEnd(22)}from your GitHub App   (secret)`);
