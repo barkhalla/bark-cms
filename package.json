@@ -1,6 +1,6 @@
 {
 	"name": "bark-cms",
-	"version": "0.3.2",
+	"version": "0.3.3",
 	"description": "A small CMS for sites whose content lives in a Git repository: forms for editors, Markdown files and commits in your repo.",
 	"license": "MIT",
 	"repository": {

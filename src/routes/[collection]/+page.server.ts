@@ -35,7 +35,7 @@ function keep(entries: EntrySummary[], key: string) {
 	return entries.filter((e) => e.badges?.some((b) => b.key === key));
 }
 
-export const load: PageServerLoad = async ({ params, url, locals, parent }) => {
+export const load: PageServerLoad = async ({ params, url, cookies, locals, parent }) => {
 	const store = getStore(locals);
 	const collection = await store.collection(params.collection);
 	if (!collection) error(404, 'Collection not found');
@@ -49,6 +49,22 @@ export const load: PageServerLoad = async ({ params, url, locals, parent }) => {
 	const filters = filtersOf(collection.fields, all);
 	const show = url.searchParams.get('show');
 	const current = filters.find((f) => f.key === show) ?? null;
+
+	// Feature 034: the filter stays chosen while the browser is open, so coming
+	// back to the list from an entry (or from the sidebar) shows it again.
+	// "All" asks for ?show=all, which forgets it.
+	const remembered = `bark_show_${collection.name}`;
+	const where = { path: resolve('/[collection]', { collection: collection.name }), httpOnly: true, sameSite: 'lax' as const, secure: url.protocol === 'https:' };
+	if (show === null) {
+		const was = cookies.get(remembered);
+		if (was && filters.some((f) => f.key === was && f.count > 0)) {
+			const back = new URL(url);
+			back.searchParams.set('show', was);
+			redirect(303, back.pathname + back.search);
+		}
+		if (was) cookies.delete(remembered, where);
+	} else if (current) cookies.set(remembered, current.key, where);
+	else cookies.delete(remembered, where);
 
 	return {
 		collection: { name: collection.name, label: collection.label },

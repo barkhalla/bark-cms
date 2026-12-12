@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
+	import { goto } from '$app/navigation';
 	import { tick } from 'svelte';
 	import type { Field } from '#lib/server/cms/config.ts';
 	import type { MediaInfo } from '#lib/media.ts';
@@ -82,6 +83,11 @@
 		if (pending.size) await Promise.all(pending);
 		return async ({ result, update }) => {
 			if (result.type === 'error') return save?.failed(); // no answer: leave the form as it is
+			// Feature 034: saved, the page reloads where it was, not at the top
+			if (result.type === 'redirect' && new URL(result.location, location.href).pathname === location.pathname) {
+				await goto(result.location, { reset: false, refreshAll: true, replace: true });
+				return save?.done();
+			}
 			await update({ reset: false });
 			if (result.type === 'failure') save?.failed();
 			else save?.done();
