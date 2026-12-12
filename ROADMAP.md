@@ -71,6 +71,12 @@ Decided 2026-12-11 for eldestape, whose long articles are rewritten in a branch 
 
 Done 2026-12-11: eldestape's 18 files, saved from the editor with and without JavaScript, come back byte for byte, and every text shows fully formatted. A sweep of 4,567 Markdown files (Bark's specs, the brain, every app and game, Unity's package docs) reads back byte for byte; an edited block only ever changes how it's written, never what it says.
 
+## Next
+
+### 037 · Folders of JSON and YAML entries
+
+Asked 2026-12-12 while adding Bark beside Sveltia on feely-piano, whose shop packs and bundles are folders of JSON files. A folder collection takes `extension: json | yml | yaml` (Sveltia's `format:` is read too); entries are `<slug>.json`, written like JSON pages, with markdown fields as keys. References, `bark check`, the Media page's "used by" and key renames in Settings read them. See `specs/037-json-folders/`.
+
 ## 0.3.6
 
 ### 036 · The details column needs less room to stay

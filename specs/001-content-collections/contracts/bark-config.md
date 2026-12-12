@@ -70,3 +70,17 @@ collections:
 site:                        # optional
   live_reload: true          # open pages of the site reload on a new deploy; off when missing
 ```
+
+## Added in 037
+
+```yaml
+collections:
+  - name: packs
+    folder: content/packs
+    extension: json          # md (default), json, yml or yaml; Sveltia's `format:` is read when it is missing
+```
+
+| Problem | Message |
+|---|---|
+| unknown extension | `Collection "<name>": the extension must be md, json, yml or yaml` |
+| two markdown fields | only for `md`: JSON and YAML entries keep markdown fields as keys |

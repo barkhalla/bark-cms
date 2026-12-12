@@ -4,11 +4,12 @@ import { copyShared, fieldsFor, localizedFields, missing } from '../../i18n.ts';
 import { parse as parseYaml, stringify as stringifyYaml } from 'yaml';
 import { defaultData, toValues, type Values } from '../../structures.ts';
 import { applyFields, fileSlots, setAt } from './values';
-import { ConflictError, joinPath, type Change, type Expect, type Files } from './files';
+import { ConflictError, type Change, type Expect, type Files } from './files';
 import { MediaLibrary } from './media';
 import { Bucket, bucketKeys, NO_KEYS } from './bucket';
 import { parseMarkdown, serializeMarkdown, type Frontmatter } from './frontmatter';
 import { isSafeSlug, slugify } from './slug';
+import { entryPath, entrySlug, hasBody, parseEntry, serializeEntry } from './entries';
 
 export interface EntrySummary {
 	slug: string;
@@ -176,11 +177,11 @@ export class ContentStore {
 		const previewField = collection.fields.find((f) => f.type === 'image' && f.preview);
 
 		const entries = (await this.files.readDir(collection.folder))
-			.filter((file) => file.path.endsWith('.md'))
+			.filter((file) => entrySlug(collection, file.path) !== null)
 			.map((file): EntrySummary => {
-				const slug = file.path.split('/').pop()!.slice(0, -3);
+				const slug = entrySlug(collection, file.path)!;
 				try {
-					const { data } = parseMarkdown(file.text);
+					const { data } = parseEntry(collection, file.text);
 					const date = dateField ? data[dateField.name] : undefined;
 					const thumbnail = previewField ? data[previewField.name] : undefined;
 					const badges = badgesOf(collection.fields, data);
@@ -207,9 +208,9 @@ export class ContentStore {
 	async get(collectionName: string, slug: string): Promise<Entry | null> {
 		const collection = await this.require(collectionName);
 		if (!isSafeSlug(slug)) return null;
-		const file = await this.files.read(pathOf(collection, slug));
+		const file = await this.files.read(entryPath(collection, slug));
 		if (!file) return null;
-		const { data, body } = parseMarkdown(file.text);
+		const { data, body } = parseEntry(collection, file.text);
 		const entry = { slug, title: titleOf(collection, data, slug), data, body, sha: file.sha };
 		// Feature 031: the file as read, so a save keeps what didn't change; not sent to the browser
 		Object.defineProperty(entry, 'source', { value: file.text, enumerable: false });
@@ -229,12 +230,13 @@ export class ContentStore {
 		);
 		const base = slugify(titleOf(collection, result.data, ''));
 		let slug = base;
-		for (let n = 2; taken.has(`${slug}.md`); n++) slug = `${base}-${n}`;
+		const nameOf = (s: string) => entryPath(collection, s).split('/').pop();
+		for (let n = 2; taken.has(nameOf(slug)); n++) slug = `${base}-${n}`;
 
-		const path = pathOf(collection, slug);
+		const path = entryPath(collection, slug);
 		try {
 			await this.files.commit(
-				[...media.changes, { path, text: serializeMarkdown(result.data, result.body) }],
+				[...media.changes, { path, text: serializeEntry(collection, hasBody(collection) ? result.data : inFieldOrder(collection.fields, result.data), result.body) }],
 				`Create ${path}`,
 				{ ...media.expect, [path]: null } // fail instead of overwriting, even in a race
 			);
@@ -266,10 +268,13 @@ export class ContentStore {
 		if (!result.ok) return result;
 		keepUnchanged(collection.fields, existing, result);
 
-		const path = pathOf(collection, slug);
+		const path = entryPath(collection, slug);
+		const text = serializeEntry(collection, result.data, result.body, sourceOf(existing));
+		// Feature 037: like a page, a JSON or YAML entry saved without changes isn't written
+		if (!hasBody(collection) && !media.changes.length && (text === sourceOf(existing) || text === serializeEntry(collection, existing.data, ''))) return { ok: true, slug };
 		try {
 			await this.files.commit(
-				[...media.changes, { path, text: serializeMarkdown(result.data, result.body, sourceOf(existing)) }],
+				[...media.changes, { path, text }],
 				`Update ${path}`,
 				{ ...media.expect, [path]: sha ?? existing.sha }
 			);
@@ -283,7 +288,7 @@ export class ContentStore {
 	async remove(collectionName: string, slug: string): Promise<boolean> {
 		const collection = await this.require(collectionName);
 		if (!isSafeSlug(slug)) return false;
-		const path = pathOf(collection, slug);
+		const path = entryPath(collection, slug);
 		const file = await this.files.read(path);
 		if (!file) return false;
 		await this.files.commit([{ path, delete: true }], `Delete ${path}`, { [path]: file.sha });
@@ -512,10 +517,6 @@ export class ContentStore {
 
 export class NotFoundError extends Error {}
 
-function pathOf(collection: Collection, slug: string): string {
-	return joinPath(collection.folder, `${slug}.md`);
-}
-
 export function titleField(collection: Collection): Field | undefined {
 	return (
 		collection.fields.find((f) => f.name === 'title') ??
@@ -544,8 +545,16 @@ function applyValues(
 	| { ok: true; data: Frontmatter; body: string }
 	| { ok: false; errors: Record<string, string> } {
 	const errors: Record<string, string> = { ...known };
-	const { data, body } = applyFields(collection.fields, existing, values, errors, { t }, undefined, existingBody);
+	// Feature 037: JSON and YAML entries have no body, and keep an emptied text as ""
+	const md = hasBody(collection);
+	const { data, body } = applyFields(collection.fields, existing, values, errors, { t, keepEmpty: !md }, undefined, md ? existingBody : undefined);
 	return Object.keys(errors).length ? { ok: false, errors } : { ok: true, data, body: body ?? '' };
+}
+
+/** Feature 037: a new JSON or YAML entry lists its keys in the order of the fields */
+function inFieldOrder(fields: Field[], data: Frontmatter): Frontmatter {
+	const known = fields.filter((f) => f.name in data).map((f) => [f.name, data[f.name]]);
+	return { ...Object.fromEntries(known), ...data };
 }
 
 /** Feature 022: every string in stored data, to tell an unchanged media path from a new one. */

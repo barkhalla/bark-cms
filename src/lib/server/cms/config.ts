@@ -185,6 +185,8 @@ export interface Collection {
 	fields: Field[];
 	/** `files` collections */
 	pages?: Page[];
+	/** Feature 037: what a folder's entries are stored as; Markdown when missing */
+	extension?: 'json' | 'yml' | 'yaml';
 }
 
 /** Feature 022: what a page file is stored as */
@@ -325,11 +327,12 @@ export function validateConfig(raw: unknown): Config {
 		if (allFields(fields).some((f) => f.pinned)) {
 			throw new ConfigError(`Collection "${name}": only single pages can pin other pages`);
 		}
-		if (fields.filter((f) => f.type === 'markdown').length > 1) {
+		const extension = entryExtension(c, name);
+		if (!extension && fields.filter((f) => f.type === 'markdown').length > 1) {
 			throw new ConfigError(`Collection "${name}" can only have one markdown field`);
 		}
 
-		return { name, label, kind: 'folder', folder, fields };
+		return { name, label, kind: 'folder', folder, fields, ...(extension ? { extension } : {}) };
 	});
 
 	// Feature 019: a reference points to a collection that exists (anywhere, nested too)
@@ -618,6 +621,22 @@ function oneOf<T extends string>(value: unknown, allowed: readonly T[], fallback
 	if (value === undefined || value === null) return fallback;
 	if (typeof value === 'string' && (allowed as readonly string[]).includes(value)) return value as T;
 	throw new ConfigError(message);
+}
+
+/**
+ * Feature 037: `extension: json | yml | yaml` (or Sveltia's `format`) for a folder of
+ * JSON or YAML entries; undefined for Markdown.
+ */
+function entryExtension(c: Record<string, unknown>, name: string): Collection['extension'] {
+	if (c.extension !== undefined) {
+		const ext = String(c.extension).trim().replace(/^\./, '');
+		if (!['md', 'json', 'yml', 'yaml'].includes(ext)) {
+			throw new ConfigError(`Collection "${name}": the extension must be md, json, yml or yaml`);
+		}
+		return ext === 'md' ? undefined : (ext as Collection['extension']);
+	}
+	const format = String(c.format ?? '').trim();
+	return format === 'json' || format === 'yml' || format === 'yaml' ? format : undefined;
 }
 
 /** A folder inside the content root, without leading "./" or trailing "/". */
