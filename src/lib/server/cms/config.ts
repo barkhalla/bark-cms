@@ -93,7 +93,15 @@ export interface Field {
 	pinned?: { first?: PinnedPage; last?: PinnedPage };
 	/** Feature 024: false = the same value in every language (a date, a photo, a company name) */
 	translate?: boolean;
+	/** Feature 035: a group at the top of an entry that sits in the details column */
+	side?: boolean;
+	/** Feature 035: a group shown as a search result, from its title and description */
+	searchPreview?: boolean;
 }
+
+/** Feature 035: how a kind of section is drawn on its row */
+export const LOOKS = ['hero', 'list', 'text-media', 'grid', 'footer'] as const;
+export type BlockLook = (typeof LOOKS)[number];
 
 /** Feature 022: a single page shown as a fixed row of a list, linking to its own screen */
 export interface PinnedPage {
@@ -108,6 +116,8 @@ export interface ItemType {
 	label: string;
 	fields: Field[];
 	summary?: string;
+	/** Feature 035 */
+	look?: BlockLook;
 }
 
 /** Feature 022: one file edited as one page (a `files:` collection) */
@@ -464,6 +474,18 @@ function parseFields(raw: unknown, owner: string, ctx: Ctx): Field[] {
 			if (type === 'object') {
 				field.fields = parseFields(f.fields, `the group "${fieldName}"`, ctx);
 			}
+			// Feature 035
+			if (f.side !== undefined && f.side !== false) {
+				if (type !== 'object' || f.side !== true) throw new ConfigError(`${where}: side: true is for groups (type: object)`);
+				field.side = true;
+			}
+			if (type === 'object' && f.preview !== undefined && f.preview !== false) {
+				if (f.preview !== 'search') throw new ConfigError(`${where}: the only preview for a group is "search"`);
+				if (!field.fields?.some((x) => x.name === 'title' || x.name === 'description')) {
+					throw new ConfigError(`${where}: preview: search needs a title or description field in the group`);
+				}
+				field.searchPreview = true;
+			}
 			if (type === 'list') {
 				if ([f.fields, f.types, f.field].filter((x) => x !== undefined).length > 1) throw new ConfigError(`${where} has more than one of fields, types and field: keep one`);
 				if (f.field !== undefined) {
@@ -484,7 +506,12 @@ function parseFields(raw: unknown, owner: string, ctx: Ctx): Field[] {
 						typeNames.add(typeName);
 						const fields = Array.isArray(t.fields) && t.fields.length ? parseFields(t.fields, `the type "${typeName}"`, ctx) : [];
 						if (fields.some((x) => x.name === 'type')) throw new ConfigError(`The type "${typeName}" can't have a field named "type"`);
-						return { name: typeName, label: String(t.label ?? typeName), fields, ...(t.summary ? { summary: String(t.summary) } : {}) };
+						let look: BlockLook | undefined;
+						if (t.look !== undefined) {
+							if (!LOOKS.includes(t.look as BlockLook)) throw new ConfigError(`The type "${typeName}" in ${where.toLowerCase()}: look must be one of ${LOOKS.join(', ')}`);
+							look = t.look as BlockLook;
+						}
+						return { name: typeName, label: String(t.label ?? typeName), fields, ...(t.summary ? { summary: String(t.summary) } : {}), ...(look ? { look } : {}) };
 					});
 				} else {
 					field.fields = parseFields(f.fields, `the list "${fieldName}"`, ctx);
