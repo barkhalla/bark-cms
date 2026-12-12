@@ -71,6 +71,12 @@ Decided 2026-12-11 for eldestape, whose long articles are rewritten in a branch 
 
 Done 2026-12-11: eldestape's 18 files, saved from the editor with and without JavaScript, come back byte for byte, and every text shows fully formatted. A sweep of 4,567 Markdown files (Bark's specs, the brain, every app and game, Unity's package docs) reads back byte for byte; an edited block only ever changes how it's written, never what it says.
 
+## 0.3.4
+
+### 035 · Audio rows, uploads in the field, section drawings, side groups
+
+Asked 2026-12-12, chosen from proposals in Figma (Bark 0.3.4 · proposals). An audio file is one row with a play button, a waveform, its name and length. Image and file fields show their file with Replace…, a menu to upload, choose from a searchable Media list, type the path or remove, and take dropped files. Sections can be drawn by kind (`look`), and a group can sit in the details column (`side: true`) with a search preview and counters (`preview: search`). Without JavaScript, the fields stay as they were. Settings doesn't set `look`, `side` or `preview: search` yet. See `specs/035-media-sections-groups/`.
+
 ## 0.3.3
 
 ### 034 · The list remembers its filter, and saving keeps the place

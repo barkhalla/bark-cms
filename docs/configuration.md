@@ -216,6 +216,19 @@ A **group** (`object`) keeps related fields together, stored as one object:
     - { name: description, label: Description, type: text }
 ```
 
+`side: true` puts a group at the right of the text, under the dates and other details. A group with a `title` or a `description` field can take `preview: search`, which shows how the entry may look in a search result, with counters: 60 characters for the title, 160 for the description, and how many over. Without its own title the preview uses the entry's. Where the details go under the text (a phone, a narrow window), the group starts folded with its counters showing.
+
+```yaml
+- name: seo
+  label: SEO
+  type: object
+  side: true
+  preview: search
+  fields:
+    - { name: title, label: Title for search engines, type: string }
+    - { name: description, label: Description, type: text }
+```
+
 **Repeating items** (`list` with `fields`) are rows the editor adds, drags into order, duplicates and removes. Each row shows a one-line `summary`, and opens to edit:
 
 ```yaml
@@ -249,6 +262,14 @@ A **group** (`object`) keeps related fields together, stored as one object:
       fields:
         - { name: hidden, label: Hidden, type: boolean }
         - { name: cta, label: Button, type: string, default: Subscribe }
+```
+
+Each kind can take a `look`, a small drawing at the start of its row so the list reads like the page: `hero`, `list`, `text-media`, `grid` or `footer`. Once one kind has a look, kinds without one get a plain box, and pinned pages (below) are drawn as a header and a footer.
+
+```yaml
+    - name: textMedia
+      label: Text + media
+      look: text-media
 ```
 
 In a collection of single pages, sections can show two of its other pages fixed above and below them, with a link to edit each on its own screen. Nothing about them is stored in the sections:
@@ -293,7 +314,7 @@ collections:
       - { name: portrait, label: Portrait, type: image, preview: true }
 ```
 
-An image field has a path box (with the uploaded files as suggestions) and an upload. The upload and the entry are **one commit**. The entry stores the public URL (`/media/eytran.png`), so the site uses it as-is. `preview: true` ("Preview in the entry list" in Settings) shows a miniature next to each entry in the list.
+An image field shows its file on one line with **Replace…** (or **Add an image…** when empty). The menu uploads from this device, chooses from Media in a searchable list, lets you type the path, or removes the file. On a computer, a file can also be dropped on the field. Without JavaScript it is a path box (with the uploaded files as suggestions) and the browser's file input. The upload and the entry are **one commit**. The entry stores the public URL (`/media/eytran.png`), so the site uses it as-is. `preview: true` ("Preview in the entry list" in Settings) shows a miniature next to each entry in the list.
 
 The **Media** page lists the files, in subfolders too (`heroes/eytran.png`), which entries use them, and uploads more. New uploads go to the folder itself. Admins can remove files no entry uses. Bark serves the folder itself at `<cms>/media/<file>`, so previews work before the site is deployed.
 
@@ -314,7 +335,7 @@ With `transform` (**Settings → Media → When a photo is uploaded**), the brow
 
 ### Other files
 
-A `file` field uploads into the same folder: audio (MP3, M4A, AAC, WAV, OGG, FLAC, Opus), video (MP4, WebM), PDF, ZIP, TXT, CSV or Aseprite (`.aseprite`, `.ase`), up to 4 MB. `accept` narrows it, as in an HTML file input: `audio/mpeg`, `audio/*`, `.pdf`. An audio file gets a player in the form.
+A `file` field uploads into the same folder: audio (MP3, M4A, AAC, WAV, OGG, FLAC, Opus), video (MP4, WebM), PDF, ZIP, TXT, CSV or Aseprite (`.aseprite`, `.ase`), up to 4 MB. `accept` narrows it, as in an HTML file input: `audio/mpeg`, `audio/*`, `.pdf`. An audio file is one row: a play button, its waveform, its name and length, and **Replace…**. In the Media list each file can be played before choosing it.
 
 ### Big files in a bucket
 

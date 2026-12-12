@@ -12,17 +12,22 @@
 		/** drag and drop of items (JavaScript only) */
 		move: (path: string, from: string, to: string) => void;
 		changed: () => void;
+		/** Feature 035: the entry's slug, for a search result's address */
+		slug?: string;
+		/** Feature 018: someone else is editing; nothing can be changed (dropping a file included) */
+		readOnly?: boolean;
 	}
 </script>
 
 <script lang="ts">
 	import Fields from './Fields.svelte';
 	import MarkdownField from './MarkdownField.svelte';
+	import MediaField from './MediaField.svelte';
+	import BlockLook from './BlockLook.svelte';
+	import SearchGroup from './SearchGroup.svelte';
 	import type { Field } from '#lib/server/cms/config.ts';
-	import { previewSrc } from '#lib/media.ts';
 	import { resolve } from '$app/paths';
 	import type { PinnedPage } from '#lib/server/cms/config.ts';
-	import { shrink, size } from '#lib/shrink.ts';
 	import { fieldsOfItem, KEY, summaryOf, type Item, type Values } from '#lib/structures.ts';
 	import { ui } from '#lib/ui/context.ts';
 
@@ -48,9 +53,10 @@
 	const text = (v: unknown) => (v == null ? '' : String(v));
 	/** an item with an error inside stays open */
 	const hasError = (at: string) => Object.keys(ctx.errors).some((k) => k === at || k.startsWith(`${at}.`));
+	/** Feature 035: sections are drawn on their rows once a type of the list has a look */
+	const drawn = (field: Field) => !!field.types?.some((ty) => ty.look);
 	/** the `hidden` switch of a section is its eye button, not a field in its body */
 	const isEye = (field: Field, f: Field) => !!field.types && f.name === 'hidden' && f.type === 'boolean';
-	const AUDIO = /\.(mp3|m4a|aac|wav|ogg|oga|flac|opus)$/i;
 
 	// Enter in the title saves, as in any one-line field
 	function titleKey(e: KeyboardEvent) {
@@ -62,77 +68,6 @@
 
 	/** Feature 026: a color picked, shown as its code */
 	let hex = $state<Record<string, string>>({});
-
-	/** Feature 022: what happened to a chosen photo, by input id */
-	let photo = $state<Record<string, string>>({});
-
-	function choosePhoto(e: Event, id: string) {
-		const input = e.currentTarget as HTMLInputElement;
-		const file = input.files?.[0];
-		const transform = ctx.media?.transform;
-		if (!file || !transform) return;
-		photo[id] = t('upload.shrinking');
-		const job = shrink(file, transform).then((done) => {
-			if (input.files?.[0] !== file) return; // another file was chosen meanwhile
-			if (!done) {
-				photo[id] = '';
-				return;
-			}
-			const list = new DataTransfer();
-			list.items.add(done.file);
-			input.files = list.files;
-			photo[id] = t('upload.shrunk', { from: size(file.size), to: size(done.file.size), width: done.width, height: done.height });
-		});
-		ctx.pending.add(job);
-		job.finally(() => ctx.pending.delete(job));
-	}
-
-	/** Feature 025: how an upload to the bucket goes, by input id */
-	let sent = $state<Record<string, string>>({});
-	const mb = (n: number) => `${(n / 1024 / 1024).toFixed(1)} MB`;
-
-	/**
-	 * Feature 025: straight from the browser to the bucket, with a one-time link
-	 * from the server. The field then holds the file's address. If that fails
-	 * (the bucket doesn't allow this address yet, say), the file stays in the
-	 * form and goes with it when saving.
-	 */
-	function toBucket(e: Event, id: string) {
-		const input = e.currentTarget as HTMLInputElement;
-		const file = input.files?.[0];
-		const field = document.getElementById(id) as HTMLInputElement | null;
-		if (!file || !field) return;
-		sent[id] = t('upload.sending', { name: file.name });
-		const job = (async () => {
-			const res = await fetch(resolve('/media/upload-url'), {
-				method: 'POST',
-				headers: { 'content-type': 'application/json' },
-				body: JSON.stringify({ name: file.name, type: file.type, size: file.size })
-			});
-			if (!res.ok) throw new Error((await res.text()).replace(/<[^>]+>/g, '').trim().slice(0, 200) || `error ${res.status}`);
-			const link = (await res.json()) as { url: string; headers: Record<string, string>; publicUrl: string };
-			await new Promise<void>((done, fail) => {
-				const xhr = new XMLHttpRequest();
-				xhr.open('PUT', link.url);
-				for (const [k, v] of Object.entries(link.headers)) xhr.setRequestHeader(k, v);
-				xhr.upload.onprogress = (p) => {
-					if (p.lengthComputable) sent[id] = t('upload.progress', { name: file.name, percent: Math.round((p.loaded / p.total) * 100), size: mb(file.size) });
-				};
-				xhr.onload = () => (xhr.status < 300 ? done() : fail(new Error(t('upload.storageAnswered', { status: xhr.status }))));
-				xhr.onerror = () => fail(new Error(t('upload.storageUnreachable')));
-				xhr.send(file);
-			});
-			if (input.files?.[0] !== file) return;
-			field.value = link.publicUrl;
-			input.value = '';
-			sent[id] = t('upload.sent', { name: file.name, size: mb(file.size) });
-			ctx.changed();
-		})().catch((err: Error) => {
-			sent[id] = t('upload.later', { reason: err.message });
-		});
-		ctx.pending.add(job);
-		job.finally(() => ctx.pending.delete(job));
-	}
 
 	// Feature 022: rows are dragged by their handle (JavaScript only; the arrows do the same without it)
 	let dragging = $state<{ path: string; key: string } | null>(null);
@@ -192,6 +127,8 @@
 				{/each}
 			</fieldset>
 			{@render hint(field, id)}
+		{:else if field.type === 'object' && field.searchPreview}
+			<SearchGroup {field} {name} values={(values[field.name] as Values) ?? {}} {ctx} {describedby} />
 		{:else if field.type === 'object'}
 			<fieldset class="group" aria-describedby={describedby}>
 				<legend>{field.label}</legend>
@@ -275,58 +212,8 @@
 					<input {id} type="text" {name} value={current} aria-invalid={!!error} aria-describedby={describedby} />
 				{/if}
 			{:else if field.type === 'image' || field.type === 'file'}
-				{@const current = text(values[field.name])}
-				{@const inBucket = !!field.bucket && !!ctx.media?.bucket && current.startsWith(`${ctx.media.bucket.publicUrl}/`)}
-				{@const src = inBucket ? current : ctx.media ? previewSrc(current, ctx.media) : null}
-				{@const image = field.type === 'image'}
-				<div class="image" class:file={!image}>
-					{#if src && image}
-						<img {src} alt={field.label} />
-					{/if}
-					<div class="image-inputs">
-						<input
-							{id}
-							type="text"
-							{name}
-							value={current}
-							list={ctx.media?.files.length ? `${id}-files` : undefined}
-							placeholder={ctx.media ? `${ctx.media.url}/…` : ''}
-							aria-invalid={!!error}
-							aria-describedby={describedby}
-						/>
-						{#if ctx.media?.files.length}
-							<datalist id="{id}-files">
-								{#each ctx.media.files as url (url)}<option value={url}></option>{/each}
-							</datalist>
-						{/if}
-						{#if src && !image && AUDIO.test(current)}
-							<audio class="player" controls preload="none" {src}></audio>
-						{/if}
-						<label class="upload" for="{id}-upload">{image ? t('upload.image') : t('upload.file')}</label>
-						{#if image}
-							<input
-								id="{id}-upload"
-								type="file"
-								name="{name}__upload"
-								accept="image/png,image/jpeg,image/gif,image/webp,image/avif"
-								onchange={(e) => choosePhoto(e, id)}
-							/>
-							{#if photo[id]}<p class="muted hint" role="status">{photo[id]}</p>{/if}
-							<p class="muted hint">
-								{ctx.media?.transform ? t('upload.imageHintWebp', { px: ctx.media.transform.maxSize }) : t('upload.imageHint')}
-							</p>
-						{:else if field.bucket}
-							<input id="{id}-upload" type="file" name="{name}__upload" accept={field.accept} onchange={(e) => toBucket(e, id)} />
-							{#if sent[id]}<p class="muted hint" role="status">{sent[id]}</p>{/if}
-							<p class="muted hint">
-								{ctx.media?.bucket ? t('upload.bucketHintMax', { mb: Math.round(ctx.media.bucket.maxSize / 1024 / 1024) }) : t('upload.bucketHint')}
-							</p>
-						{:else}
-							<input id="{id}-upload" type="file" name="{name}__upload" accept={field.accept} />
-							<p class="muted hint">{t('upload.fileHint')}</p>
-						{/if}
-					</div>
-				</div>
+				<!-- Feature 035: the file on one line, with a menu to upload, choose, type or remove -->
+				<MediaField {field} {name} {id} value={text(values[field.name])} {ctx} invalid={!!error} {describedby} />
 			{:else if field.type === 'markdown'}
 				<MarkdownField {id} {name} value={text(values[field.name])} label={field.label ?? field.name} required={field.required} invalid={!!error} {describedby} plain={field.editor === 'plain'} inline={field.inline} />
 			{:else}
@@ -340,9 +227,10 @@
 	</div>
 {/snippet}
 
-{#snippet pin(p: PinnedPage, at: 'first' | 'last')}
+{#snippet pin(p: PinnedPage, at: 'first' | 'last', draw: boolean)}
 	<!-- Feature 022: a page that is always first or last, edited on its own screen -->
 	<div class="pin {at}">
+		{#if draw}<BlockLook look={at === 'first' ? 'hero' : 'footer'} />{/if}
 		<svg width="12" height="14" viewBox="0 0 12 14" fill="none" stroke="currentColor" stroke-width="1.3" aria-hidden="true"
 			><rect x="1.5" y="6" width="9" height="6.5" rx="1" /><path d="M3.5 6V4a2.5 2.5 0 0 1 5 0v2" /></svg
 		>
@@ -360,7 +248,7 @@
 			<span class="count">{items.length}</span>
 		</legend>
 		{@render hint(field, id)}
-		{#if field.pinned?.first}{@render pin(field.pinned.first, 'first')}{/if}
+		{#if field.pinned?.first}{@render pin(field.pinned.first, 'first', drawn(field))}{/if}
 		{#if items.length}
 			<ol class:pinned-above={field.pinned?.first} class:pinned-below={field.pinned?.last}>
 				{#each items as item, i (item[KEY])}
@@ -397,6 +285,7 @@
 										/><circle cx="2.5" cy="11.5" r="1.2" /><circle cx="7.5" cy="11.5" r="1.2" /></svg
 									></span
 								>
+								{#if drawn(field)}<BlockLook look={type?.look ?? null} />{/if}
 								<span class="summary-text">
 									{#if type}<span class="kind">{type.label}</span>{/if}
 									<span class="line">{summary}</span>
@@ -450,7 +339,7 @@
 		{:else}
 			<p class="muted empty">{t('list.nothing')}</p>
 		{/if}
-		{#if field.pinned?.last}{@render pin(field.pinned.last, 'last')}{/if}
+		{#if field.pinned?.last}{@render pin(field.pinned.last, 'last', drawn(field))}{/if}
 		{#if !field.fixed && (field.max === undefined || items.length < field.max)}<div class="add">
 			{#if field.types}
 				{#each field.types as ty (ty.name)}
@@ -704,51 +593,12 @@
 		margin: 0 1.25rem 0.25rem 0;
 	}
 
-	.image {
-		display: flex;
-		gap: 1.25rem;
-		align-items: flex-start;
-	}
 
-	.image img {
-		width: 6rem;
-		height: 6rem;
-		object-fit: contain;
-		border: 1px solid var(--rule);
-		background: var(--hover);
-	}
 
-	.image-inputs {
-		flex: 1;
-		min-width: 0; /* the file input must not push the page wider (feature 013) */
-	}
 
-	.image-inputs input[type='file'] {
-		max-width: 100%;
-	}
 
-	.player {
-		display: block;
-		width: 100%;
-		height: 2.25rem;
-		margin-top: 0.75rem;
-	}
 
-	@media (max-width: 40rem) {
-		.image {
-			gap: 0.9rem;
-		}
 
-		.image img {
-			width: 4.5rem;
-			height: 4.5rem;
-		}
-	}
-
-	.upload {
-		margin-top: 0.9rem;
-		font-size: 0.9rem;
-	}
 
 	.hint {
 		margin: 0.35rem 0 0;

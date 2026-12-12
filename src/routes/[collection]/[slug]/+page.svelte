@@ -146,6 +146,7 @@
 			{readOnly}
 			titled={!data.page}
 			translation={data.translation}
+			slug={data.entry.slug}
 		/>
 
 		<div class="editor-meta" data-details>
