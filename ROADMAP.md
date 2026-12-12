@@ -71,6 +71,12 @@ Decided 2026-12-11 for eldestape, whose long articles are rewritten in a branch 
 
 Done 2026-12-11: eldestape's 18 files, saved from the editor with and without JavaScript, come back byte for byte, and every text shows fully formatted. A sweep of 4,567 Markdown files (Bark's specs, the brain, every app and game, Unity's package docs) reads back byte for byte; an edited block only ever changes how it's written, never what it says.
 
+## 0.3.5
+
+### 036 · The details column stays in view
+
+Asked 2026-12-12 on a long El Destape article. The column on the right (dates, categories, Draft, side groups, the file and Delete) stays under the top bar while the fields scroll, but only when all of it fits in the window; a taller column scrolls with the page as before, so Delete is never out of reach. Below the editor's two columns, in a page in two languages, and without JavaScript, nothing changes. See `specs/036-sticky-details/`.
+
 ## 0.3.4
 
 ### 035 · Audio rows, uploads in the field, section drawings, side groups

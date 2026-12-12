@@ -147,31 +147,35 @@
 			titled={!data.page}
 			translation={data.translation}
 			slug={data.entry.slug}
-		/>
+		>
+			{#snippet side()}
+				<div class="editor-meta" data-details>
+				{#if data.translation}
+					<p class="file">
+						<span class="caption">{t('entry.files')}</span>
+						{#each data.translation.files as f (f.code)}<code>/{f.path}</code>{#if !f.exists}<span class="muted"> · {t('entry.savingCreatesIt')}</span>{/if}<br />{/each}
+					</p>
+				{:else if data.page}
+					<p class="file"><span class="caption">{t('entry.file')}</span> <code>/{data.page.file}</code></p>
+					{#if !data.page.exists}<p class="muted small">{t('entry.noFileYet')}</p>{/if}
+				{:else}
+					<p class="file"><span class="caption">{t('entry.file')}</span> <code>/{data.collection.folder}/{data.entry.slug}.md</code></p>
+				{/if}
 
-		<div class="editor-meta" data-details>
-			{#if data.translation}
-				<p class="file">
-					<span class="caption">{t('entry.files')}</span>
-					{#each data.translation.files as f (f.code)}<code>/{f.path}</code>{#if !f.exists}<span class="muted"> · {t('entry.savingCreatesIt')}</span>{/if}<br />{/each}
-				</p>
-			{:else if data.page}
-				<p class="file"><span class="caption">{t('entry.file')}</span> <code>/{data.page.file}</code></p>
-				{#if !data.page.exists}<p class="muted small">{t('entry.noFileYet')}</p>{/if}
-			{:else}
-				<p class="file"><span class="caption">{t('entry.file')}</span> <code>/{data.collection.folder}/{data.entry.slug}.md</code></p>
-			{/if}
-
-			{#if !readOnly && !data.page}<form method="POST" action="?/delete" class="danger">
-				<label>
-					<input type="checkbox" name="confirm" value="yes" />
-					{t('entry.confirmDelete', { title: data.entry.title })}
-				</label>
-				{#if deleteError}<p class="error" role="alert">{deleteError}</p>{/if}
-				<button type="submit" class="quiet">{t('entry.delete')}</button>
-			</form>{/if}
-		</div>
+				{#if !readOnly && !data.page}<div class="danger">
+					<label>
+						<input type="checkbox" name="confirm" value="yes" form="delete-entry" />
+						{t('entry.confirmDelete', { title: data.entry.title })}
+					</label>
+					{#if deleteError}<p class="error" role="alert">{deleteError}</p>{/if}
+					<button type="submit" class="quiet" form="delete-entry">{t('entry.delete')}</button>
+				</div>{/if}
+				</div>
+			{/snippet}
+		</EntryForm>
 	</div>
+	<!-- its controls sit in the entry form's column and point here with form= -->
+	{#if !readOnly && !data.page}<form id="delete-entry" method="POST" action="?/delete" hidden></form>{/if}
 </div>
 
 <style>
@@ -239,6 +243,11 @@
 	/* Feature 024: both languages need the width; the files go below */
 	.editor-grid.translated {
 		display: block;
+	}
+
+	.editor-grid.translated :global(.editor-side) {
+		padding: 0;
+		border: 0;
 	}
 
 	.editor-grid.translated .editor-meta {
