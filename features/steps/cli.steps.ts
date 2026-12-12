@@ -261,6 +261,10 @@ Then(
 	}
 );
 
+Then('GitHub was asked for an app that other people can sign in with', function () {
+	assert.equal((fakeGitHub.lastManifest as { public?: boolean }).public, true);
+});
+
 Then('no file in the project contains {string}', function (this: BarkWorld, text: string) {
 	const found = spawnSync('grep', ['-rl', text, '.'], { cwd: this.project, encoding: 'utf8' }).stdout.trim();
 	assert.equal(found, '', `found in ${found}`);

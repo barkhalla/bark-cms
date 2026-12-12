@@ -71,6 +71,12 @@ Decided 2026-12-11 for eldestape, whose long articles are rewritten in a branch 
 
 Done 2026-12-11: eldestape's 18 files, saved from the editor with and without JavaScript, come back byte for byte, and every text shows fully formatted. A sweep of 4,567 Markdown files (Bark's specs, the brain, every app and game, Unity's package docs) reads back byte for byte; an edited block only ever changes how it's written, never what it says.
 
+## 0.3.9
+
+### 023 · Other editors can sign in
+
+Found 2026-12-12: a second editor on keenan-music-player got a 404 from GitHub when signing in, though he had write access. `bark init` made the GitHub App private ("Only on this account"), and GitHub lets only the owner sign in with a private app. New apps are public now, which grants nothing on the repos: the app reaches only the repos it is installed on, and Bark checks each person's access there. docs/deploying.md says how to make an existing app public.
+
 ## 0.3.8
 
 ### 038 · A private bucket

@@ -72,8 +72,10 @@ A built server never falls back to local mode on its own. Without `GITHUB_REPO` 
 1. **Create a GitHub App** (GitHub → Settings → Developer settings → GitHub Apps → New):
    - Callback URL: `https://YOUR-SITE.netlify.app/admin/auth/callback` (your `--base` + `/auth/callback`)
    - Webhook: untick "Active"
+   - Where can this GitHub App be installed: **Any account**. GitHub only lets the owner sign in with an app that is "Only on this account"; every other editor gets a 404 from GitHub. Public gives no one anything on your repos: the app only reaches the repos you install it on, and Bark checks each person's access there.
    - Repository permissions: **Contents: Read and write** (Metadata: Read-only is added automatically)
    - Create it, then **generate a client secret**. Note the **Client ID**. Bark doesn't need the private key.
+   An app made before Bark 0.3.9 is private: open it → Advanced → **Make public**.
 2. **Install the app** on the content repository only (the app's page → Install App → Only select repositories).
 3. **Set environment variables** in Netlify (Site configuration → Environment variables). Mark the two secrets as secret:
 
