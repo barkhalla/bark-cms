@@ -37,8 +37,9 @@ Then('the filter offers {string}', async function (this: BarkWorld, links: strin
 });
 
 When('they show {string}', async function (this: BarkWorld, name: string) {
-	await this.page!.locator('[data-filter] a').filter({ hasText: new RegExp(`^${name}\\s+\\d+$`) }).click();
-	await this.page!.waitForURL(/show=/);
+	const link = this.page!.locator('[data-filter] a').filter({ hasText: new RegExp(`^${name}\\s+\\d+$`) });
+	await link.click();
+	await this.page!.waitForFunction((n) => document.querySelector('[data-filter] a[aria-current="page"]')?.textContent?.trim().startsWith(n), name);
 });
 
 Then('the list shows {string}', async function (this: BarkWorld, titles: string) {

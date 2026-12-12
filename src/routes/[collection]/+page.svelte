@@ -1,5 +1,7 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
+	import { onNavigate } from '$app/navigation';
+	import { tick } from 'svelte';
 	import { previewSrc } from '#lib/media.ts';
 	import Avatar from '#lib/components/Avatar.svelte';
 	import { ui } from '#lib/ui/context.ts';
@@ -10,6 +12,30 @@
 	let { data }: PageProps = $props();
 
 	const listHref = $derived(resolve('/[collection]', { collection: data.collection.name }));
+	// Feature 034: "All" forgets the remembered filter
+	const allHref = $derived(`${listHref}?show=all`);
+
+	// Feature 034: changing the filter, the rows that stay slide to their new
+	// place and the others fade, with the browser's view transitions.
+	let list = $state<HTMLOListElement>();
+	const name = (on: boolean) =>
+		list?.querySelectorAll<HTMLElement>('li[data-slug]').forEach((li) => {
+			li.style.viewTransitionName = on ? CSS.escape(`bark-row-${li.dataset.slug}`) : '';
+		});
+	onNavigate((nav) => {
+		const same = nav.from?.route.id === '/[collection]' && nav.to?.route.id === '/[collection]' && nav.from.params?.collection === nav.to.params?.collection;
+		if (!same || !document.startViewTransition || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+		name(true);
+		return new Promise<void>((ready) => {
+			const move = document.startViewTransition(async () => {
+				ready();
+				await nav.complete;
+				await tick();
+				name(true);
+			});
+			move.finished.finally(() => name(false));
+		});
+	});
 	// Feature 032: past three badges a row shows "+n"
 	const SHOWN = 3;
 </script>
@@ -26,7 +52,7 @@
 {#if data.filters.length}
 	<!-- Feature 032: one link per badge value; the URL keeps the choice -->
 	<nav class="filter" aria-label={t('list.filter')} data-filter>
-		<a href={listHref} aria-current={data.show ? undefined : 'page'}>{t('list.all')} <span class="count">{data.total}</span></a>
+		<a href={allHref} aria-current={data.show ? undefined : 'page'}>{t('list.all')} <span class="count">{data.total}</span></a>
 		{#each data.filters as f (f.key)}
 			<a href="{listHref}?show={encodeURIComponent(f.key)}" aria-current={data.show === f.key ? 'page' : undefined}>{f.text} <span class="count">{f.count}</span></a>
 		{/each}
@@ -34,15 +60,15 @@
 {/if}
 
 {#if data.entries.length === 0 && data.show}
-	<p class="empty">{t('list.noneShown')} <a href={listHref}>{t('list.showAll')}</a></p>
+	<p class="empty">{t('list.noneShown')} <a href={allHref}>{t('list.showAll')}</a></p>
 {:else if data.entries.length === 0}
 	<p class="empty">
 		{t('list.empty')} <a href={resolve('/[collection]/new', { collection: data.collection.name })}>{t('list.createFirst')}</a>
 	</p>
 {:else}
-	<ol class="entries">
+	<ol class="entries" bind:this={list}>
 		{#each data.entries as entry (entry.slug)}
-			<li class:marked={entry.badges}>
+			<li class:marked={entry.badges} data-slug={entry.slug}>
 				{#if entry.error}
 					<span>
 						{entry.slug}
@@ -82,6 +108,30 @@
 {/snippet}
 
 <style>
+	/* Feature 034: only the rows move; the rest of the page changes at once */
+	:global(::view-transition-old(root)),
+	:global(::view-transition-new(root)) {
+		animation: none;
+	}
+
+	/* in turn: the rows that leave fade, the others move, the new ones appear */
+	:global(::view-transition-group(*)) {
+		animation-delay: 90ms;
+		animation-duration: 240ms;
+		animation-timing-function: cubic-bezier(0.2, 0, 0, 1);
+		animation-fill-mode: both;
+	}
+
+	:global(::view-transition-old(*):only-child) {
+		animation-duration: 90ms;
+	}
+
+	:global(::view-transition-new(*):only-child) {
+		animation-delay: 300ms;
+		animation-duration: 160ms;
+		animation-fill-mode: both;
+	}
+
 	/* right before the date; the space goes between it and the title */
 	.editing {
 		display: inline-flex;

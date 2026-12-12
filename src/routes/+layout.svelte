@@ -51,7 +51,10 @@
 	// placeholder rows in the shape of entries; anything else just the line.
 	const panes = $derived(data.look.layout === 'panes');
 	// in Panes the list stays in its pane while the next page loads: only the line then
-	const loadingList = $derived(!panes && navigating.to?.route.id === '/[collection]');
+	// Feature 034: not when only the list's filter changes; its rows move instead
+	const loadingList = $derived(
+		!panes && navigating.to?.route.id === '/[collection]' && navigating.from?.params?.collection !== navigating.to?.params?.collection
+	);
 	const loadingLabel = $derived(
 		loadingList ? (data.collections.find((c) => c.name === navigating.to?.params?.collection)?.label ?? '') : ''
 	);
