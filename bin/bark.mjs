@@ -270,9 +270,10 @@ async function buildVercel(base, liveReload, staticDir) {
 	const fn = join(output, 'functions', '__bark.func');
 	rmSync(fn, { recursive: true, force: true });
 	const catchall = join(from, 'functions', '![-]', 'catchall.func');
-	await bundleFunction({ index: join(catchall, '.svelte-kit', 'vercel-tmp', 'index.js') }, fn);
-	writeFileSync(join(fn, 'package.json'), '{ "type": "module" }\n');
+	// where the adapter put the entry depends on where the packages are installed
 	const vc = JSON.parse(readFileSync(join(catchall, '.vc-config.json'), 'utf8'));
+	await bundleFunction({ index: join(catchall, vc.handler) }, fn);
+	writeFileSync(join(fn, 'package.json'), '{ "type": "module" }\n');
 	writeFileSync(join(fn, '.vc-config.json'), JSON.stringify({ ...vc, handler: 'index.js', framework: undefined }, null, '\t') + '\n');
 
 	const ours = [
