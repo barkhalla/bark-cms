@@ -18,22 +18,56 @@
   <a href="https://bark-cms-example.netlify.app"><img src="https://api.netlify.com/api/v1/badges/f9b118e2-d46e-40cd-afbf-1af95d5e0624/deploy-status" alt="Netlify status of the example site"></a>
 </p>
 
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/barkhalla/bark-cms/main/docs/images/editor-dark.webp">
+    <img src="docs/images/editor.webp" alt="Bark editing an article: the text in a formatted editor, the date, draft switch and tags beside it, and a search-result preview with title and description counters" width="900">
+  </picture>
+</p>
+
 ## What you get
 
 - **Your files, your repo.** Collections are declared in `bark.config.yml`; entries are Markdown files with frontmatter. There is no database, and fields Bark doesn't know about survive every save.
 - **The CMS lives on your site.** `bark build` adds it to your site's build under `/admin` (or any path). On Netlify that's one function that answers only `/admin`, so the rest of the domain stays your site.
 - **GitHub decides who can edit.** People sign in with GitHub. Write access on the content repo makes them an editor, Maintain or Admin makes them an admin, and the role is checked on every request. Bark keeps no user list of its own.
 - **Edit the schema in the app.** Admins add collections and fields in Settings, or edit `bark.config.yml` as text. Comments in the YAML survive.
-- **Text, dates, yes/no, Markdown, choices and images.** Choices can share a list across collections. An uploaded image and the entry that uses it go in one commit.
-- **Works without JavaScript, and on a phone.** Every form is a plain HTML form; JavaScript only adds comfort.
+- **Fields for real sites.** Text, numbers, dates, yes/no, colors, choices (with lists shared across collections), references to other entries, groups, repeating items, and pages built from sections. Markdown is edited as formatted text, and saving an unchanged text gives back the same bytes.
+- **Images, audio and big files.** Upload, choose from Media, or drop a file on the field. An upload and the entry that uses it go in one commit, photos can be made smaller in the browser first, audio gets a player with its waveform, and big files can go to an S3 or R2 bucket.
+- **A list you can scan.** Miniatures, badges such as "Draft", and filters that stay chosen while you work.
+- **More than one language.** Pages can hold their text in several languages, and Bark's own interface speaks English, German and Spanish.
+- **Made for teams.** Bark shows who else is editing an entry, and a save that would overwrite someone else's says who saved in between.
+- **Works without JavaScript, and on a phone.** Every form is a plain HTML form; JavaScript only adds comfort. Light and dark themes follow the computer.
 - **Live reload for your site.** Tick one box in Settings, and open pages reload once the deploy with an editor's change is live.
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/images/list.webp" alt="The list of articles with cover miniatures, Draft badges and a filter: All, Draft, Published"></td>
+    <td width="50%"><img src="docs/images/sections.webp" alt="A home page built from sections, each drawn by its kind, between a pinned header and footer"></td>
+  </tr>
+  <tr>
+    <td>Entries with miniatures, badges and a filter</td>
+    <td>Pages built from sections, drawn by their kind</td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/images/song.webp" alt="A song with its cover and two audio files, each one row with a play button, waveform and Replace"></td>
+    <td width="50%"><img src="docs/images/picker.webp" alt="Choosing an audio file from Media: a searchable list where each file can be played first"></td>
+  </tr>
+  <tr>
+    <td>Images and audio, each on one line</td>
+    <td>Choose from Media, and listen first</td>
+  </tr>
+</table>
+
+<p align="center">
+  <img src="docs/images/phones.webp" alt="Bark on a phone: the list of articles, and a song with its cover and audio player" width="560">
+</p>
 
 ## Get started
 
 You need Node.js 22 or newer and a site that can read Markdown files at build time.
 
 ```bash
-npm i -D github:barkhalla/bark-cms
+npm i -D github:barkhalla/bark-cms#v0.3.4
 
 npx bark dev   --content src/content     # edit locally at http://localhost:5173, no sign-in
 npx bark check --content src/content     # validate the content, e.g. in CI
@@ -49,11 +83,11 @@ Then add the CMS to your site's build. Run your site's build first, so it can't 
 
 To put it online with GitHub sign-in, follow [Deploying](docs/deploying.md): one GitHub App, six environment variables, and the people who should edit added to the repo.
 
-Bark is at **0.1.0** and installs straight from this repository; there's no npm package yet. Until 1.0, a minor release (0.2, 0.3) may change the file format, and its release notes will say how.
+Bark installs straight from this repository; there's no npm package yet. Pin a [release](https://github.com/barkhalla/bark-cms/releases) tag as above, and change the tag to update. Until 1.0, a minor release (0.4, 0.5) may change the file format, and its release notes will say how.
 
 ## Documentation
 
-- [Configuration](docs/configuration.md): `bark.config.yml`, field types, shared lists, images, live reload
+- [Configuration](docs/configuration.md): `bark.config.yml`, field types, sections, badges, languages, images and files, live reload
 - [Deploying](docs/deploying.md): the `bark` command, Netlify with GitHub sign-in, a Node server, versions
 - [Security](docs/security.md): what Bark protects, and what your site must do
 - [Roadmap](ROADMAP.md): what's built and what's next
