@@ -2,6 +2,7 @@ import { inLocale, type Config, type Media } from './config';
 import { translator, type T } from '../../ui/index.ts';
 import { ConflictError, gitBlobSha, joinPath, type Change, type Files, type ListedFile } from './files';
 import { parseMarkdown } from './frontmatter';
+import { entrySlug, parseEntry } from './entries';
 import { parse as parseYaml } from 'yaml';
 import { slugify } from './slug';
 
@@ -261,14 +262,15 @@ export class MediaLibrary {
 				continue;
 			}
 			for (const file of await this.files.readDir(collection.folder)) {
-				if (!file.path.endsWith('.md')) continue;
+				const slug = entrySlug(collection, file.path);
+				if (slug === null) continue;
 				let data;
 				try {
-					({ data } = parseMarkdown(file.text));
+					({ data } = parseEntry(collection, file.text));
 				} catch {
 					continue;
 				}
-				add(data, `${collection.name}/${nameOf(file.path).slice(0, -3)}`);
+				add(data, `${collection.name}/${slug}`);
 			}
 		}
 		return usage;

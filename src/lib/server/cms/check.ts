@@ -1,6 +1,6 @@
 import { allFields, ConfigError, inLocale, loadConfig, type Field } from './config';
 import { joinPath, type Files } from './files';
-import { parseMarkdown } from './frontmatter';
+import { entrySlug, hasBody, parseEntry } from './entries';
 import { parse as parseText, roundTrip } from '../../richtext/markdown';
 import { MediaLibrary } from './media';
 import { parsePage } from './store';
@@ -32,9 +32,9 @@ export async function checkContent(files: Files) {
 	const everyField = config.collections.flatMap((c) => allFields([...c.fields, ...(c.pages ?? []).flatMap((p) => p.fields)]));
 	const slugs = new Map<string, Set<string>>();
 	for (const target of new Set(everyField.map((f) => f.collection).filter(Boolean))) {
-		const folder = config.collections.find((c) => c.name === target)!.folder;
-		const listed = await files.list(folder);
-		slugs.set(target!, new Set(listed.filter((f) => f.path.endsWith('.md')).map((f) => f.path.split('/').pop()!.slice(0, -3))));
+		const collection = config.collections.find((c) => c.name === target)!;
+		const listed = await files.list(collection.folder);
+		slugs.set(target!, new Set(listed.map((f) => entrySlug(collection, f.path)).filter((s): s is string => s !== null)));
 	}
 
 	function checkFields(fields: Field[], data: Record<string, unknown>, body: string | undefined, where: string, label = '') {
@@ -134,17 +134,17 @@ export async function checkContent(files: Files) {
 		}
 		if (collection.kind === 'files') continue;
 		for (const file of await files.readDir(collection.folder)) {
-			if (!file.path.endsWith('.md')) continue;
+			if (entrySlug(collection, file.path) === null) continue;
 			entries++;
 			const where = joinPath(file.path);
 			let data, body;
 			try {
-				({ data, body } = parseMarkdown(file.text));
+				({ data, body } = parseEntry(collection, file.text));
 			} catch (e) {
-				errors.push(`${where}: unreadable frontmatter (${(e as Error).message})`);
+				errors.push(hasBody(collection) ? `${where}: unreadable frontmatter (${(e as Error).message})` : `${where}: ${(e as Error).message}`);
 				continue;
 			}
-			checkFields(collection.fields, data, body, where);
+			checkFields(collection.fields, data, hasBody(collection) ? body : undefined, where);
 		}
 	}
 	return { collections: config.collections.length, entries, errors, notes };

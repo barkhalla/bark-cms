@@ -44,6 +44,24 @@ Any field can have a `hint` (shown under it) and a `default` (what a new entry, 
 
 In Settings, renaming a field's key rewrites the existing entries, and changing a collection's folder moves its files.
 
+### Entries in JSON or YAML
+
+A folder can hold JSON or YAML files instead of Markdown. Say which with `extension`: `md` (the default), `json`, `yml` or `yaml`. Sveltia's `format: json` works too when `extension` is missing.
+
+```yaml
+collections:
+  - name: packs
+    label: Packs
+    folder: content/packs
+    extension: json
+    fields:
+      - { name: title, label: Title, type: string, required: true }
+      - { name: price, label: Price (€), type: number, min: 0 }
+      - { name: description, label: Description, type: markdown }
+```
+
+An entry is then `content/packs/<slug>.json`, and files with another extension in the folder are left out. A JSON entry is written like a JSON page: two-space indents, the file's key order, unknown keys kept. It has no body, so a `markdown` field is a key like the rest, and a collection can have several. Saving without changes writes nothing.
+
 ## Writing Markdown
 
 A `markdown` field is written as formatted text: bold, italics, links, headings, quotes and lists look as they will on the site, and the toolbar, ⌘B, ⌘I and ⌘K add them. Typing `## `, `> `, `- ` or `1. ` at the start of a line starts a heading, a quote or a list. `[^1]` becomes a footnote number, and `[TK: …]` notes are highlighted until you replace them. "Markdown" at the end of the toolbar shows the text as it is in the file; Bark remembers the choice.

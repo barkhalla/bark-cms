@@ -1,9 +1,9 @@
 import { stringifyLike } from './yaml-style.ts';
 import { isLang, LANG_NAMES, translate, translator, type Key, type Lang, type Params, type T } from '../../ui/index.ts';
 import { isMap, isSeq, parseDocument, type Document, type YAMLMap, type YAMLSeq } from 'yaml';
-import { CONFIG_FILE, ConfigError, DEFAULT_LOOK, RESERVED, validateConfig, type Config, type FieldType, type Look } from './config';
+import { CONFIG_FILE, ConfigError, DEFAULT_LOOK, RESERVED, validateConfig, type Collection, type Config, type FieldType, type Look } from './config';
 import { ConflictError, joinPath, type Change, type Expect, type Files } from './files';
-import { parseMarkdown, serializeMarkdown } from './frontmatter';
+import { entrySlug, hasBody, parseEntry, serializeEntry } from './entries';
 import { slugify } from './slug';
 
 export type SchemaResult = { ok: true; name?: string } | { ok: false; error: string };
@@ -204,7 +204,7 @@ export class SchemaEditor {
 		input: FieldInput,
 		opts: SchemaOptions = {}
 	): Promise<SchemaResult> {
-		let rename: { from: string; to: string; folder: string } | undefined;
+		let rename: { from: string; to: string; collection: Collection } | undefined;
 		return this.apply(
 			opts,
 			`Update field "${fieldName}" in "${collection}"`,
@@ -225,8 +225,8 @@ export class SchemaEditor {
 					node.set('name', newName);
 					const c = before.collections.find((c) => c.name === collection)!;
 					const type = input.type ?? c.fields.find((f) => f.name === fieldName)?.type;
-					// The markdown field is the file body, not a frontmatter key
-					if (type !== 'markdown') rename = { from: fieldName, to: newName, folder: c.folder };
+					// The markdown field is the file body, not a frontmatter key (feature 037: except in JSON and YAML)
+					if (type !== 'markdown' || !hasBody(c)) rename = { from: fieldName, to: newName, collection: c };
 				}
 			},
 			async () => (rename ? this.renameKeyInEntries(rename) : { changes: [], expect: {} })
@@ -423,19 +423,18 @@ export class SchemaEditor {
 	}
 
 	/** FR-107: rename a frontmatter key in every entry, keeping value and position. */
-	private async renameKeyInEntries({ folder, from, to }: { folder: string; from: string; to: string }) {
-		const files = (await this.files.readDir(folder))
-			.filter((f) => f.path.endsWith('.md'))
+	private async renameKeyInEntries({ collection, from, to }: { collection: Collection; from: string; to: string }) {
+		const files = (await this.files.readDir(collection.folder))
+			.filter((f) => entrySlug(collection, f.path) !== null)
 			.flatMap((f) => {
 				try {
-					return [{ ...f, ...parseMarkdown(f.text) }];
+					return [{ ...f, ...parseEntry(collection, f.text) }];
 				} catch {
 					return []; // unreadable files are left alone
 				}
 			});
 
-		const slugOf = (path: string) => path.split('/').pop()!.slice(0, -3);
-		const clashes = files.filter((f) => to in f.data).map((f) => slugOf(f.path));
+		const clashes = files.filter((f) => to in f.data).map((f) => entrySlug(collection, f.path)!);
 		if (clashes.length) {
 			const n = clashes.length;
 			throw new Refused('settings.renameClash', { n, key: to, entries: clashes.join(', ') });
@@ -448,7 +447,7 @@ export class SchemaEditor {
 			const renamed = Object.fromEntries(
 				Object.entries(data).map(([k, v]) => [k === from ? to : k, v])
 			);
-			changes.push({ path, text: serializeMarkdown(renamed, body) });
+			changes.push({ path, text: serializeEntry(collection, renamed, body) });
 			expect[path] = sha;
 		}
 		return { changes, expect };

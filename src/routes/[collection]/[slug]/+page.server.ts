@@ -4,6 +4,7 @@ import { ENTRY_CONFLICT, formToUploads, formToValues, isDeleteConfirmed, structu
 import { toValues } from '#lib/structures.ts';
 import { ContentStore } from '#lib/server/cms/index.ts';
 import { formatOf, inLocale } from '#lib/server/cms/config.ts';
+import { entryPath, hasBody } from '#lib/server/cms/entries.ts';
 import { localesOf, localizedFields, missing } from '#lib/i18n.ts';
 import { getStore, lastChange, mediaInfo } from '#lib/server/store.ts';
 import { editing, leave, PRESENCE_RENEW_MS, touch } from '#lib/server/presence.ts';
@@ -93,7 +94,7 @@ export const load: PageServerLoad = async ({ params, url, locals }) => {
 		media: await mediaInfo(store),
 		entry: { slug: entry.slug, title: entry.title, sha: entry.sha },
 		// Turn the file back into form values
-		values: toValues(collection.fields, entry.data, entry.body),
+		values: toValues(collection.fields, entry.data, hasBody(collection) ? entry.body : undefined),
 		saved: url.searchParams.has('saved')
 	};
 };
@@ -126,7 +127,7 @@ export const actions: Actions = {
 		if (!result.ok && result.errors._ === ENTRY_CONFLICT) {
 			// FR-1801: say who, keep what was typed, and link to their version
 			const { _, ...errors } = result.errors;
-			const file = found ? (i18n ? inLocale(found.page.file, i18n.default) : found.page.file) : `${collection.folder}/${params.slug}.md`;
+			const file = found ? (i18n ? inLocale(found.page.file, i18n.default) : found.page.file) : entryPath(collection, params.slug);
 			const by = await lastChange(locals, file);
 			const conflict: Conflict | null = by ? { name: by.name, avatar: by.avatar, ago: ago(by.date, (await store.config()).site.language ?? locals.lang ?? 'en') } : null;
 			return fail(409, { values, errors, conflict });
