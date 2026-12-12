@@ -352,7 +352,10 @@ export async function createGitHubApp({ repo, site, base, open = true }) {
 					url: site,
 					redirect_url: `http://localhost:${server.address().port}/created`,
 					callback_urls: [`${site}${base}/auth/callback`],
-					public: false,
+					// A private app can only be signed into by the account that owns it; other
+					// editors get GitHub's 404. Public grants nothing: the app reaches only the
+					// repos it is installed on, and Bark checks each person's access there.
+					public: true,
 					hook_attributes: { url: site, active: false },
 					default_permissions: { contents: 'write' }
 				};

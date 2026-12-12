@@ -72,6 +72,7 @@ Feature: bark init sets Bark up in a project
     When the developer runs "bark init --yes --no-install --repo barkhalla/site --site https://example.com" and creates the GitHub App
     Then the command succeeds
     And GitHub was asked for an app with the callback "https://example.com/admin/auth/callback" and "contents" set to "write"
+    And GitHub was asked for an app that other people can sign in with
     And it prints "Iv1.fakeclientid"
     And it prints "fake-client-secret"
     And it prints "SESSION_SECRET"
