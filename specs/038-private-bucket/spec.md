@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-12
 
-**Status**: Building
+**Status**: Done · **0.3.8**
 
 **Input**: Manuel, for feely-piano: each pack's paid zip should be uploaded from Bark, but buyers download it from a private Cloudflare bucket through the site, after it checks they own the pack. Bark's bucket (025) needs a `public_url` and stores the file's public address, which would put every paid download link in the repository.
 
