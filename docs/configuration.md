@@ -381,6 +381,26 @@ collections:
 - For that, the bucket needs a CORS rule that lets Bark's address send `PUT` with a `content-type` header. Without it, or without JavaScript, the file goes with the page and Bark passes it on, up to 4 MB on Netlify (no limit with `bark dev`).
 - Files are never deleted from the bucket by Bark.
 
+### A private bucket
+
+For files people pay for, the bucket shouldn't be readable from the web. Set `private: true` instead of `public_url`:
+
+```yaml
+storage:
+  account_id: f13fd43e1f73b57376173b1b59caff8e
+  bucket: feely-packs
+  private: true
+  prefix: packs/
+collections:
+  - name: packs
+    folder: content/packs
+    extension: json
+    fields:
+      - { name: fileKey, label: Download (zip), type: file, storage: bucket, accept: .zip }
+```
+
+Uploads work the same way, but the field stores the file's key, `packs/lo-fi-chords.zip`, not an address. Your site turns the key into a short-lived download link (an S3 presigned GET) after checking that the buyer may have it. Bark shows the file by its name, without playing or loading it, and the page is only allowed to upload to the bucket. Keep the bucket's public access off.
+
 ## Live reload for your site
 
 Every save in Bark is a commit, and the commit rebuilds the site. With **Settings → Publishing → Live reload** ticked, pages that are open reload by themselves once the new deploy is live.

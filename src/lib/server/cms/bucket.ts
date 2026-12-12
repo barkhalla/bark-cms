@@ -54,6 +54,11 @@ export class Bucket {
 		return `${this.storage.publicUrl}/${encodePath(key)}`;
 	}
 
+	/** What a field stores for an uploaded object: its public address, or its key in a private bucket (feature 038) */
+	valueOf(key: string) {
+		return this.storage.private ? key : this.publicUrlOf(key);
+	}
+
 	/**
 	 * AWS Signature Version 4. With `query`, the signature goes in the URL
 	 * (a link the browser can use for `expires` seconds); otherwise in headers.

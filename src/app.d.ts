@@ -11,6 +11,7 @@ declare global {
 			/** Feature 015: set by the root layout, written onto <html> by hooks.server.ts */
 			look?: Look;
 			/** Feature 025: set by the root layout when a bucket is set up; hooks.server.ts lets the page reach it */
+			/** publicUrl is "" for a private bucket (feature 038): nothing is shown from it */
 			bucket?: { endpoint: string; publicUrl: string };
 			/** Feature 029: the interface language: set by hooks.server.ts from the cookie or the browser, completed by the root layout */
 			lang?: Lang | null;

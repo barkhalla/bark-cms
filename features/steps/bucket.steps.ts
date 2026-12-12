@@ -46,12 +46,12 @@ Then('the save fails with an error starting {string}', function (this: BarkWorld
 	assert.ok(Object.values(this.lastSave.errors).some((e) => e.startsWith(start)), JSON.stringify(this.lastSave.errors));
 });
 
-let link: { url: string; headers: Record<string, string>; publicUrl: string };
+let link: { url: string; headers: Record<string, string>; value: string };
 
 When('the editor asks for an upload link for {string}', async function (this: BarkWorld, name: string) {
 	const bucket = await this.store.bucket();
 	const key = await bucket.freeKey(name);
-	link = { ...bucket.presignPut(key, 'audio/wav'), publicUrl: bucket.publicUrlOf(key) };
+	link = { ...bucket.presignPut(key, 'audio/wav'), value: bucket.valueOf(key) };
 });
 
 When('the browser uploads the file to that link', async function () {
@@ -60,7 +60,12 @@ When('the browser uploads the file to that link', async function () {
 });
 
 Then("the link's public address is {string}", function (url: string) {
-	assert.equal(link.publicUrl, url);
+	assert.equal(link.value, url);
+});
+
+// Feature 038: what the field stores after the upload (a key, for a private bucket)
+Then('the field gets {string}', function (value: string) {
+	assert.equal(link.value, value);
 });
 
 // --- browser --------------------------------------------------------------

@@ -67,12 +67,15 @@ export const handle: Handle = async (input) => {
   const bucket = input.event.locals.bucket;
   const csp = response.headers.get("content-security-policy");
   if (bucket && csp) {
+    const upload = csp.replace(/connect-src ([^;]*)/, `connect-src $1 ${bucket.endpoint}`);
+    // Feature 038: a private bucket only takes uploads; nothing is shown from it
     response.headers.set(
       "content-security-policy",
-      csp
-        .replace(/connect-src ([^;]*)/, `connect-src $1 ${bucket.endpoint}`)
-        .replace(/img-src ([^;]*)/, `img-src $1 ${bucket.publicUrl}`)
-        .concat(`; media-src 'self' ${bucket.publicUrl}`),
+      bucket.publicUrl
+        ? upload
+            .replace(/img-src ([^;]*)/, `img-src $1 ${bucket.publicUrl}`)
+            .concat(`; media-src 'self' ${bucket.publicUrl}`)
+        : upload,
     );
   }
   for (const [name, value] of Object.entries(SECURITY_HEADERS)) {

@@ -26,7 +26,7 @@ export function getSchemaEditor(locals: App.Locals): SchemaEditor {
 /** Feature 009: what entry forms and lists need about the media folder (null if not set up). */
 export async function mediaInfo(store: ContentStore): Promise<MediaInfo | null> {
 	const { media, storage } = await store.config();
-	const bucket = storage ? { publicUrl: storage.publicUrl, maxSize: storage.maxSize } : null;
+	const bucket = storage ? { publicUrl: storage.publicUrl, maxSize: storage.maxSize, ...(storage.private ? { private: true } : {}) } : null;
 	if (!media) return bucket ? { url: '', files: [], transform: null, bucket } : null;
 	const library = await store.media();
 	return {

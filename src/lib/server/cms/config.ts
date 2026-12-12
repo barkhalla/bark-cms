@@ -158,8 +158,10 @@ export interface Storage {
 	bucket: string;
 	/** "auto" for R2 */
 	region: string;
-	/** where the site serves the files: "https://media.example.com" */
+	/** where the site serves the files: "https://media.example.com"; "" for a private bucket */
 	publicUrl: string;
+	/** Feature 038: no public address; fields store the object's key */
+	private?: true;
 	/** "" or "assets/songs/" */
 	prefix: string;
 	/** in bytes */
@@ -721,7 +723,13 @@ function validateStorage(raw: unknown): Storage | undefined {
 	}
 	if (!/^https?:\/\/[^/]+$/.test(endpoint)) throw new ConfigError('storage needs account_id (Cloudflare R2) or endpoint, e.g. endpoint: https://s3.eu-central-1.amazonaws.com');
 	const publicUrl = text(s.public_url).replace(/\/+$/, '');
-	if (!/^https?:\/\/[^/]+/.test(publicUrl)) throw new ConfigError('storage needs the public_url the site serves the files from, e.g. https://media.example.com');
+	// Feature 038: a private bucket has no public address
+	if (s.private !== undefined && typeof s.private !== 'boolean') throw new ConfigError('storage: private must be true or false');
+	const isPrivate = s.private === true;
+	if (isPrivate && publicUrl) throw new ConfigError('storage: a private bucket has no public_url; remove it, or remove private: true');
+	if (!isPrivate && !/^https?:\/\/[^/]+/.test(publicUrl)) {
+		throw new ConfigError('storage needs the public_url the site serves the files from, e.g. https://media.example.com, or private: true for files the site hands out itself');
+	}
 	const prefix = text(s.prefix).replace(/^\/+/, '');
 	if (prefix.split('/').includes('..')) throw new ConfigError('storage: the prefix must not contain ".."');
 	const maxMb = s.max_size_mb ?? 500;
@@ -731,6 +739,7 @@ function validateStorage(raw: unknown): Storage | undefined {
 		bucket,
 		region: text(s.region) || (account ? 'auto' : 'us-east-1'),
 		publicUrl,
+		...(isPrivate ? { private: true as const } : {}),
 		prefix: prefix && !prefix.endsWith('/') ? `${prefix}/` : prefix,
 		maxSize: Math.round(maxMb * 1024 * 1024)
 	};

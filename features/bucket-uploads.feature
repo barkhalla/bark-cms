@@ -92,4 +92,4 @@ Feature: Big files go to an S3-compatible bucket
       | { bucket: x, public_url: https://m.example.com }          | storage needs its bucket name, e.g. bucket: my-files                                                 |
       | { bucket: songs, public_url: https://m.example.com }      | storage needs account_id (Cloudflare R2) or endpoint, e.g. endpoint: https://s3.eu-central-1.amazonaws.com |
       | { bucket: songs, account_id: abc, public_url: https://m.example.com } | storage: account_id is the 32-character Cloudflare account ID                            |
-      | { bucket: songs, endpoint: https://s3.example.com }       | storage needs the public_url the site serves the files from, e.g. https://media.example.com          |
+      | { bucket: songs, endpoint: https://s3.example.com }       | storage needs the public_url the site serves the files from, e.g. https://media.example.com, or private: true for files the site hands out itself |
