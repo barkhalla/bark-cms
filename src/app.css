@@ -276,33 +276,33 @@ input[type='search'] {
 .editor-grid {
 	display: grid;
 	grid-template-columns: minmax(0, 1fr) 18rem;
-	grid-template-rows: auto 1fr;
 	column-gap: 2.5rem;
 	padding-top: 2rem;
 }
 
 .editor-main {
 	grid-column: 1;
-	grid-row: 1 / span 2;
+	grid-row: 1;
 	max-width: 46rem;
 	min-width: 0;
 }
 
-.editor-details,
-.editor-meta {
+.editor-side {
 	grid-column: 2;
+	grid-row: 1;
+	align-self: start;
 	padding-left: 1.5rem;
 	border-left: 1px solid var(--soft);
 }
 
-.editor-details {
-	grid-row: 1;
+/* it stays under the top bar while the fields scroll, when all of it fits (EntryForm) */
+.editor-side.stuck {
+	position: sticky;
+	top: var(--side-top, 6rem);
 }
 
-.editor-meta {
-	grid-row: 2;
+.editor-details + .editor-meta {
 	padding-top: 1.75rem;
-	align-self: start;
 }
 
 /* The details go under the fields until the editor itself has room for both:
@@ -317,10 +317,16 @@ input[type='search'] {
 		display: block;
 	}
 
-	.editor-details,
-	.editor-meta {
-		padding: 1.5rem 0 0;
+	.editor-side,
+	.editor-side.stuck {
+		position: static;
+		padding: 0;
 		border-left: 0;
+	}
+
+	.editor-side > .editor-details,
+	.editor-side > .editor-meta {
+		padding: 1.5rem 0 0;
 		border-top: 1px solid var(--soft);
 		margin-top: 0.5rem;
 	}

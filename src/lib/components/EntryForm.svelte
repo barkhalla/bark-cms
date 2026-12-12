@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
 	import { goto } from '$app/navigation';
-	import { tick } from 'svelte';
+	import { tick, type Snippet } from 'svelte';
 	import type { Field } from '#lib/server/cms/config.ts';
 	import type { MediaInfo } from '#lib/media.ts';
 	import type { SaveState } from '#lib/save-state.svelte.ts';
@@ -37,6 +37,8 @@
 		translation?: { fields: Field[]; locales: Locale[]; default: string; active: string; onlyMissing: boolean } | null;
 		/** Feature 035: for a search result's address */
 		slug?: string;
+		/** Under the details, in the same column: the file and Delete */
+		side?: Snippet;
 	}
 
 	let {
@@ -52,8 +54,38 @@
 		open = {},
 		titled = true,
 		translation = null,
-		slug
+		slug,
+		side
 	}: Props = $props();
+
+	// The column stays in view while the fields scroll, but only when all of it fits
+	// under the top bar: a taller one would hide its end until the end of the form.
+	let sideEl: HTMLElement | undefined = $state();
+	let stuck = $state(false);
+	$effect(() => {
+		const el = sideEl;
+		if (!el || translation) return;
+		const grid = el.closest<HTMLElement>('.editor-grid') ?? el;
+		const measure = () => {
+			const bar = document.querySelector<HTMLElement>('[data-bar]')?.offsetHeight ?? 0;
+			const top = bar + 24;
+			// at the end of the page the column can go no lower than the grid's end
+			const below = document.documentElement.scrollHeight - (grid.getBoundingClientRect().bottom + window.scrollY);
+			el.style.setProperty('--side-top', `${top}px`);
+			stuck = top + el.offsetHeight + Math.max(below, 24) <= window.innerHeight;
+		};
+		const watch = new ResizeObserver(measure);
+		watch.observe(el);
+		watch.observe(grid);
+		window.addEventListener('resize', measure);
+		return () => {
+			watch.disconnect();
+			window.removeEventListener('resize', measure);
+		};
+	});
+
+	// a control that belongs to another form (Delete) changes nothing in the entry
+	const ours = (e: Event) => (e.target as HTMLInputElement).form === formEl;
 
 	/** Feature 022: what the form holds, so items can be added and moved in the page */
 	const copy = () => structuredClone($state.snapshot(values)) as Values;
@@ -170,8 +202,8 @@
 	method="POST"
 	{action}
 	use:enhance={submit}
-	oninput={() => save?.changed()}
-	onchange={() => save?.changed()}
+	oninput={(e) => ours(e) && save?.changed()}
+	onchange={(e) => ours(e) && save?.changed()}
 	onclick={structure}
 	novalidate
 	enctype={hasFiles(fields) ? 'multipart/form-data' : undefined}
@@ -195,9 +227,14 @@
 			<Fields fields={mainFields} values={current} {ctx} />
 		{/if}
 	</div>
-	{#if detailFields.length}
-		<div class="editor-details" aria-label={t('entry.details')} role="group">
-			<Fields fields={detailFields} values={current} {ctx} />
+	{#if detailFields.length || side}
+		<div class="editor-side" class:stuck bind:this={sideEl} data-side>
+			{#if detailFields.length}
+				<div class="editor-details" aria-label={t('entry.details')} role="group">
+					<Fields fields={detailFields} values={current} {ctx} />
+				</div>
+			{/if}
+			{@render side?.()}
 		</div>
 	{/if}
 	</fieldset>
