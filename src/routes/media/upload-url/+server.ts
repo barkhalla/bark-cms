@@ -6,7 +6,8 @@ import type { RequestHandler } from './$types';
 /**
  * Feature 025: a one-time link to upload one file straight to the bucket,
  * for a signed-in editor (hooks.server.ts lets no one else through). The
- * browser PUTs the file there; the field then holds the file's public URL.
+ * browser PUTs the file there; the field then holds `value`: the file's public URL,
+ * or its key in a private bucket (feature 038).
  */
 export const POST: RequestHandler = async ({ request, locals }) => {
 	if (!locals.user) error(401, 'Sign in first');
@@ -19,7 +20,7 @@ export const POST: RequestHandler = async ({ request, locals }) => {
 		const bucket = await getStore(locals).bucket();
 		if (size > bucket.storage.maxSize) error(413, `The file is larger than ${Math.round(bucket.storage.maxSize / 1024 / 1024)} MB`);
 		const key = await bucket.freeKey(name);
-		return json({ ...bucket.presignPut(key, type), publicUrl: bucket.publicUrlOf(key) });
+		return json({ ...bucket.presignPut(key, type), value: bucket.valueOf(key) });
 	} catch (e) {
 		if (e instanceof ConfigError) error(409, e.message);
 		throw e;

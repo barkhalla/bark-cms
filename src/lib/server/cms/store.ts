@@ -319,7 +319,7 @@ export class ContentStore {
 				}
 				const key = await bucket.freeKey(file.name);
 				await bucket.put(key, new Uint8Array(await file.arrayBuffer()), file.type);
-				setAt(fields, out, slot.path, bucket.publicUrlOf(key));
+				setAt(fields, out, slot.path, bucket.valueOf(key));
 			} catch (e) {
 				errors[slot.path] = `${slot.label}: ${(e as Error).message}`;
 			}

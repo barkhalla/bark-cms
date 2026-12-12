@@ -9,7 +9,7 @@ export interface MediaInfo {
 	/** Feature 022: make photos smaller in the browser before they upload */
 	transform?: { quality: number; maxSize: number } | null;
 	/** Feature 025: the bucket that `storage: bucket` fields upload to */
-	bucket?: { publicUrl: string; maxSize: number } | null;
+	bucket?: { publicUrl: string; maxSize: number; private?: boolean } | null;
 }
 
 /**

@@ -27,8 +27,10 @@
 	// what the path box holds now; null = the stored value
 	let typed = $state<string | null>(null);
 	const current = $derived(typed ?? value);
-	const inBucket = $derived(!!field.bucket && !!ctx.media?.bucket && current.startsWith(`${ctx.media.bucket.publicUrl}/`));
-	const src = $derived(inBucket ? current : ctx.media ? previewSrc(current, ctx.media) : null);
+	const inBucket = $derived(!!field.bucket && !!ctx.media?.bucket && !ctx.media.bucket.private && current.startsWith(`${ctx.media.bucket.publicUrl}/`));
+	// Feature 038: a file in a private bucket is a key the browser can't load; it shows by name
+	const hidden = $derived(!!field.bucket && !!ctx.media?.bucket?.private);
+	const src = $derived(hidden ? null : inBucket ? current : ctx.media ? previewSrc(current, ctx.media) : null);
 	const audio = $derived(AUDIO.test(current));
 	const kind: Kind = $derived(
 		image ? 'image' : /audio|\.(mp3|m4a|aac|wav|ogg|oga|flac|opus)/i.test(field.accept ?? '') || AUDIO.test(value) ? 'audio' : 'any'
@@ -153,7 +155,7 @@
 				body: JSON.stringify({ name: file.name, type: file.type, size: file.size })
 			});
 			if (!res.ok) throw new Error((await res.text()).replace(/<[^>]+>/g, '').trim().slice(0, 200) || `error ${res.status}`);
-			const link = (await res.json()) as { url: string; headers: Record<string, string>; publicUrl: string };
+			const link = (await res.json()) as { url: string; headers: Record<string, string>; value: string };
 			await new Promise<void>((done, fail) => {
 				const xhr = new XMLHttpRequest();
 				xhr.open('PUT', link.url);
@@ -171,7 +173,7 @@
 			input.value = '';
 			chosen = null;
 			percent = null;
-			setPath(link.publicUrl);
+			setPath(link.value);
 			status = t('upload.sent', { name: file.name, size: mb(file.size) });
 		})().catch((err: Error) => {
 			percent = null;

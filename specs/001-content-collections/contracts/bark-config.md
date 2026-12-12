@@ -84,3 +84,17 @@ collections:
 |---|---|
 | unknown extension | `Collection "<name>": the extension must be md, json, yml or yaml` |
 | two markdown fields | only for `md`: JSON and YAML entries keep markdown fields as keys |
+
+## Added in 038
+
+```yaml
+storage:
+  bucket: feely-packs
+  private: true      # no public_url; bucket fields store the object's key
+```
+
+| Problem | Message |
+|---|---|
+| private with a public_url | `storage: a private bucket has no public_url; remove it, or remove private: true` |
+| neither | `storage needs the public_url the site serves the files from, e.g. https://media.example.com, or private: true for files the site hands out itself` |
+| private not a boolean | `storage: private must be true or false` |
