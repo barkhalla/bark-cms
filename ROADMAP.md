@@ -71,6 +71,12 @@ Decided 2026-12-11 for eldestape, whose long articles are rewritten in a branch 
 
 Done 2026-12-11: eldestape's 18 files, saved from the editor with and without JavaScript, come back byte for byte, and every text shows fully formatted. A sweep of 4,567 Markdown files (Bark's specs, the brain, every app and game, Unity's package docs) reads back byte for byte; an edited block only ever changes how it's written, never what it says.
 
+## 0.3.6
+
+### 036 · The details column needs less room to stay
+
+Asked 2026-12-12: on El Destape's articles the column scrolled away in a normal laptop window. The page's 5rem of room at the end counted as space the column needed, so it only stayed in windows about 90 px taller than it. That room is inside the editor's grid now, and the column stays as long as it fits between the top bar and the bottom of the window.
+
 ## 0.3.5
 
 ### 036 · The details column stays in view
