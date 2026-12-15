@@ -15,6 +15,12 @@ Feature: The formatted editor
     When the editor saves every entry without changing it
     Then no file has changed
 
+  @js @F045
+  Scenario: With writing patterns on, typing a letter and taking it back changes no file
+    Given writing patterns are on in "es"
+    When the editor saves every entry without changing it
+    Then no file has changed
+
   @js
   Scenario: Bold is written the way the article writes it, and only there
     When the editor opens "/posts/plain" in the browser

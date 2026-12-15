@@ -1,7 +1,7 @@
 import { stringifyLike } from './yaml-style.ts';
 import { isLang, LANG_NAMES, translate, translator, type Key, type Lang, type Params, type T } from '../../ui/index.ts';
 import { isMap, isSeq, parseDocument, type Document, type YAMLMap, type YAMLSeq } from 'yaml';
-import { CONFIG_FILE, ConfigError, DEFAULT_LOOK, RESERVED, validateConfig, type Collection, type Config, type FieldType, type Look } from './config';
+import { CONFIG_FILE, ConfigError, DEFAULT_LOOK, RESERVED, validateConfig, type Collection, type Config, type FieldType, type Look, type Writing } from './config';
 import { ConflictError, joinPath, type Change, type Expect, type Files } from './files';
 import { entrySlug, hasBody, parseEntry, serializeEntry } from './entries';
 import { slugify } from './slug';
@@ -388,6 +388,26 @@ export class SchemaEditor {
 			if (!isMap(site)) return;
 			site.delete('language');
 			if (site.items.length === 0) doc.delete('site');
+		});
+	}
+
+	// --- Writing patterns (feature 045) --------------------------------------------
+
+	/** `writing:` as given; the block goes when nothing is left in it */
+	setWriting(input: Writing, opts: SchemaOptions = {}): Promise<SchemaResult> {
+		return this.apply(opts, input.check ? 'Turn writing patterns on' : 'Change the writing patterns', (doc) => {
+			const w = topMap(doc, 'writing');
+			const set = (key: string, value: unknown, keep: boolean) => (keep ? w.set(key, doc.createNode(value)) : w.delete(key));
+			set('check', true, input.check);
+			set('language', input.language, !!input.language);
+			const off = doc.createNode(input.off) as YAMLSeq;
+			off.flow = true;
+			if (input.off.length) w.set('off', off);
+			else w.delete('off');
+			set('phrases', input.phrases.map((p) => (p.tip ? { text: p.text, tip: p.tip } : p.text)), input.phrases.length > 0);
+			const phrases = w.get('phrases');
+			if (isSeq(phrases)) for (const item of phrases.items) if (isMap(item)) item.flow = true;
+			if (w.items.length === 0) doc.delete('writing');
 		});
 	}
 

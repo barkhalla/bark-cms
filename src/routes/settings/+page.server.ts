@@ -5,7 +5,7 @@ import type { PageServerLoad } from './$types';
 // now, so the page answers "how is this site set up?" at a glance.
 export const load: PageServerLoad = async ({ locals, url }) => {
 	const store = getStore(locals);
-	const { collections, lists, media, site } = await store.config();
+	const { collections, lists, media, site, writing } = await store.config();
 	const t = await store.ui();
 	const fields = collections.reduce((n, c) => n + c.fields.length, 0);
 	const listNames = Object.keys(lists);
@@ -18,6 +18,7 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 			lists: listNames.length ? listNames.join(', ') : t('settings.summary.noLists'),
 			media: media ? `${media.folder} → ${media.url}` : t('settings.summary.noMedia'),
 			appearance: `${theme} · ${layout} · ${appearance}`,
+			writing: writing?.check ? `${t('settings.summary.writingOn')}${writing.language ? ` · ${writing.language}` : ''}` : t('settings.summary.writingOff'),
 			publishing: t(site.liveReload ? 'settings.summary.liveOn' : 'settings.summary.liveOff'),
 			raw: t('settings.summary.raw')
 		},

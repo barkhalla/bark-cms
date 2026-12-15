@@ -11,6 +11,8 @@
 	import Translations from './Translations.svelte';
 	import type { Locale } from '#lib/i18n.ts';
 	import { ui } from '#lib/ui/context.ts';
+	import WritingBox from './WritingBox.svelte';
+	import { setWriting, WritingState, type WritingConfig } from '#lib/writing/state.svelte.ts';
 
 	const { t } = ui();
 
@@ -39,6 +41,8 @@
 		slug?: string;
 		/** Under the details, in the same column: the file and Delete */
 		side?: Snippet;
+		/** Feature 045: writing patterns, when the site has them on; `file` keeps ignored marks apart */
+		writing?: { config: WritingConfig; file: string } | null;
 	}
 
 	let {
@@ -55,8 +59,14 @@
 		titled = true,
 		translation = null,
 		slug,
-		side
+		side,
+		writing = null
 	}: Props = $props();
+
+	// Feature 045: one per page, shared with every markdown field
+	// svelte-ignore state_referenced_locally
+	const writingState = writing ? new WritingState(writing.config, writing.file, translation?.locales.map((l) => l.code) ?? []) : null;
+	setWriting(writingState);
 
 	// The column stays in view while the fields scroll, but only when all of it fits
 	// under the top bar: a taller one would hide its end until the end of the form.
@@ -227,13 +237,14 @@
 			<Fields fields={mainFields} values={current} {ctx} />
 		{/if}
 	</div>
-	{#if detailFields.length || side}
+	{#if detailFields.length || side || writingState}
 		<div class="editor-side" class:stuck bind:this={sideEl} data-side>
 			{#if detailFields.length}
 				<div class="editor-details" aria-label={t('entry.details')} role="group">
 					<Fields fields={detailFields} values={current} {ctx} />
 				</div>
 			{/if}
+			{#if writingState}<WritingBox writing={writingState} />{/if}
 			{@render side?.()}
 		</div>
 	{/if}

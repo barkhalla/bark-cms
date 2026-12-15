@@ -8,6 +8,7 @@ import { liftListItem, sinkListItem, splitListItem, wrapInList } from 'prosemirr
 import { EditorState, Plugin, type Command, type Transaction } from 'prosemirror-state';
 import { Decoration, DecorationSet, EditorView } from 'prosemirror-view';
 import { parse, schema, serialize, type Style } from './markdown.ts';
+import { close, next, openAt, refresh, writingPlugin, type WritingOptions } from './writing.ts';
 
 const { nodes, marks } = schema;
 
@@ -27,6 +28,8 @@ export interface Editor {
 	setMarkdown(markdown: string): void;
 	focus(): void;
 	destroy(): void;
+	/** Feature 045: the writing patterns' tip */
+	patterns: { open(index: number): void; next(): void; close(): void; refresh(): void };
 }
 
 export type CommandName = 'strong' | 'em' | 'link' | 'unlink' | 'heading' | 'paragraph' | 'quote' | 'bullet' | 'ordered' | 'footnote' | 'undo' | 'redo';
@@ -106,7 +109,7 @@ function oneParagraph(): Plugin {
 export function createEditor(
 	host: HTMLElement,
 	markdown: string,
-	options: { label: string; inline?: boolean; onChange: (markdown: string) => void; onActive: (active: Active) => void }
+	options: { label: string; inline?: boolean; onChange: (markdown: string) => void; onActive: (active: Active) => void; writing?: WritingOptions }
 ): Editor {
 	let parsed = parse(markdown);
 	// a text that ended without a newline (a JSON value, say) keeps ending without one
@@ -164,8 +167,10 @@ export function createEditor(
 		'Shift-Tab': liftListItem(nodes.list_item)
 	});
 
+	// its key handlers (Esc, Alt+Enter) go before the editor's own
+	const writing = options.writing ? writingPlugin(options.writing) : null;
 	const make = (doc: Node) =>
-		EditorState.create({ doc, plugins: [rules, keys, keymap(baseKeymap), history(), gaps, cleanPaste(), ...(options.inline ? [oneParagraph()] : [])] });
+		EditorState.create({ doc, plugins: [...(writing ? [writing] : []), rules, keys, keymap(baseKeymap), history(), gaps, cleanPaste(), ...(options.inline ? [oneParagraph()] : [])] });
 
 	const view = new EditorView(host, {
 		state: make(parsed.doc),
@@ -221,6 +226,12 @@ export function createEditor(
 			options.onActive(activeOf(view.state));
 		},
 		focus: () => view.focus(),
-		destroy: () => view.destroy()
+		destroy: () => view.destroy(),
+		patterns: {
+			open: (index) => (openAt(view, index), view.focus()),
+			next: () => (next(view), view.focus()),
+			close: () => close(view),
+			refresh: () => refresh(view)
+		}
 	};
 }

@@ -1,12 +1,14 @@
-# 045 · Writing check
+# 045 · Writing patterns
 
-Issue #80. While someone writes in a `markdown` field, Bark marks passages that read like generic AI prose, each with a one-line tip. **Bark points at patterns; the writer decides.** It never rewrites, never scores a text as "AI", never blocks a save, and never claims to detect AI.
+Issue #80. While someone writes in a `markdown` field, Bark underlines the phrases readers skim past ("It's not X, it's Y", "In today's world…", lists of three) and says what to do instead. **Bark points at patterns; the writer decides.** It never rewrites, never scores a text, never blocks a save, and never claims to detect AI: the same patterns show up in AI drafts and in people's own writing (see Calibration).
+
+Names: *Writing patterns* · *Patrones de escritura* · *Schreibmuster*. It runs in the browser: no AI service, no key, nothing leaves the site.
 
 Designs: https://claude.ai/artifact/MRBqP42pZ8zjPL4B91EYmo (editor, phone, tip styles, the Writing box, Settings, the pattern table).
 
 ## Why
 
-031 was built for a site whose long articles are being rewritten so they don't read like AI. Per 1,000 words, «no es X, sino Y» appeared 6.5–12.6 times in the AI-shaped drafts and about 0 times in the author's own earlier writing. A writer can't see these habits while typing; an editor can show them.
+A writer can't see their own patterns while typing; an editor can show them. 031 was built for a site whose AI-made articles were being rewritten; «no es X, sino Y» was the pattern that gave them away.
 
 ## Decisions (2026-12-15)
 
@@ -21,7 +23,7 @@ Designs: https://claude.ai/artifact/MRBqP42pZ8zjPL4B91EYmo (editor, phone, tip s
 
 1. **Marks in the text** of every `markdown` field, rich editor only. They are ProseMirror decorations: the saved Markdown is byte-identical, and 031's round-trip fixtures must still pass.
 2. **The tip** opens on click or tap on a mark, or with **Alt+Enter** while the cursor is in one. **Esc** closes it, typing closes it. **Next ›** moves the cursor to the next mark in the document and opens its tip; at the end it wraps to the first. **Ignore here** hides that one mark for this writer (kept in the browser by file, pattern and the marked text, so an edit to the text brings it back).
-3. **The Writing box** in the details column: an "on" switch, "**7 marks** in 92 words · 10.7 per 1,000", and one row per pattern with its count. Opening a row shows the tip and the marked places as buttons that jump there. States: off for you, reading (skeleton while the editor loads), no marks ("A clean check doesn't mean a text is good…"), marks. Under the list: *Patterns, not proof. You decide what stays.*
+3. **The Writing patterns box** in the details column: an "on" switch, "**7 marks** in 92 words · 10.7 per 1,000", and one row per pattern with its count. Opening a row shows the tip and the marked places as buttons that jump there. States: off for you, reading (skeleton while the editor loads), no marks ("A clean check doesn't mean a text is good…"), marks. Under the list: *Patterns, not proof. You decide what stays.*
 4. **No JavaScript:** the plain text box as today, no check.
 
 ## Configuration
@@ -36,11 +38,11 @@ writing:
     - { text: experiencia única, tip: Di qué la hace única. }
 ```
 
-Settings → **Writing** (between Appearance and Publishing): the switch, the language, a checkbox per rule, and the site's phrases as a text box (one per line; a line starting with `=` is the tip for the phrase above). Invalid values stop the configuration with a message, as elsewhere.
+Settings → **Writing patterns** (between Appearance and Publishing): the switch, the language, a checkbox per rule, and the site's phrases as a text box (one per line; a line starting with `=` is the tip for the phrase above). Invalid values stop the configuration with a message, as elsewhere.
 
 ## The rules
 
-One data file per language under `src/lib/writing/rules/`, plus measured rules shared by all. Each rule: `id`, `name` and `tip` per language, and either phrases/patterns or a function. Phrases match whole words, case-insensitively, typographic and straight quotes alike.
+The phrase lists per language and the tips are in `src/lib/writing/rules.ts`; the measured rules are shared by all. Each rule: `id`, `name` and `tip` per language, and either phrases/patterns or a function. Phrases match whole words, case-insensitively, typographic and straight quotes alike.
 
 | id | Pattern | es | en | de | Tip |
 |---|---|---|---|---|---|
@@ -69,8 +71,8 @@ Tips never suggest inventing anything: no fake anecdotes, no typos added to look
 
 ## How it's built
 
-- `src/lib/writing/`: `analyze(text, lang, options) → { marks: { from, to, rule }[], words }`, plain functions with no editor or server code, so the editor and `bark check` share them.
-- The editor plugin sits next to `gaps` in `src/lib/richtext/editor.ts`: it maps each text block to plain text and back to document positions, re-analyses only changed blocks (the document-wide rules, `triad` and `ending-repeats`, after a 300 ms pause), and draws decorations. The tip and the Writing box are Svelte components; the editor tells the box about marks through a small store.
+- `src/lib/writing/`: `analyze(blocks, lang, options) → { marks: { block, from, to, rule }[], words }`, plain functions with no editor or server code, so the editor, the tests and a later `bark check` share them. A phrase inside quotation marks is an example, not a use, and isn't marked.
+- `src/lib/richtext/writing.ts`, a ProseMirror plugin: it maps each text block to plain text and back to document positions, analyses the document on each change, or for texts over about 1,500 words moves the marks along and looks again after a 250 ms pause (7,000 words take about 20 ms), and draws decorations. The tip is part of `MarkdownField`; the Writing patterns box (`WritingBox`) reads a `WritingState` the entry form shares with every markdown field. Ignored marks and the writer's switch are kept in `localStorage`.
 - Turned on per field by the server (`writing.check` and the entry's language), so nothing loads for sites without it.
 
 ## Requirements
@@ -84,13 +86,19 @@ Tips never suggest inventing anything: no fake anecdotes, no typos added to look
 - FR-4507 With JavaScript off, the text box works as before.
 - FR-4508 (follow-up, if time allows) `bark check` prints the counts as notes, never errors.
 
+## Calibration (2026-12-15)
+
+Test texts in `features/fixtures/writing/<lang>/<set>/`, used with permission: El Destape (es; its PacoCMS versions and its current ones are both AI-made), manuelsanchezdev.com (en; posts before August 2026 are the author's own, later ones were made with Claude and the clarity skill), and unedited AI drafts in es, en and de. German writing by a person was checked locally only and is not in the repository. `node --import tsx scripts/writing-calibrate.ts` prints the rates.
+
+Marks per 1,000 words: AI drafts 2.7–4.5, the author's own English 3.1, AI cleaned with clarity 2.1–2.7, German by a person 3.6. **No set of rules separates AI from human writing** here, so the check is framed as patterns, not detection. `triad` first marked 7 per 1,000 words of human writing (any list counted); it now counts only lists of three lower-case single words, not after "such as/como/wie", and only when they come back (3+ in the text, 3 per 1,000 words).
+
 ## Gate
 
 - Every existing round-trip fixture still passes.
-- **Test texts** in `features/fixtures/writing/<lang>/{ai,human}/`: the AI-shaped drafts must average at least 8 marks per 1,000 words; the human texts at most 2, and no single human text over 4. A rule that pushes the human texts over that is changed or cut before release.
+- On careful writing (the author's own, and AI cleaned with clarity) the average stays at about 4 marks per 1,000 words or fewer, so a text never looks covered in underlines.
+- A sample of each rule's marks is read; a rule where more than 1 in 5 marks are wrong is fixed or cut.
 - The browser tests: marks appear, a tip opens by click and Alt+Enter, Next walks, Ignore hides, the box counts and jumps, the switch hides, the phone sheet, no-JS.
 
-## Open
+## Demo
 
-- **The test texts.** Best: the real site's AI-shaped drafts and the author's earlier articles, but they would be public in this repository. Otherwise Bark writes its own samples (weaker). Needs Manuel's answer before calibration.
-- Measured thresholds are first guesses until the test texts are in.
+Both example sites turn it on (`writing.check: true`) and add one sample post with a few patterns, so a visitor who tries the CMS sees the underlines and a tip at once.

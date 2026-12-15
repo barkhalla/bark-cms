@@ -1,6 +1,7 @@
 import { parse } from 'yaml';
 import { isLang, LANGS, type Lang } from '../../ui/index.ts';
 import type { Files } from './files';
+import { RULE_IDS, WRITING_LANGS, type WritingLang } from '../../writing/rules.ts';
 
 export const FIELD_TYPES = [
 	'string',
@@ -225,6 +226,17 @@ export interface Config {
 	storage?: Storage;
 	/** Feature 012: settings that concern the site; feature 015: how Bark looks */
 	site: Site;
+	/** Feature 045: writing patterns */
+	writing?: Writing;
+}
+
+/** Feature 045 */
+export interface Writing {
+	check: boolean;
+	/** the content's language; null = only the measured rules */
+	language: WritingLang | null;
+	off: string[];
+	phrases: { text: string; tip?: string }[];
 }
 
 /** Feature 015 */
@@ -281,6 +293,7 @@ export function validateConfig(raw: unknown): Config {
 	const site = validateSite((raw as { site?: unknown }).site);
 	const i18n = validateI18n((raw as { i18n?: unknown }).i18n);
 	const storage = validateStorage((raw as { storage?: unknown }).storage);
+	const writing = validateWriting((raw as { writing?: unknown }).writing);
 
 	const names = new Set<string>();
 	const collections = list.map((c: Record<string, unknown>): Collection => {
@@ -381,8 +394,40 @@ export function validateConfig(raw: unknown): Config {
 		site,
 		...(media ? { media } : {}),
 		...(i18n ? { i18n } : {}),
-		...(storage ? { storage } : {})
+		...(storage ? { storage } : {}),
+		...(writing ? { writing } : {})
 	};
+}
+
+/** Feature 045: what an entry page needs, or null when the site has writing patterns off */
+export function writingFor(config: Config, file: string) {
+	const w = config.writing;
+	return w?.check ? { config: { language: w.language, off: w.off, phrases: w.phrases }, file } : null;
+}
+
+/** Feature 045: `writing: { check, language, off, phrases }` */
+function validateWriting(raw: unknown): Writing | undefined {
+	if (raw === undefined || raw === null) return undefined;
+	if (typeof raw !== 'object' || Array.isArray(raw)) throw new ConfigError('writing must be a group of settings (check, language, off, phrases)');
+	const w = raw as { check?: unknown; language?: unknown; off?: unknown; phrases?: unknown };
+	if (w.check !== undefined && typeof w.check !== 'boolean') throw new ConfigError('writing.check must be true or false');
+	if (w.language != null && !(WRITING_LANGS as readonly unknown[]).includes(w.language)) {
+		throw new ConfigError(`writing.language must be ${WRITING_LANGS.join(', ')}`);
+	}
+	if (w.off != null && !Array.isArray(w.off)) throw new ConfigError('writing.off must be a list of pattern names');
+	const off = ((w.off as unknown[]) ?? []).map(String);
+	const unknown = off.find((id) => !(RULE_IDS as readonly string[]).includes(id));
+	if (unknown) throw new ConfigError(`writing.off: "${unknown}" is not a pattern. Use ${RULE_IDS.filter((r) => r !== 'own').join(', ')}`);
+	if (w.phrases != null && !Array.isArray(w.phrases)) throw new ConfigError('writing.phrases must be a list');
+	const phrases = ((w.phrases as unknown[]) ?? []).map((p) => {
+		if (typeof p === 'string' && p.trim()) return { text: p.trim() };
+		const o = p as { text?: unknown; tip?: unknown };
+		if (o && typeof o === 'object' && typeof o.text === 'string' && o.text.trim()) {
+			return { text: o.text.trim(), ...(typeof o.tip === 'string' && o.tip.trim() ? { tip: o.tip.trim() } : {}) };
+		}
+		throw new ConfigError('Each of writing.phrases is a phrase, or { text, tip }');
+	});
+	return { check: w.check === true, language: (w.language as WritingLang) ?? null, off, phrases };
 }
 
 interface Ctx {
