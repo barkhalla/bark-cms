@@ -8,6 +8,7 @@ import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from '
 import { createServer } from 'node:http';
 import { basename, dirname, join, relative, resolve, sep } from 'node:path';
 import { createInterface } from 'node:readline/promises';
+import { fileURLToPath } from 'node:url';
 import YAML from 'yaml';
 
 const GITHUB_WEB = process.env.BARK_GITHUB_WEB || 'https://github.com'; // tests point both at a fake
@@ -15,6 +16,8 @@ const GITHUB_API = process.env.BARK_GITHUB_API || 'https://api.github.com';
 const SKIP = new Set(['node_modules', '.git', 'dist', 'build', '.astro', '.svelte-kit', '.netlify', '.vercel', '.next', '.vscode', 'coverage']);
 const DATA_DIRS = /^(content|data|i18n|locales?|lang|langs|translations|messages)$/i;
 const NAME = /^[A-Za-z0-9_-]+$/;
+// Feature 050: the site gets the Bark that ran init, by its release tag
+const VERSION = JSON.parse(readFileSync(fileURLToPath(new URL('../package.json', import.meta.url)), 'utf8')).version;
 
 export class InitError extends Error {}
 
@@ -324,12 +327,17 @@ export function starterConfig(root) {
 
 // --- package.json --------------------------------------------------------------
 
-export function addToPackage(pkg, { content, base, out, host = 'netlify' }) {
+export function addToPackage(pkg, { content, base, out, host = 'netlify', version = VERSION }) {
 	const changes = [];
-	pkg.devDependencies ??= {};
-	if (!pkg.dependencies?.['bark-cms'] && !pkg.devDependencies['bark-cms']) {
-		pkg.devDependencies['bark-cms'] = 'github:barkhalla/bark-cms';
-		changes.push('added bark-cms to devDependencies');
+	const notes = [];
+	const kept = pkg.dependencies?.['bark-cms'] ?? pkg.devDependencies?.['bark-cms'];
+	if (kept) {
+		notes.push(`kept bark-cms as it is (${kept})`);
+		if (!String(kept).includes('#')) notes.push(`it has no release tag, so installs follow main; pin one with #v${version}`);
+	} else {
+		pkg.devDependencies ??= {};
+		pkg.devDependencies['bark-cms'] = `github:barkhalla/bark-cms#v${version}`;
+		changes.push(`added bark-cms to devDependencies, pinned to v${version}`);
 	}
 	pkg.scripts ??= {};
 	if (!pkg.scripts.cms) {
@@ -347,7 +355,7 @@ export function addToPackage(pkg, { content, base, out, host = 'netlify' }) {
 		pkg.scripts.build = `${pkg.scripts.build} && ${build}`;
 		changes.push(`"build" now also runs: ${build}`);
 	}
-	return changes;
+	return { changes, notes };
 }
 
 // --- the GitHub App --------------------------------------------------------------
@@ -508,11 +516,12 @@ export async function init(project, flags) {
 
 		// 2. package.json, with its own indentation
 		const indent = readFileSync(pkgFile, 'utf8').match(/^[ \t]+(?=")/m)?.[0] ?? '  ';
-		const changes = addToPackage(pkg, { content, base, out, host });
+		const { changes, notes } = addToPackage(pkg, { content, base, out, host });
 		if (changes.length) {
 			writeFileSync(pkgFile, `${JSON.stringify(pkg, null, indent)}\n`);
 			console.log(`\n✓ package.json: ${changes.join('; ')}`);
 		}
+		if (notes.length) console.log(`${changes.length ? '' : '\n'}  package.json: ${notes.join('; ')}`);
 		const ignore = join(project, '.gitignore');
 		const folder = HOSTS[host].ignore;
 		const ignored = new RegExp(`^/?${folder?.replace('.', '\\.')}/?$`, 'm');

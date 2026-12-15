@@ -92,3 +92,35 @@ Feature: bark init sets Bark up in a project
     And it prints "fake-client-secret"
     And it prints "SESSION_SECRET"
     And no file in the project contains "fake-client-secret"
+
+  @F050
+  Scenario: Bark is pinned to the version that ran init
+    When the developer runs "bark init --yes --no-install --skip-github --repo owner/portfolio --site https://example.com"
+    Then the command succeeds
+    And the project's devDependencies have "bark-cms" at "github:barkhalla/bark-cms#v<version>"
+    And it prints "added bark-cms to devDependencies, pinned to v<version>"
+
+  @F050
+  Scenario: A pinned Bark that is already there is kept
+    Given the project file "package.json" contains:
+      """
+      { "name": "portfolio", "scripts": { "build": "astro build" }, "dependencies": { "astro": "^4.0.0", "bark-cms": "github:barkhalla/bark-cms#v0.3.0" } }
+      """
+    When the developer runs "bark init --yes --no-install --skip-github --repo owner/portfolio --site https://example.com"
+    Then the command succeeds
+    And the project's dependencies have "bark-cms" at "github:barkhalla/bark-cms#v0.3.0"
+    And the project's devDependencies have no "bark-cms"
+    And it prints "kept bark-cms as it is (github:barkhalla/bark-cms#v0.3.0)"
+    And it doesn't print "installs follow main"
+
+  @F050
+  Scenario: An unpinned Bark that is already there is kept, and init says how to pin it
+    Given the project file "package.json" contains:
+      """
+      { "name": "portfolio", "scripts": { "build": "astro build" }, "devDependencies": { "bark-cms": "github:barkhalla/bark-cms" } }
+      """
+    When the developer runs "bark init --yes --no-install --skip-github --repo owner/portfolio --site https://example.com"
+    Then the command succeeds
+    And the project's devDependencies have "bark-cms" at "github:barkhalla/bark-cms"
+    And it prints "kept bark-cms as it is (github:barkhalla/bark-cms)"
+    And it prints "it has no release tag, so installs follow main; pin one with #v<version>"
