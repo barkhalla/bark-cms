@@ -11,6 +11,10 @@
 </p>
 
 <p align="center">
+  <a href="https://bark.barkhallastudios.com"><b>bark.barkhallastudios.com</b></a> · <a href="https://bark-cms-vercel.vercel.app/admin/auth/demo">Try the demo</a>
+</p>
+
+<p align="center">
   <a href="https://github.com/barkhalla/bark-cms/releases/latest"><img src="https://img.shields.io/github/v/release/barkhalla/bark-cms?color=111111&label=release" alt="Latest release"></a>
   <a href="LICENSE"><img src="https://img.shields.io/github/license/barkhalla/bark-cms?color=111111" alt="License: MIT"></a>
   <a href="https://github.com/barkhalla/bark-cms/issues"><img src="https://img.shields.io/github/issues/barkhalla/bark-cms?color=111111" alt="Open issues"></a>

@@ -1,6 +1,6 @@
 # Bark's website
 
-The landing page for Bark (spec [048](../specs/048-website/spec.md)): SvelteKit 3, prerendered to plain files in `build/`.
+The landing page for Bark at https://bark.barkhallastudios.com (spec [048](../specs/048-website/spec.md)): SvelteKit 3, prerendered to plain files in `build/`.
 
 ```sh
 cd website
@@ -10,6 +10,8 @@ npm run build    # writes build/
 ```
 
 ## Deploying
+
+The site lives at `bark.barkhallastudios.com`: add that domain to the project, and a CNAME record from `bark` to the host's address. The canonical link and the social preview image (`static/og.png`, 1200 × 630) name this address; change them in `src/routes/+page.svelte` if it moves.
 
 Create a Netlify or Vercel project from this repository and set **Base directory** (Netlify) or **Root Directory** (Vercel) to `website`. `netlify.toml` and `vercel.json` in this folder do the rest, and skip builds when nothing in `website/` changed.
 

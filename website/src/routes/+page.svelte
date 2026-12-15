@@ -8,7 +8,11 @@
 
 	let { data }: PageProps = $props();
 
+	const SITE = 'https://bark.barkhallastudios.com';
 	const DEMO = 'https://bark-cms-vercel.vercel.app/admin/auth/demo';
+	const TITLE = 'Bark · the CMS that writes to your Git repository';
+	const DESCRIPTION =
+		'Bark is an open-source CMS for sites whose content lives in Git. Editors fill in forms; Bark saves every change as Markdown in your repository and lives on your site, under /admin.';
 	const DOCS = `${REPO_URL}#readme`;
 	const CACHE = 'bark-latest-release';
 
@@ -59,11 +63,18 @@
 </script>
 
 <svelte:head>
-	<title>Bark · the CMS that writes to your Git repository</title>
-	<meta
-		name="description"
-		content="Bark is an open-source CMS for sites whose content lives in Git. Editors fill in forms; Bark saves every change as Markdown in your repository and lives on your site, under /admin."
-	/>
+	<title>{TITLE}</title>
+	<meta name="description" content={DESCRIPTION} />
+	<link rel="canonical" href="{SITE}/" />
+	<meta property="og:type" content="website" />
+	<meta property="og:url" content="{SITE}/" />
+	<meta property="og:title" content={TITLE} />
+	<meta property="og:description" content={DESCRIPTION} />
+	<meta property="og:image" content="{SITE}/og.png" />
+	<meta property="og:image:width" content="1200" />
+	<meta property="og:image:height" content="630" />
+	<meta property="og:image:alt" content="Edit the site. Bark writes the commit. Beside it, Bark's journal list in the Classic theme." />
+	<meta name="twitter:card" content="summary_large_image" />
 	<meta name="theme-color" content="#ffffff" />
 	<link rel="preload" as="image" href="/media/hero-poster.webp" />
 </svelte:head>
