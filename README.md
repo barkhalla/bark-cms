@@ -11,6 +11,7 @@
 </p>
 
 <p align="center">
+  <a href="https://github.com/barkhalla/bark-cms/releases/latest"><img src="https://img.shields.io/github/v/release/barkhalla/bark-cms?color=111111&label=release" alt="Latest release"></a>
   <a href="LICENSE"><img src="https://img.shields.io/github/license/barkhalla/bark-cms?color=111111" alt="License: MIT"></a>
   <a href="https://github.com/barkhalla/bark-cms/issues"><img src="https://img.shields.io/github/issues/barkhalla/bark-cms?color=111111" alt="Open issues"></a>
   <a href="https://github.com/barkhalla/bark-cms/discussions"><img src="https://img.shields.io/github/discussions/barkhalla/bark-cms?color=111111" alt="Discussions"></a>
@@ -38,7 +39,8 @@
 - **Fields for real sites.** Text, numbers, dates, yes/no, colors, choices (with lists shared across collections), references to other entries, groups, repeating items, and pages built from sections. Markdown is edited as formatted text, and saving an unchanged text gives back the same bytes.
 - **Images, audio and big files.** Upload, choose from Media, or drop a file on the field. An upload and the entry that uses it go in one commit, photos can be made smaller in the browser first, audio gets a player with its waveform, and big files can go to an S3 or R2 bucket.
 - **A list you can scan.** Miniatures, badges such as "Draft", and filters that stay chosen while you work.
-- **More than one language.** Pages can hold their text in several languages, and Bark's own interface speaks English, German and Spanish.
+- **More than one language.** Pages can hold their text in several languages, side by side. Arabic, Hebrew and Persian are typed right to left, and Bark's own interface speaks English, German and Spanish.
+- **Writing patterns (experimental).** Bark can underline the phrases readers skim past ("In today's world…", «no es X, sino Y») in English, Spanish and German, with a tip for each. It runs in the browser, with no AI service, and never changes what's saved.
 - **Made for teams.** Bark shows who else is editing an entry, and a save that would overwrite someone else's says who saved in between.
 - **Works without JavaScript, and on a phone.** Every form is a plain HTML form; JavaScript only adds comfort. Light and dark themes follow the computer.
 - **Live reload for your site.** Tick one box in Settings, and open pages reload once the deploy with an editor's change is live.
@@ -66,12 +68,16 @@
   <img src="docs/images/phones.webp" alt="Bark on a phone: the list of articles, and a song with its cover and audio player" width="560">
 </p>
 
+## Try it
+
+The example site, a set of guides to Bark written in Bark, has a demo anyone can open: [try the CMS](https://bark-cms-vercel.vercel.app/admin/auth/demo). No sign-in: you edit, upload and change Settings on your own copy of the content, and nothing reaches the site or its repository. Any site can turn the same demo on (`site.demo: true`).
+
 ## Get started
 
 You need Node.js 22 or newer and a site that can read Markdown files at build time.
 
 ```bash
-npm i -D github:barkhalla/bark-cms#v0.3.4
+npm i -D github:barkhalla/bark-cms#v0.4.5
 
 npx bark dev   --content src/content     # edit locally at http://localhost:5173, no sign-in
 npx bark check --content src/content     # validate the content, e.g. in CI
@@ -93,7 +99,7 @@ Bark installs straight from this repository; there's no npm package yet. Pin a [
 
 ## Documentation
 
-- [Configuration](docs/configuration.md): `bark.config.yml`, field types, sections, badges, languages, images and files, live reload
+- [Configuration](docs/configuration.md): `bark.config.yml`, field types, sections, badges, languages and right-to-left text, writing patterns, images and files, live reload, the demo
 - [Deploying](docs/deploying.md): the `bark` command, GitHub sign-in, Netlify, Vercel, AWS Amplify, a Node server, versions
 - [Security](docs/security.md): what Bark protects, and what your site must do
 - [Roadmap](ROADMAP.md): what's built and what's next
