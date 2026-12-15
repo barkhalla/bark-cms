@@ -2,7 +2,7 @@ import { error, fail, redirect } from '@sveltejs/kit';
 import { formToUploads, formToValues, structureOp } from '#lib/server/cms/index.ts';
 import { defaultValues } from '#lib/structures.ts';
 import { getStore, mediaInfo } from '#lib/server/store.ts';
-import { writingFor } from '#lib/server/cms/config.ts';
+import { contentLanguageOf, writingFor } from '#lib/server/cms/config.ts';
 import { contentLang } from '#lib/direction.ts';
 import type { Actions, PageServerLoad } from './$types';
 import { resolve } from '$app/paths';
@@ -15,7 +15,7 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 	const withChoices = await store.withChoices(collection);
 	// Feature 022: a new entry starts from the defaults
 	return { collection: withChoices, media: await mediaInfo(store), values: defaultValues(withChoices.fields), writing: writingFor(await store.config(), `${collection.name}/new`),
-		content: contentLang((await store.config()).site.contentLanguage)
+		content: contentLang(contentLanguageOf((await store.config()).site))
 	};
 };
 

@@ -98,7 +98,7 @@ The steps are the same on Netlify, Vercel, Amplify and your own server; only whe
 
 If the public site is built from the content repo, every save in Bark is a commit, so the host rebuilds the site automatically.
 
-**Updates.** Admins see which Bark the site runs next to their name. When a newer release is out, an **Update available** button says how to update: change `bark-cms` in the site's `package.json` to the new tag, for example `github:barkhalla/bark-cms#v0.4.5`, and deploy. Bark asks GitHub for its latest release at most every few hours; if GitHub can't be reached, nothing shows. To turn the check off, set `BARK_RELEASES_URL` to `off`.
+**Updates.** Admins see which Bark the site runs next to their name. When a newer release is out, an **Update available** button says how to update: change `bark-cms` in the site's `package.json` to the new tag, for example `github:barkhalla/bark-cms#v0.4.6`, and deploy. Bark asks GitHub for its latest release at most every few hours; if GitHub can't be reached, nothing shows. To turn the check off, set `BARK_RELEASES_URL` to `off`.
 
 **Who is editing.** When someone opens an entry, the others see their avatar on it and get it read-only, with "Edit anyway". It is a hint, not a lock: a refused save is still what stops two people from overwriting each other. Where Bark keeps it:
 
@@ -177,4 +177,4 @@ Bark follows semver for the file format: `bark.config.yml` plus the Markdown fil
 - `0.2.0`, `0.3.0` …: may change the file format. Read the release notes before updating a site.
 - `1.0.0`: the format is declared stable. From then on only a major release may break sites.
 
-Pin a version with a [release](https://github.com/barkhalla/bark-cms/releases) tag, e.g. `github:barkhalla/bark-cms#v0.4.5`. Releasing: the version in `package.json` goes up in the pull request (Bark compares it with the latest tag), and once that is merged, a GitHub release named after the tag (`v0.4.5`) is made on the merged commit.
+Pin a version with a [release](https://github.com/barkhalla/bark-cms/releases) tag, e.g. `github:barkhalla/bark-cms#v0.4.6`. Releasing: the version in `package.json` goes up in the pull request (Bark compares it with the latest tag), and once that is merged, a GitHub release named after the tag (`v0.4.6`) is made on the merged commit.

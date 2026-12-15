@@ -260,7 +260,7 @@ export interface Site extends Look {
 	demo: boolean;
 	/** Feature 029: Bark's interface language for everyone (null = each person's browser, English when Bark doesn't have it) */
 	language: Lang | null;
-	/** Feature 046: the language the content is written in, when the site has one (`ar`, `he`, `es`…); null = unknown */
+	/** Feature 046: the language the content is written in (`ar`, `he`, `es`…), as written in the file; null = not set, so English (feature 047) */
 	contentLanguage: string | null;
 }
 
@@ -400,6 +400,10 @@ export function validateConfig(raw: unknown): Config {
 		...(writing ? { writing } : {})
 	};
 }
+
+/** Feature 047: the content's language, English when the site doesn't say */
+export const DEFAULT_CONTENT_LANGUAGE = 'en';
+export const contentLanguageOf = (site: Site) => site.contentLanguage ?? DEFAULT_CONTENT_LANGUAGE;
 
 /** Feature 045: what an entry page needs, or null when the site has writing patterns off */
 export function writingFor(config: Config, file: string) {

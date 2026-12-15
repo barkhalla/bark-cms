@@ -71,6 +71,12 @@ Decided 2026-12-11 for eldestape, whose long articles are rewritten in a branch 
 
 Done 2026-12-11: eldestape's 18 files, saved from the editor with and without JavaScript, come back byte for byte, and every text shows fully formatted. A sweep of 4,567 Markdown files (Bark's specs, the brain, every app and game, Unity's package docs) reads back byte for byte; an edited block only ever changes how it's written, never what it says.
 
+## 0.4.6
+
+### 047 · The content language in Settings
+
+Settings → Appearance → Content language picks the language the content is written in, from a list of 18 shown by their own names (العربية · ar) or as any code under "Another language…". English is the default: without `site.content_language`, fields get `lang="en" dir="ltr"` instead of `dir="auto"`. See `specs/047-content-language/`.
+
 ## 0.4.5
 
 ### 046 · Content written right to left

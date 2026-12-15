@@ -59,7 +59,8 @@ Feature: Content written right to left, in the browser
     Then the formatted text is written "rtl" in "ar"
     And the text has a formatting toolbar
 
-  Scenario: Without a content language, each field finds its own direction
+  @F047
+  Scenario: Without a content language, the fields are English, left to right
     Given the configuration file contains:
       """
       collections:
@@ -78,8 +79,8 @@ Feature: Content written right to left, in the browser
       Text.
       """
     When the editor opens "/posts/hello" in the browser
-    Then the "Title" field finds its own direction
-    And the "Summary" field finds its own direction
+    Then the "Title" field is written "ltr" in "en"
+    And the "Summary" field is written "ltr" in "en"
 
   Scenario: In a page in English and Arabic, each column has its own direction
     Given the configuration file contains:
@@ -115,3 +116,20 @@ Feature: Content written right to left, in the browser
     And the content is written in "ar"
     When the editor saves every entry without changing it
     Then no file has changed
+
+  @F047
+  Scenario: Settings → Appearance takes a language that isn't in the list
+    Given the configuration file contains:
+      """
+      collections:
+        - { name: posts, label: Posts, folder: posts, fields: [{ name: title, label: Title, type: string }] }
+      """
+    When the editor opens "/settings/appearance" in the browser
+    Then the content language shows "English · en"
+    When they choose "Another language…" as the content language, type "ku-Arab" and save it
+    Then the configuration file starts with:
+      """
+      site:
+        content_language: ku-Arab
+      """
+    And the content language shows "Another language…" with "ku-Arab"

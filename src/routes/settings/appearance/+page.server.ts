@@ -1,4 +1,4 @@
-import { APPEARANCES, DEFAULT_LOOK, LAYOUTS, THEMES } from '#lib/server/cms/config.ts';
+import { APPEARANCES, contentLanguageOf, DEFAULT_LOOK, LAYOUTS, THEMES } from '#lib/server/cms/config.ts';
 import { finish, getSchemaEditor, readForm } from '#lib/server/settings.ts';
 import { getStore } from '#lib/server/store.ts';
 import { resolve } from '$app/paths';
@@ -7,8 +7,12 @@ import type { Actions, PageServerLoad } from './$types';
 
 // Feature 015, on its own page since feature 020
 export const load: PageServerLoad = async ({ url, locals }) => {
-	const { site } = await getStore(locals).config();
+	const config = await getStore(locals).config();
+	const { site } = config;
 	return {
+		/** Feature 047: English when the site doesn't say; a page in several languages uses its own codes */
+		contentLanguage: contentLanguageOf(site),
+		translated: !!config.i18n,
 		version: await getSchemaEditor(locals).version(),
 		look: { theme: site.theme, appearance: site.appearance, layout: site.layout },
 		language: site.language,
@@ -32,5 +36,14 @@ export const actions: Actions = {
 		const value = get('language');
 		const result = await getSchemaEditor(locals).setLanguage(isLang(value) ? value : null, opts);
 		return finish(result, `${resolve('/settings/appearance')}?saved=1`, 'saveLanguage');
+	},
+
+	/** Feature 047: the language the content is written in; "other" takes the code typed beside it */
+	saveContentLanguage: async ({ request, locals }) => {
+		const { get, opts } = await readForm(request);
+		const picked = get('content_language') ?? '';
+		const code = (picked === 'other' ? (get('content_language_other') ?? '') : picked).trim();
+		const result = await getSchemaEditor(locals).setContentLanguage(code, opts);
+		return finish(result, `${resolve('/settings/appearance')}?saved=1`, 'saveContentLanguage');
 	}
 };

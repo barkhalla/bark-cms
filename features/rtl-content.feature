@@ -40,3 +40,46 @@ Feature: Content written right to left
         - { name: posts, label: Posts, folder: posts, fields: [{ name: title, type: string }] }
       """
     Then writing patterns check "posts/hello" in "es"
+
+  @F047
+  Scenario: Without a content language, the content is English
+    Given the configuration file contains:
+      """
+      writing:
+        check: true
+      collections:
+        - { name: posts, label: Posts, folder: posts, fields: [{ name: title, type: string }] }
+      """
+    Then the content language is "en"
+    And writing patterns check "posts/hello" with only the measured patterns
+
+  @F047
+  Scenario: Settings → Appearance writes the content language, and English takes it out
+    Given the configuration file contains:
+      """
+      collections:
+        - { name: posts, label: Posts, folder: posts, fields: [{ name: title, type: string }] }
+      """
+    And the editor has the settings open
+    When they save the content language "ar"
+    Then the configuration file starts with:
+      """
+      site:
+        content_language: ar
+      """
+    When they save the content language "en"
+    Then the configuration file starts with:
+      """
+      collections:
+      """
+
+  @F047
+  Scenario: A language code that isn't one is refused
+    Given the configuration file contains:
+      """
+      collections:
+        - { name: posts, label: Posts, folder: posts, fields: [{ name: title, type: string }] }
+      """
+    And the editor has the settings open
+    When they save the content language "arabic!"
+    Then the save is refused because "arabic!" is not a language code

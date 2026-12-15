@@ -26,3 +26,16 @@ export function dirOf(code: string | null | undefined): Dir {
 export function contentLang(code: string | null | undefined): ContentLang {
 	return code ? { lang: code, dir: dirOf(code) } : { dir: 'auto' };
 }
+
+/** Feature 047: the languages Settings offers for the content; any other code goes in "Another language" */
+export const CONTENT_LANGS = ['en', 'es', 'de', 'fr', 'it', 'pt', 'nl', 'pl', 'tr', 'ru', 'uk', 'ar', 'he', 'fa', 'ur', 'ja', 'zh', 'ko'] as const;
+
+/** A language's name in that language: `ar` → العربية; the code itself when the browser doesn't know it */
+export function nativeName(code: string): string {
+	try {
+		const name = new Intl.DisplayNames([code], { type: 'language' }).of(code);
+		return name ? name.charAt(0).toLocaleUpperCase(code) + name.slice(1) : code;
+	} catch {
+		return code;
+	}
+}

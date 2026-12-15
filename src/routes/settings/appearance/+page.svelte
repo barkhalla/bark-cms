@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { LANGS, LANG_NAMES } from '#lib/ui/index.ts';
+	import { CONTENT_LANGS, dirOf, nativeName } from '#lib/direction.ts';
 	import { ui } from '#lib/ui/context.ts';
 	import type { PageProps } from './$types';
 
@@ -7,6 +8,10 @@
 	const { t } = ui();
 
 	const errorFor = (action: string) => (form?.action === action ? form.error : undefined);
+	// Feature 047: a code that isn't in the list shows as "Another language", typed out
+	const listed = $derived((CONTENT_LANGS as readonly string[]).includes(data.contentLanguage));
+	// the name in a first-strong isolate (U+2068 … U+2069), so an Arabic or Hebrew name doesn't swallow the code
+	const optionLabel = (code: string) => `${String.fromCharCode(0x2068)}${nativeName(code)}${String.fromCharCode(0x2069)} · ${code}`;
 </script>
 
 <p class="crumb-line">{t('nav.settings')} / {t('settings.group.site')}</p>
@@ -93,7 +98,88 @@
 	<button type="submit">{t('settings.lang.save')}</button>
 </form>
 
+<!-- Feature 047: the language the content is written in; its direction goes to the fields -->
+<form method="POST" action="?/saveContentLanguage" class="panel look" data-content-language-setting>
+	{#if errorFor('saveContentLanguage')}<p class="notice" role="alert">{errorFor('saveContentLanguage')}</p>{/if}
+	<input type="hidden" name="version" value={data.version} />
+	<fieldset>
+		<legend id="content-language-title">{t('settings.content.title')}</legend>
+		<p class="muted small" id="content-language-hint">{t('settings.content.hint')}</p>
+		<div class="content-pick">
+			<select id="content-language" name="content_language" aria-labelledby="content-language-title" aria-describedby="content-language-hint">
+				{#each CONTENT_LANGS as code (code)}
+					<option value={code} selected={data.contentLanguage === code}>{optionLabel(code)}</option>
+				{/each}
+				<option value="other" selected={!listed}>{t('settings.content.other')}</option>
+			</select>
+			<div class="other">
+				<label for="content-language-other">{t('settings.content.otherLabel')}</label>
+				<input
+					id="content-language-other"
+					name="content_language_other"
+					value={listed ? '' : data.contentLanguage}
+					dir={listed ? undefined : dirOf(data.contentLanguage)}
+					placeholder="pt-BR"
+					autocomplete="off"
+					spellcheck="false"
+					aria-describedby="content-language-other-hint"
+				/>
+				<p class="muted small" id="content-language-other-hint">{t('settings.content.otherHint')}</p>
+			</div>
+		</div>
+		{#if data.translated}<p class="muted small">{t('settings.content.translated')}</p>{/if}
+	</fieldset>
+	<button type="submit">{t('settings.content.save')}</button>
+</form>
+
 <style>
+	/* Feature 047: the chevron keeps 16 px from the edge, and the text keeps clear of it */
+	.content-pick select {
+		width: 100%;
+		max-width: 22rem;
+		height: 2.75rem;
+		margin-top: 0.5rem;
+		padding: 0 2.75rem 0 0.75rem;
+		font: inherit;
+		color: inherit;
+		background-color: var(--field-bg);
+		background-position: right 1rem center;
+		border: 1px solid var(--ink);
+		border-radius: var(--radius);
+	}
+
+	.other {
+		margin-top: 1rem;
+		max-width: 22rem;
+	}
+
+	.other label {
+		display: block;
+		margin-bottom: 0.35rem;
+	}
+
+	.other input {
+		width: 100%;
+		height: 2.75rem;
+		padding: 0 0.75rem;
+		font: inherit;
+		color: inherit;
+		background-color: var(--field-bg);
+		border: 1px solid var(--ink);
+		border-radius: var(--radius);
+	}
+
+	/* the code box only with "Another language"; where :has() is missing it always shows */
+	@supports selector(:has(*)) {
+		.other {
+			display: none;
+		}
+
+		.content-pick:has(option[value='other']:checked) .other {
+			display: block;
+		}
+	}
+
 	/* Feature 015: Look */
 	.look fieldset {
 		border: 0;
