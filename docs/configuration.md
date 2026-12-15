@@ -96,7 +96,9 @@ Without JavaScript, every `markdown` field is a plain text box.
 
 ### Writing patterns
 
-Bark can underline the phrases readers skim past, such as "It's not X, it's Y", "In today's world…", "Moreover" at the start of every sentence, or lists of three that keep coming back, and give a one-line tip for each. Turn it on in Settings → Writing patterns, or in the configuration:
+> **Experimental.** The patterns, their tips and when they fire may change between patch releases while we learn from real texts. The `writing:` settings themselves will keep working.
+
+Bark can underline the phrases readers skim past, such as "It's not X, it's Y", "In today's world…", "Moreover" at the start of every sentence, or lists of three adjectives or ideas that keep coming back, and give a one-line tip for each. Turn it on in Settings → Experimental → Writing patterns, or in the configuration:
 
 ```yaml
 writing:

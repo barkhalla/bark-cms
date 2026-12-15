@@ -34,7 +34,10 @@
 
 <section class="wp" aria-labelledby="wp-title" data-writing-box>
 	<div class="head">
-		<h2 id="wp-title" class="caption">{t('wp.title')}</h2>
+		<div class="title">
+			<h2 id="wp-title" class="caption">{t('wp.title')}</h2>
+			<span class="badge" title={t('wp.experimentalNote')}>{t('wp.experimental')}</span>
+		</div>
 		<label class="switch">
 			<!-- form=: not part of the entry, so it is never saved or counted as a change -->
 			<input type="checkbox" form="bark-writing-switch" checked={!writing.hidden} onchange={(e) => writing.setHidden(!e.currentTarget.checked)} />
@@ -92,8 +95,21 @@
 	.head {
 		display: flex;
 		justify-content: space-between;
-		align-items: center;
+		align-items: flex-start;
 		gap: 1rem;
+	}
+
+	/* the badge under the title: beside it, a long title wraps in the narrow column */
+	.title {
+		display: flex;
+		flex-direction: column;
+		align-items: flex-start;
+		gap: 0.4rem;
+		min-width: 0;
+	}
+
+	.badge {
+		color: var(--muted);
 	}
 
 	h2 {

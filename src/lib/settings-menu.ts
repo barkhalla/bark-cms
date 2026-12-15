@@ -17,9 +17,10 @@ export const SETTINGS_MENU: { group: Key; pages: { page: SettingsPage; label: Ke
 		pages: [
 			{ page: 'media', label: 'nav.media' },
 			{ page: 'appearance', label: 'settings.appearance' },
-			{ page: 'writing', label: 'settings.writing' },
 			{ page: 'publishing', label: 'settings.publishing' }
 		]
 	},
-	{ group: 'settings.group.advanced', pages: [{ page: 'raw', label: 'settings.raw' }] }
+	{ group: 'settings.group.advanced', pages: [{ page: 'raw', label: 'settings.raw' }] },
+	// Feature 045: features whose behaviour may still change between patch releases
+	{ group: 'settings.group.experimental', pages: [{ page: 'writing', label: 'settings.writing' }] }
 ];

@@ -14,7 +14,8 @@ A writer can't see their own patterns while typing; an editor can show them. 031
 
 - **Tip style B, lightened:** a black card under the mark. Small amber pattern name (11 px, spaced capitals), the tip in one or two lines (15 px), then "2 of 7", **Ignore here** and **Next ›**. No shadow, square corners (Classic). On phones the same card comes up from the bottom as a sheet with 48 px buttons. Rejected: a hover-only label like Claude's (A: unreachable by touch and keyboard), notes in the margin (C: no room in Panes, on phones, beside the details column).
 - **Marks:** a 2 px dotted amber underline (`#b45309`), 5 px below the text; the open one also gets a pale amber background. `[TK: …]` keeps its yellow.
-- **Off until an admin turns it on** (Settings → Writing). Each writer can then switch the marks off for themselves in the Writing box; that choice is kept in their browser.
+- **Experimental (2026-12-15, after the El Destape video):** the rules aren't proven yet, so the feature sits in its own **Experimental** group at the bottom of the Settings sidebar, and the Writing patterns box and Settings page carry an "Experimental" badge. Rules, tips and thresholds may change between patch releases. The configuration key stays `writing:` (no `experimental:` wrapper), so sites don't edit their config when the badge goes.
+- **Off until an admin turns it on** (Settings → Experimental → Writing patterns). Each writer can then switch the marks off for themselves in the Writing box; that choice is kept in their browser.
 - **The content's language is set apart from Bark's own language** (`site.language` is the interface). `writing.language: es | en | de`; a page in several languages (024) uses each file's locale when it is one of those. Unknown language: only the measured rules run.
 - **Three languages to start: Spanish, English, German.** German has the thinnest published evidence; its phrase list is a starting point the test texts calibrate.
 - **Out of scope:** rewriting, a "humanize" button, an AI percentage, an external detector (Pangram: later, opt-in, server-side key).
@@ -38,7 +39,7 @@ writing:
     - { text: experiencia única, tip: Di qué la hace única. }
 ```
 
-Settings → **Writing patterns** (between Appearance and Publishing): the switch, the language, a checkbox per rule, and the site's phrases as a text box (one per line; a line starting with `=` is the tip for the phrase above). Invalid values stop the configuration with a message, as elsewhere.
+Settings → Experimental → **Writing patterns** (its own group, after Advanced): the switch, the language, a checkbox per rule, and the site's phrases as a text box (one per line; a line starting with `=` is the tip for the phrase above). Invalid values stop the configuration with a message, as elsewhere.
 
 ## The rules
 
@@ -61,7 +62,7 @@ The phrase lists per language and the tips are in `src/lib/writing/rules.ts`; th
 How the structural and measured ones are found (first thresholds; the test texts set the final ones):
 
 - `connectors`: a connector opening a sentence, when two sentences in a row or three in one paragraph open with one. A single «Además» is fine.
-- `triad`: a list of three single words or short phrases (`A, B y C`, `A, B and C`, `A, B und C`), marked only when the text has three or more such lists.
+- `triad`: a list of three single lower-case words (`A, B y C`, `A, B and C`, `A, B und C`) that ends the phrase, marked only when the text has three or more such lists. Left out as facts: lists after "such as/como/wie", lists that run on ("insects, amphibians and small mammals"), lists with a word under three letters or a function word, Spanish imperatives with a pronoun ("ábrelo y ponlo"), and lists where two of the words appear elsewhere in the text ("hierro, zinc y selenio" in an article about iron and zinc).
 - `question-answer`: a sentence ending in `?` whose next sentence starts with «Porque» / "Because" / „Weil“, or with a word of the question.
 - `same-length`: a paragraph of 4 or more sentences whose word counts vary by less than 25% (coefficient of variation). Marks the paragraph's first sentence.
 - `nothing-concrete`: a paragraph of 80 or more words with no digit, no capitalised word inside a sentence, no month or weekday, no quotation and no link. Marks its first sentence.
@@ -91,6 +92,8 @@ Tips never suggest inventing anything: no fake anecdotes, no typos added to look
 Test texts in `features/fixtures/writing/<lang>/<set>/`, used with permission: El Destape (es; its PacoCMS versions and its current ones are both AI-made), manuelsanchezdev.com (en; posts before August 2026 are the author's own, later ones were made with Claude and the clarity skill), and unedited AI drafts in es, en and de. German writing by a person was checked locally only and is not in the repository. `node --import tsx scripts/writing-calibrate.ts` prints the rates.
 
 Marks per 1,000 words: AI drafts 2.7–4.5, the author's own English 3.1, AI cleaned with clarity 2.1–2.7, German by a person 3.6. **No set of rules separates AI from human writing** here, so the check is framed as patterns, not detection. `triad` first marked 7 per 1,000 words of human writing (any list counted); it now counts only lists of three lower-case single words, not after "such as/como/wie", and only when they come back (3+ in the text, 3 per 1,000 words).
+
+Second pass, after the El Destape video: «¿Es sana una alimentación 100 % vegana?» still got 8 `triad` marks, all lists of facts («embarazo, lactancia e infancia», «hierro, zinc y selenio») or instructions («citas, ábrelo y ponlo»). With the exclusions above, `triad` marks nothing in any real text of the test sets (the strongest candidates left were 1–2 per text, below the 3 needed), and all marks per 1,000 words became: es AI 2.6, es current El Destape 1.2, en AI 3.0, en own 1.7, en cleaned 0.9, de AI 3.3, de by a person 3.5. The rule now fires only on text that really leans on lists of three.
 
 ## Gate
 
