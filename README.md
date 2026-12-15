@@ -15,7 +15,11 @@
   <a href="https://github.com/barkhalla/bark-cms/issues"><img src="https://img.shields.io/github/issues/barkhalla/bark-cms?color=111111" alt="Open issues"></a>
   <a href="https://github.com/barkhalla/bark-cms/discussions"><img src="https://img.shields.io/github/discussions/barkhalla/bark-cms?color=111111" alt="Discussions"></a>
   <img src="https://img.shields.io/badge/node-%E2%89%A522-111111" alt="Node.js 22 or newer">
+</p>
+
+<p align="center">
   <a href="https://bark-cms-example.netlify.app"><img src="https://api.netlify.com/api/v1/badges/f9b118e2-d46e-40cd-afbf-1af95d5e0624/deploy-status" alt="Netlify status of the example site"></a>
+  <a href="https://bark-cms-vercel.vercel.app"><img src="https://img.shields.io/website?url=https%3A%2F%2Fbark-cms-vercel.vercel.app&label=vercel&logo=vercel&logoColor=white&color=4ade80&labelColor=555555&up_message=success" alt="Vercel example site"></a>
 </p>
 
 <p align="center">
