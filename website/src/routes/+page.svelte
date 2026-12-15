@@ -702,15 +702,16 @@ countries, one van…</pre>
 		display: flex;
 		gap: 24px;
 		justify-content: center;
+		/* Each phone keeps its own height; stretching squeezed the first one. */
+		align-items: flex-start;
 	}
 	.pair img {
 		width: 46%;
 		max-width: 300px;
 		height: auto;
-		border: 1px solid #d6d2ca;
-		border-radius: 28px;
+		border: 9px solid var(--sink);
+		border-radius: 36px;
 		background: #fff;
-		box-shadow: 0 24px 60px rgba(28, 27, 25, 0.12), 0 2px 6px rgba(28, 27, 25, 0.06);
 	}
 	.pair img + img {
 		margin-top: 70px;
