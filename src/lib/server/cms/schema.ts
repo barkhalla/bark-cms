@@ -506,12 +506,12 @@ export class SchemaEditor {
 
 		const changes: Change[] = [];
 		const expect: Expect = {};
-		for (const { path, sha, data, body } of files) {
+		for (const { path, sha, data, body, format } of files) {
 			if (!(from in data)) continue;
 			const renamed = Object.fromEntries(
 				Object.entries(data).map(([k, v]) => [k === from ? to : k, v])
 			);
-			changes.push({ path, text: serializeEntry(collection, renamed, body) });
+			changes.push({ path, text: serializeEntry(collection, renamed, body, undefined, format) }); // feature 052: in the file's format
 			expect[path] = sha;
 		}
 		return { changes, expect };

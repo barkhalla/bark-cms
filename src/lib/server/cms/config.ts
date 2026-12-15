@@ -200,6 +200,8 @@ export interface Collection {
 	sort?: EntrySort;
 	/** Feature 043: the file name of a new entry, e.g. `{{year}}-{{month}}-{{day}}-{{slug}}` */
 	slug?: string;
+	/** Feature 052: the front matter of new Markdown entries; when missing, that of the existing ones */
+	frontmatter?: 'yaml' | 'toml' | 'json';
 }
 
 /** Feature 043 */
@@ -382,7 +384,8 @@ export function validateConfig(raw: unknown, lang: Lang | null = null): Config {
 
 		const sort = entrySort(c, name, fields);
 		const slug = slugPattern(c.slug, name, fields);
-		return { name, label, ...(labelIn ? { labelIn } : {}), kind: 'folder', folder, fields, ...(extension ? { extension } : {}), ...(sort ? { sort } : {}), ...(slug ? { slug } : {}) };
+		const frontmatter = entryFrontmatter(c, name, extension);
+		return { name, label, ...(labelIn ? { labelIn } : {}), kind: 'folder', folder, fields, ...(extension ? { extension } : {}), ...(sort ? { sort } : {}), ...(slug ? { slug } : {}), ...(frontmatter ? { frontmatter } : {}) };
 	});
 
 	// Feature 019: a reference points to a collection that exists (anywhere, nested too)
@@ -793,6 +796,16 @@ function entryExtension(c: Record<string, unknown>, name: string): Collection['e
 	}
 	const format = String(c.format ?? '').trim();
 	return format === 'json' || format === 'yml' || format === 'yaml' ? format : undefined;
+}
+
+/** Feature 052: `frontmatter: yaml | toml | json`, or Decap's `format: toml-frontmatter` */
+function entryFrontmatter(c: Record<string, unknown>, name: string, extension: Collection['extension']): Collection['frontmatter'] {
+	const decap = /^(yaml|toml|json)-frontmatter$/.exec(String(c.format ?? '').trim())?.[1];
+	if (c.frontmatter === undefined && !decap) return undefined;
+	const value = c.frontmatter === undefined ? decap : String(c.frontmatter).trim().toLowerCase();
+	if (value !== 'yaml' && value !== 'toml' && value !== 'json') throw new ConfigError(`Collection "${name}": frontmatter must be yaml, toml or json`);
+	if (extension) throw new ConfigError(`Collection "${name}": frontmatter is for Markdown entries, and these are ${extension} files`);
+	return value;
 }
 
 /**
