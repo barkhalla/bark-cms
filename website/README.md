@@ -25,7 +25,7 @@ Every label with `data-version` shows the latest release. The build asks GitHub'
 
 `static/media/` holds screenshots and clips of the demo sites at 1440 × 900 (phones at 390 × 844), with the demo banner hidden:
 
-- `hero.mp4`: 12 s, the Classic demo: open "Recording 'Slow Water' in one take", change the summary, Save.
+- `hero.mp4` (desktop and tablets) and `hero-phone.mp4` (phones, recorded at 390 × 844 with a fingertip instead of a cursor): 12 s, the Classic demo: open "Recording 'Slow Water' in one take", change the summary, Save.
 - `switch.mp4`: the scroll switch from Classic + Sidebar to Soft + Panes, recorded from this page, for phones and reduced motion.
 - `classic-entry.webp` / `soft-entry.webp`: the switch's first and last screen. If you retake them, the positions in `src/lib/Switch.svelte` were measured on these screens.
 
