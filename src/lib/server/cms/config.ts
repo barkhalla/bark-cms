@@ -260,6 +260,8 @@ export interface Site extends Look {
 	demo: boolean;
 	/** Feature 029: Bark's interface language for everyone (null = each person's browser, English when Bark doesn't have it) */
 	language: Lang | null;
+	/** Feature 046: the language the content is written in, when the site has one (`ar`, `he`, `es`…); null = unknown */
+	contentLanguage: string | null;
 }
 
 /** Collection names taken by Bark's own pages. */
@@ -402,7 +404,10 @@ export function validateConfig(raw: unknown): Config {
 /** Feature 045: what an entry page needs, or null when the site has writing patterns off */
 export function writingFor(config: Config, file: string) {
 	const w = config.writing;
-	return w?.check ? { config: { language: w.language, off: w.off, phrases: w.phrases }, file } : null;
+	// Feature 046: without its own language, the site's content language when patterns exist for it
+	const base = config.site.contentLanguage?.split('-')[0];
+	const language = w?.language ?? ((WRITING_LANGS as readonly string[]).includes(base ?? '') ? (base as WritingLang) : null);
+	return w?.check ? { config: { language, off: w.off, phrases: w.phrases }, file } : null;
 }
 
 /** Feature 045: `writing: { check, language, off, phrases }` */
@@ -658,13 +663,16 @@ function checkDefault(field: Field, value: unknown, where: string): unknown {
 	}
 }
 
+/** A language code: `en`, `pt-BR`, `ku-Arab` */
+const LANG_CODE = /^[a-z]{2,3}(-[A-Za-z0-9]{2,8})*$/;
+
 /** Feature 024: `i18n: { locales: [en, de], default: en }` */
 function validateI18n(raw: unknown): I18n | undefined {
 	if (raw == null) return undefined;
 	const r = (typeof raw === 'object' && !Array.isArray(raw) ? raw : {}) as { locales?: unknown; default?: unknown };
 	if (!Array.isArray(r.locales) || r.locales.length < 2) throw new ConfigError('i18n needs at least two locales, e.g. locales: [en, de]');
 	const locales = r.locales.map((l) => String(l ?? '').trim());
-	const bad = locales.find((l) => !/^[a-z]{2,3}(-[A-Za-z0-9]{2,8})*$/.test(l));
+	const bad = locales.find((l) => !LANG_CODE.test(l));
 	if (bad !== undefined) throw new ConfigError(`i18n: "${bad}" is not a language code like en, de or pt-BR`);
 	const twice = locales.find((l, i) => locales.indexOf(l) !== i);
 	if (twice) throw new ConfigError(`i18n lists "${twice}" twice`);
@@ -674,7 +682,15 @@ function validateI18n(raw: unknown): I18n | undefined {
 }
 
 function validateSite(raw: unknown): Site {
-	const site = (raw ?? {}) as { live_reload?: unknown; demo?: unknown; theme?: unknown; appearance?: unknown; layout?: unknown; language?: unknown };
+	const site = (raw ?? {}) as {
+		live_reload?: unknown;
+		demo?: unknown;
+		theme?: unknown;
+		appearance?: unknown;
+		layout?: unknown;
+		language?: unknown;
+		content_language?: unknown;
+	};
 	const live = site.live_reload;
 	if (live !== undefined && typeof live !== 'boolean') {
 		throw new ConfigError('site.live_reload must be true or false');
@@ -685,10 +701,15 @@ function validateSite(raw: unknown): Site {
 	if (site.language != null && !isLang(site.language)) {
 		throw new ConfigError(`site.language must be ${LANGS.join(', ')}`);
 	}
+	const content = site.content_language == null ? null : String(site.content_language).trim();
+	if (content !== null && !LANG_CODE.test(content)) {
+		throw new ConfigError(`site.content_language: "${content}" is not a language code like ar, he or pt-BR`);
+	}
 	return {
 		liveReload: live === true,
 		demo: site.demo === true,
 		language: isLang(site.language) ? site.language : null,
+		contentLanguage: content,
 		theme: oneOf(site.theme, THEMES, DEFAULT_LOOK.theme, 'site.theme must be classic or soft'),
 		appearance: oneOf(site.appearance, APPEARANCES, DEFAULT_LOOK.appearance, 'site.appearance must be system, light or dark'),
 		layout: oneOf(site.layout, LAYOUTS, DEFAULT_LOOK.layout, 'site.layout must be sidebar or panes')

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import type { ContentLang } from '#lib/direction.ts';
 	import { onMount } from 'svelte';
 	import type { Field } from '#lib/server/cms/config.ts';
 	import type { Values } from '#lib/structures.ts';
@@ -13,10 +14,11 @@
 		name: string;
 		values: Values;
 		ctx: FormContext;
+		content?: ContentLang;
 		describedby: string | undefined;
 	}
 
-	let { field, name, values, ctx, describedby }: Props = $props();
+	let { field, name, values, ctx, describedby, content = { dir: 'auto' } }: Props = $props();
 
 	/** what search engines show before cutting */
 	const MAX = { title: 60, description: 160 };
@@ -82,7 +84,7 @@
 		<p class="title">{cut(shownTitle, MAX.title)}</p>
 		{#if description.trim()}<p class="description">{cut(description.trim(), MAX.description)}</p>{/if}
 	</div>
-	<Fields fields={field.fields ?? []} {values} {ctx} prefix="{name}." />
+	<Fields fields={field.fields ?? []} {values} {ctx} prefix="{name}." {content} />
 </details>
 
 <style>

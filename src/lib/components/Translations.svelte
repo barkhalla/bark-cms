@@ -3,6 +3,7 @@
 	// language. Wide, in the Sidebar layout, the source and one translation sit side
 	// by side; in Panes and on a phone one language shows at a time, with the
 	// source under each field. Every cell stays in the form, so a save sends all.
+	import { contentLang, dirOf, type ContentLang } from '#lib/direction.ts';
 	import { page } from '$app/state';
 	import { replaceState } from '$app/navigation';
 	import type { Field } from '#lib/server/cms/config.ts';
@@ -23,9 +24,11 @@
 		source: string;
 		active: string;
 		onlyMissing: boolean;
+		/** Feature 046: for the fields that are the same in every language */
+		content?: ContentLang;
 	}
 
-	let { fields, values, ctx, locales, source, active: initialActive, onlyMissing: initialOnly }: Props = $props();
+	let { fields, values, ctx, locales, source, active: initialActive, onlyMissing: initialOnly, content = { dir: 'auto' } }: Props = $props();
 
 	// svelte-ignore state_referenced_locally
 	let active = $state(initialActive);
@@ -86,15 +89,15 @@
 				class:source={l.code === source}
 				aria-current={l.code === active ? 'true' : undefined}
 				onclick={(e) => go(e, l.code, onlyMissing)}
-				>{l.label}{#if counts[l.code]}<span class="count">&nbsp;· {t('tr.missing', { n: counts[l.code] })}</span>{/if}</a
+				><span lang={l.code} dir={dirOf(l.code)}>{l.label}</span>{#if counts[l.code]}<span class="count">&nbsp;· {t('tr.missing', { n: counts[l.code] })}</span>{/if}</a
 			>
 		{/each}
 	</nav>
 
 	<div class="heads">
-		<p><strong>{sourceLabel}</strong> <span class="muted">{t('tr.source')}</span></p>
+		<p><strong lang={source} dir={dirOf(source)}>{sourceLabel}</strong> <span class="muted">{t('tr.source')}</span></p>
 		<p>
-			<strong>{labelOf(beside)}</strong>
+			<strong lang={beside} dir={dirOf(beside)}>{labelOf(beside)}</strong>
 			{#if counts[beside]}<span>{t('tr.missing', { n: counts[beside] })}</span>{/if}
 		</p>
 	</div>
@@ -124,7 +127,7 @@
 			</p>
 			{#if shared}
 				<div class="cell">
-					<Fields fields={[row.field]} values={groupValues(source, row.path)} {ctx} prefix={prefixOf(source, row.path)} />
+					<Fields fields={[row.field]} values={groupValues(source, row.path)} {ctx} prefix={prefixOf(source, row.path)} {content} />
 				</div>
 			{:else}
 				{#each locales as l (l.code)}
@@ -136,9 +139,9 @@
 								<button type="submit" class="quiet copy" name="__op" value="translate|{l.code}.{row.path}|{source}">{t('tr.copyFrom', { language: sourceLabel })}</button>
 							</div>
 						{/if}
-						<Fields fields={[inLanguage(row.field, l.code)]} values={groupValues(l.code, row.path)} {ctx} prefix={prefixOf(l.code, row.path)} />
+						<Fields fields={[inLanguage(row.field, l.code)]} values={groupValues(l.code, row.path)} {ctx} prefix={prefixOf(l.code, row.path)} content={contentLang(l.code)} />
 						{#if l.code !== source && sourceText(row.path)}
-							<p class="from"><span class="code">{source}</span> {sourceText(row.path)}</p>
+							<p class="from"><span class="code">{source}</span> <span lang={source} dir={dirOf(source)}>{sourceText(row.path)}</span></p>
 						{/if}
 					</div>
 				{/each}

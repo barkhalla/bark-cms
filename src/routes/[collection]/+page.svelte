@@ -79,7 +79,8 @@
 					<a class="title" href={resolve('/[collection]/[slug]', { collection: data.collection.name, slug: entry.slug })}>
 						<!-- Feature 009: the miniature belongs to the link; the title already names it -->
 						{#if src}<img class="thumb" {src} alt="" loading="lazy" />{/if}
-						<span>{entry.title}</span>
+						<!-- Feature 046: an Arabic or Hebrew title keeps its punctuation on its own side -->
+						<span dir="auto">{entry.title}</span>
 					</a>
 					{#if entry.badges}{@render badges(entry.badges, !!src)}{/if}
 					{#if data.editing[entry.slug]}{@render faces(data.editing[entry.slug])}{/if}

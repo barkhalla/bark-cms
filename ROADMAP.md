@@ -71,6 +71,12 @@ Decided 2026-12-11 for eldestape, whose long articles are rewritten in a branch 
 
 Done 2026-12-11: eldestape's 18 files, saved from the editor with and without JavaScript, come back byte for byte, and every text shows fully formatted. A sweep of 4,567 Markdown files (Bark's specs, the brain, every app and game, Unity's package docs) reads back byte for byte; an edited block only ever changes how it's written, never what it says.
 
+## 0.4.5
+
+### 046 · Content written right to left
+
+Issue #67, part 1: `site.content_language: ar` types titles, text boxes and the formatted editor right to left, with the right `lang` for spellcheck. In a page in several languages each column has its own `lang` and `dir`. Without a language, fields use `dir="auto"`. Entry titles in the list keep their punctuation on their own side. Writing patterns fall back to the content language. Part 2, Bark's own interface in Arabic (a translation and the CSS in logical properties), comes later. See `specs/046-rtl-content/`.
+
 ## 0.4.4
 
 ### 045 · Writing patterns (experimental)

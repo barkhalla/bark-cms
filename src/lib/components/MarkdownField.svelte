@@ -5,6 +5,7 @@
 	import { ignoreKey, type PlacedMark } from '#lib/richtext/writing.ts';
 	import { getWriting } from '#lib/writing/state.svelte.ts';
 	import { TEXTS } from '#lib/writing/rules.ts';
+	import type { ContentLang } from '#lib/direction.ts';
 
 	// Feature 031: a markdown field as formatted text. The text box stays in the
 	// form: it is what gets saved, what shows without JavaScript, and "Markdown".
@@ -20,9 +21,11 @@
 		plain?: boolean;
 		/** Feature 033: bold, italic and links only, in one paragraph */
 		inline?: boolean;
+		/** Feature 046: the text's language and direction */
+		content?: ContentLang;
 	}
 
-	let { id, name, value, label, required = false, invalid = false, describedby, plain = false, inline = false }: Props = $props();
+	let { id, name, value, label, required = false, invalid = false, describedby, plain = false, inline = false, content = { dir: 'auto' } }: Props = $props();
 	const { t } = ui();
 	const MODE = 'bark:markdown-mode';
 
@@ -68,6 +71,8 @@
 		editor = createEditor(host, textarea.value, {
 			label,
 			inline,
+			lang: content.lang,
+			dir: content.dir,
 			onChange(markdown) {
 				textarea.value = markdown;
 				textarea.dispatchEvent(new Event('input', { bubbles: true })); // the save state hears it
@@ -207,7 +212,7 @@
 			</div>
 		</div>
 	{/if}
-	<textarea {id} {name} rows={inline ? 3 : 14} required={required && !rich} aria-invalid={invalid} aria-describedby={describedby} hidden={rich} bind:this={textarea} {value}></textarea>
+	<textarea {id} {name} rows={inline ? 3 : 14} lang={content.lang} dir={content.dir} required={required && !rich} aria-invalid={invalid} aria-describedby={describedby} hidden={rich} bind:this={textarea} {value}></textarea>
 </div>
 
 <style>
@@ -391,20 +396,19 @@
 	}
 
 	.prose-host :global(.bark-prose blockquote) {
-		margin-left: 0;
-		margin-right: 0;
+		margin-inline: 0;
 		padding: 0.75rem 1rem;
 		background: var(--soft);
 	}
 
 	.prose-host :global(.bark-prose ul),
 	.prose-host :global(.bark-prose ol) {
-		padding-left: 1.4rem;
+		padding-inline-start: 1.4rem;
 	}
 
 	.prose-host :global(.bark-footnote) {
 		display: inline-block;
-		margin-left: 0.1em;
+		margin-inline-start: 0.1em;
 		padding: 0.05em 0.35em;
 		font-family: var(--font-ui);
 		font-size: 0.7em;

@@ -109,7 +109,16 @@ function oneParagraph(): Plugin {
 export function createEditor(
 	host: HTMLElement,
 	markdown: string,
-	options: { label: string; inline?: boolean; onChange: (markdown: string) => void; onActive: (active: Active) => void; writing?: WritingOptions }
+	options: {
+		label: string;
+		inline?: boolean;
+		onChange: (markdown: string) => void;
+		onActive: (active: Active) => void;
+		writing?: WritingOptions;
+		/** Feature 046: the text's language and direction */
+		lang?: string;
+		dir?: 'ltr' | 'rtl' | 'auto';
+	}
 ): Editor {
 	let parsed = parse(markdown);
 	// a text that ended without a newline (a JSON value, say) keeps ending without one
@@ -174,7 +183,15 @@ export function createEditor(
 
 	const view = new EditorView(host, {
 		state: make(parsed.doc),
-		attributes: { class: options.inline ? 'bark-prose inline' : 'bark-prose', role: 'textbox', 'aria-multiline': options.inline ? 'false' : 'true', 'aria-label': options.label, spellcheck: 'true' },
+		attributes: {
+			class: options.inline ? 'bark-prose inline' : 'bark-prose',
+			role: 'textbox',
+			'aria-multiline': options.inline ? 'false' : 'true',
+			'aria-label': options.label,
+			spellcheck: 'true',
+			dir: options.dir ?? 'auto',
+			...(options.lang ? { lang: options.lang } : {})
+		},
 		clipboardParser: PMDOMParser.fromSchema(schema),
 		dispatchTransaction(tr: Transaction) {
 			const state = view.state.apply(tr);
