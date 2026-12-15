@@ -434,7 +434,7 @@ site:
 The way in is `<cms>/auth/demo` (`/admin/auth/demo`), and the sign-in page gets a **Try the demo** button. Link to it from your site, for example from an "Open the CMS" button. A band at the top tells visitors it's a demo, with a link to sign in. People with access sign in with GitHub as before and edit the real site.
 
 - `bark build --content` reads the setting and puts the content folder into Bark's server, so turning the demo on or off takes effect with the next deploy.
-- A visitor's changes are kept for 8 hours, up to 3 MB each: in Netlify Blobs on Netlify, in memory elsewhere. On Vercel and Amplify, a visitor who lands on another copy of the server starts from the site's content again.
+- A visitor's changes are kept for 8 hours, up to 3 MB each: in Netlify Blobs on Netlify, in a [Vercel Blob store](deploying.md#vercel) on Vercel when one is connected, in memory elsewhere. Without shared storage (Amplify, or Vercel without a Blob store), a visitor who lands on another copy of the server starts from the site's content again.
 - A visitor never has a GitHub token, never sees who else is editing, and can't upload to the bucket: a bucket field says the demo doesn't upload there.
 - Everything in the content folder becomes readable by anyone, so turn it on only for content that may be public.
 

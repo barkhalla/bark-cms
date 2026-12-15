@@ -71,6 +71,12 @@ Decided 2026-12-11 for eldestape, whose long articles are rewritten in a branch 
 
 Done 2026-12-11: eldestape's 18 files, saved from the editor with and without JavaScript, come back byte for byte, and every text shows fully formatted. A sweep of 4,567 Markdown files (Bark's specs, the brain, every app and game, Unity's package docs) reads back byte for byte; an edited block only ever changes how it's written, never what it says.
 
+## 0.4.2
+
+### 041 · Vercel Blob
+
+Found 2026-12-15: on Vercel a demo visitor's save came and went, because each copy of the function kept visitors in its own memory. With a private Vercel Blob store connected to the project, Bark keeps the demo's visitors and "who is editing" there, as it does with Netlify Blobs on Netlify. See `specs/041-vercel-blob/`.
+
 ## 0.4.1
 
 ### 040 · A demo anyone can try
