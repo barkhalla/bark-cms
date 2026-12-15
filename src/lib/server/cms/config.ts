@@ -39,6 +39,8 @@ export interface Badge {
 export interface Field {
 	name: string;
 	label: string;
+	/** Feature 051: the label as written, one text per language */
+	labelIn?: Record<string, string>;
 	type: FieldType;
 	required: boolean;
 	/** select (feature 008): the choices, resolved from a shared list if `list` is set */
@@ -182,6 +184,8 @@ export interface Transform {
 export interface Collection {
 	name: string;
 	label: string;
+	/** Feature 051: the label as written, one text per language */
+	labelIn?: Record<string, string>;
 	/** Feature 022: a folder of entries, or a set of single pages */
 	kind: 'folder' | 'files';
 	/** folder collections; "" for `files` */
@@ -272,7 +276,8 @@ export const CONFIG_FILE = 'bark.config.yml';
 /** An error meant to be shown to the editor as-is (Constitution IV). */
 export class ConfigError extends Error {}
 
-export async function loadConfig(files: Files): Promise<Config> {
+/** Feature 051: `lang` is the reader's browser language, for labels written per language */
+export async function loadConfig(files: Files, lang: Lang | null = null): Promise<Config> {
 	const file = await files.read(CONFIG_FILE);
 	if (!file) throw new ConfigError(`Config file not found: ${CONFIG_FILE}`);
 
@@ -282,17 +287,22 @@ export async function loadConfig(files: Files): Promise<Config> {
 	} catch (e) {
 		throw new ConfigError(`Config is not valid YAML: ${(e as Error).message}`);
 	}
-	return validateConfig(raw);
+	return validateConfig(raw, lang);
 }
 
-export function validateConfig(raw: unknown): Config {
+/**
+ * Feature 051: labels written per language are read in Bark's language for this
+ * reader: the site's language, else `lang` (their browser's), else English.
+ */
+export function validateConfig(raw: unknown, lang: Lang | null = null): Config {
 	const list = (raw as { collections?: unknown })?.collections;
 	if (!Array.isArray(list) || list.length === 0) {
 		throw new ConfigError('Config must define at least one collection');
 	}
-	const { lists, labels: listLabels } = validateLists((raw as { lists?: unknown }).lists);
-	const media = validateMedia((raw as { media?: unknown }).media);
 	const site = validateSite((raw as { site?: unknown }).site);
+	const text = reader([site.language ?? lang ?? 'en', site.language]);
+	const { lists, labels: listLabels } = validateLists((raw as { lists?: unknown }).lists, text);
+	const media = validateMedia((raw as { media?: unknown }).media);
 	const i18n = validateI18n((raw as { i18n?: unknown }).i18n);
 	const storage = validateStorage((raw as { storage?: unknown }).storage);
 	const writing = validateWriting((raw as { writing?: unknown }).writing);
@@ -309,8 +319,9 @@ export function validateConfig(raw: unknown): Config {
 		if (names.has(name)) throw new ConfigError(`Collection "${name}" is defined twice`);
 		names.add(name);
 
-		const label = String(c.label ?? name);
-		const ctx: Ctx = { lists, listLabels, media, storage };
+		const label = text(c.label, `Collection "${name}"`) ?? name;
+		const labelIn = perLanguage(c.label, `Collection "${name}"`, 'label');
+		const ctx: Ctx = { lists, listLabels, media, storage, text };
 
 		// Feature 022: single pages
 		if (c.files !== undefined) {
@@ -339,7 +350,7 @@ export function validateConfig(raw: unknown): Config {
 				if (formatOf(file) === 'md' && fields.filter((f) => f.type === 'markdown').length > 1) {
 					throw new ConfigError(`${where} can only have one markdown field`);
 				}
-				return { name: pageName, label: String(p.label ?? pageName), file, fields, ...(localized ? { localized } : {}) };
+				return { name: pageName, label: text(p.label, where) ?? pageName, file, fields, ...(localized ? { localized } : {}) };
 			});
 			for (const f of allFields(pages.flatMap((p: Page) => p.fields))) {
 				for (const end of Object.values(f.pinned ?? {})) {
@@ -348,7 +359,7 @@ export function validateConfig(raw: unknown): Config {
 					Object.assign(end, { collection: name, label: target.label });
 				}
 			}
-			return { name, label, kind: 'files', folder: '', fields: [], pages };
+			return { name, label, ...(labelIn ? { labelIn } : {}), kind: 'files', folder: '', fields: [], pages };
 		}
 
 		const folder = cleanFolder(c.folder);
@@ -369,7 +380,7 @@ export function validateConfig(raw: unknown): Config {
 
 		const sort = entrySort(c, name, fields);
 		const slug = slugPattern(c.slug, name, fields);
-		return { name, label, kind: 'folder', folder, fields, ...(extension ? { extension } : {}), ...(sort ? { sort } : {}), ...(slug ? { slug } : {}) };
+		return { name, label, ...(labelIn ? { labelIn } : {}), kind: 'folder', folder, fields, ...(extension ? { extension } : {}), ...(sort ? { sort } : {}), ...(slug ? { slug } : {}) };
 	});
 
 	// Feature 019: a reference points to a collection that exists (anywhere, nested too)
@@ -444,6 +455,41 @@ interface Ctx {
 	listLabels: Record<string, Record<string, string>>;
 	media?: Media;
 	storage?: Storage;
+	text: Text;
+}
+
+/** Feature 051: a text, or one text per language read in the reader's language; undefined when missing */
+type Text = (raw: unknown, where: string, key?: string) => string | undefined;
+
+const PER_LANGUAGE = '{ en: Title, es: Título }';
+
+/** Feature 051: `{ en: Title, es: Título }`, checked; null for a plain text */
+function perLanguage(raw: unknown, where: string, key: string): Record<string, string> | null {
+	if (raw === null || typeof raw !== 'object' || raw instanceof Date) return null;
+	const entries = Array.isArray(raw) ? [] : Object.entries(raw);
+	if (!entries.length || entries.some(([code, value]) => !LANG_CODE.test(code) || typeof value !== 'string')) {
+		throw new ConfigError(`${where}: ${key} is a text, or one text per language like ${PER_LANGUAGE}`);
+	}
+	return Object.fromEntries(entries.map(([code, value]) => [code, (value as string).trim()]));
+}
+
+/** Feature 051: the first wanted language the map has (`es-AR` stands in for `es`), else its first text */
+export function inLanguage(map: Record<string, string>, wanted: (string | null)[]): string {
+	const codes = Object.keys(map);
+	for (const lang of wanted) {
+		if (!lang) continue;
+		const code = codes.find((c) => c === lang) ?? codes.find((c) => c.split('-')[0] === lang.split('-')[0]);
+		if (code) return map[code];
+	}
+	return map[codes[0]];
+}
+
+function reader(wanted: (string | null)[]): Text {
+	return (raw, where, key = 'label') => {
+		const map = perLanguage(raw, where, key);
+		if (map) return inLanguage(map, wanted);
+		return raw == null ? undefined : String(raw);
+	};
 }
 
 /** Every field, the ones inside groups, items and sections too. */
@@ -476,13 +522,15 @@ function parseFields(raw: unknown, owner: string, ctx: Ctx): Field[] {
 			if (!FIELD_TYPES.includes(type as FieldType)) {
 				throw new ConfigError(`Field "${fieldName}" in ${name} has unknown type "${type}"`);
 			}
+			const where = `Field "${fieldName}" in ${name}`;
+			const labelIn = perLanguage(f.label, where, 'label');
 			const field: Field = {
 				name: fieldName,
-				label: String(f.label ?? fieldName),
+				label: ctx.text(f.label, where) ?? fieldName,
+				...(labelIn ? { labelIn } : {}),
 				type: type as FieldType,
 				required: f.required === true && type !== 'boolean'
 			};
-			const where = `Field "${fieldName}" in ${name}`;
 			if (type === 'select') {
 				if (typeof f.options === 'string') {
 					if (!lists[f.options]) {
@@ -492,7 +540,7 @@ function parseFields(raw: unknown, owner: string, ctx: Ctx): Field[] {
 					field.list = f.options;
 					if (ctx.listLabels[f.options]) field.labels = ctx.listLabels[f.options];
 				} else if (Array.isArray(f.options) && f.options.length > 0) {
-					const read = options(f.options, where);
+					const read = options(f.options, where, ctx.text);
 					field.options = read.values;
 					if (read.labels) field.labels = read.labels;
 				} else {
@@ -523,7 +571,7 @@ function parseFields(raw: unknown, owner: string, ctx: Ctx): Field[] {
 				if (type !== 'markdown' || f.inline !== true) throw new ConfigError(`${where}: inline: true is for markdown fields`);
 				field.inline = true;
 			}
-			if (f.badge !== undefined && f.badge !== false) field.badge = readBadge(f.badge, field, where);
+			if (f.badge !== undefined && f.badge !== false) field.badge = readBadge(f.badge, field, where, ctx.text);
 			if (type === 'image' && !field.bucket) {
 				if (!media) {
 					throw new ConfigError(
@@ -590,7 +638,8 @@ function parseFields(raw: unknown, owner: string, ctx: Ctx): Field[] {
 							if (!LOOKS.includes(t.look as BlockLook)) throw new ConfigError(`The type "${typeName}" in ${where.toLowerCase()}: look must be one of ${LOOKS.join(', ')}`);
 							look = t.look as BlockLook;
 						}
-						return { name: typeName, label: String(t.label ?? typeName), fields, ...(t.summary ? { summary: String(t.summary) } : {}), ...(look ? { look } : {}) };
+						const label = ctx.text(t.label, `The type "${typeName}" in ${where.toLowerCase()}`) ?? typeName;
+						return { name: typeName, label, fields, ...(t.summary ? { summary: String(t.summary) } : {}), ...(look ? { look } : {}) };
 					});
 				} else {
 					field.fields = parseFields(f.fields, `the list "${fieldName}"`, ctx);
@@ -605,7 +654,7 @@ function parseFields(raw: unknown, owner: string, ctx: Ctx): Field[] {
 					// the pages are checked, and their labels filled in, once the collection is read
 					field.pinned = Object.fromEntries(ends.map(([k, v]) => [k, { collection: '', page: String(v), label: '' }]));
 				}
-				if (f.label_singular) field.labelSingular = String(f.label_singular);
+				if (f.label_singular) field.labelSingular = ctx.text(f.label_singular, where, 'label_singular');
 				// Feature 026
 				if (f.allow_add === false) field.fixed = true;
 				for (const key of ['min', 'max'] as const) {
@@ -615,7 +664,7 @@ function parseFields(raw: unknown, owner: string, ctx: Ctx): Field[] {
 				}
 				if (field.min !== undefined && field.max !== undefined && field.min > field.max) throw new ConfigError(`${where}: min is more than max`);
 			}
-			if (f.hint !== undefined && f.hint !== null) field.hint = String(f.hint);
+			if (f.hint !== undefined && f.hint !== null) field.hint = ctx.text(f.hint, where, 'hint');
 			if (f.translate !== undefined) {
 				if (typeof f.translate !== 'boolean') throw new ConfigError(`${where}: translate must be true or false`);
 				if (!f.translate) field.translate = false;
@@ -806,13 +855,15 @@ const escapesRoot = (folder: string) => folder.split(/[\\/]/).includes('..');
  * Options are strings; YAML numbers (2024) become "2024". No duplicates.
  * Feature 026: `{ label: Left (-4°), value: '-4' }` stores the value and shows the label.
  */
-function options(raw: unknown[], where: string): { values: string[]; labels?: Record<string, string> } {
+function options(raw: unknown[], where: string, text: Text): { values: string[]; labels?: Record<string, string> } {
 	const labels: Record<string, string> = {};
 	const out = raw.map((o) => {
 		if (o && typeof o === 'object' && !Array.isArray(o)) {
 			const { label, value } = o as { label?: unknown; value?: unknown };
 			const v = String(value ?? '').trim();
-			if (v && label != null && String(label).trim()) labels[v] = String(label).trim();
+			// Feature 051: one label per language
+			const shown = text(label, where, "an option's label")?.trim();
+			if (v && shown) labels[v] = shown;
 			return v;
 		}
 		return String(o ?? '').trim();
@@ -823,7 +874,7 @@ function options(raw: unknown[], where: string): { values: string[]; labels?: Re
 	return Object.keys(labels).length ? { values: out, labels } : { values: out };
 }
 
-function validateLists(raw: unknown): { lists: Record<string, string[]>; labels: Record<string, Record<string, string>> } {
+function validateLists(raw: unknown, text: Text): { lists: Record<string, string[]>; labels: Record<string, Record<string, string>> } {
 	if (raw == null) return { lists: {}, labels: {} };
 	if (typeof raw !== 'object' || Array.isArray(raw)) {
 		throw new ConfigError('lists must map names to lists of options');
@@ -837,7 +888,7 @@ function validateLists(raw: unknown): { lists: Record<string, string[]>; labels:
 		if (!Array.isArray(items) || items.length === 0) {
 			throw new ConfigError(`The list "${name}" needs at least one item`);
 		}
-		const read = options(items, `The list "${name}"`);
+		const read = options(items, `The list "${name}"`, text);
 		lists[name] = read.values;
 		if (read.labels) labels[name] = read.labels;
 	}
@@ -916,15 +967,19 @@ function validateTransform(raw: unknown): Transform {
 }
 
 /** Feature 032: `badge` on a yes/no or choice field. */
-function readBadge(raw: unknown, field: Field, where: string): Badge {
+function readBadge(raw: unknown, field: Field, where: string, text: Text): Badge {
 	if (field.type === 'boolean') {
 		if (raw === true) return {};
 		if (raw && typeof raw === 'object' && !Array.isArray(raw)) {
 			const { yes, no, ...rest } = raw as Record<string, unknown>;
-			if (Object.keys(rest).length || (yes !== undefined && typeof yes !== 'string') || (no !== undefined && typeof no !== 'string')) {
+			// Feature 051: a text, or one per language
+			const isText = (v: unknown) => v === undefined || typeof v === 'string' || (!!v && typeof v === 'object' && !Array.isArray(v));
+			if (Object.keys(rest).length || !isText(yes) || !isText(no)) {
 				throw new ConfigError(`${where}: badge takes true or { yes, no }`);
 			}
-			return { ...(yes ? { yes: String(yes) } : {}), ...(no ? { no: String(no) } : {}) };
+			const y = text(yes, where, 'badge yes');
+			const n = text(no, where, 'badge no');
+			return { ...(y ? { yes: y } : {}), ...(n ? { no: n } : {}) };
 		}
 		throw new ConfigError(`${where}: badge takes true or { yes, no }`);
 	}

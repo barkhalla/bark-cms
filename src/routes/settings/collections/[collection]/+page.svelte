@@ -80,7 +80,13 @@
 		<div class="cols two">
 			<div class="f">
 				<label for="c-label">{t('settings.col.label')}</label>
-				<input id="c-label" name="label" type="text" value={data.collection.label} />
+				{#if data.collection.labelIn}
+					<!-- Feature 051: written per language, so changed in the file, never flattened here -->
+					<input id="c-label" type="text" value={data.collection.label} readonly aria-describedby="c-label-note" />
+					{@render languagesNote('c-label-note', data.collection.labelIn)}
+				{:else}
+					<input id="c-label" name="label" type="text" value={data.collection.label} />
+				{/if}
 			</div>
 			<div class="f">
 				<label for="c-folder">{t('settings.col.folder')}</label>
@@ -147,7 +153,12 @@
 						<div class="cols three">
 							<div class="f">
 								<label for="f-{i}-label">{t('settings.col.label')}</label>
-								<input id="f-{i}-label" name="label" type="text" value={field.label} />
+								{#if field.labelIn}
+									<input id="f-{i}-label" type="text" value={field.label} readonly aria-describedby="f-{i}-label-note" />
+									{@render languagesNote(`f-${i}-label-note`, field.labelIn)}
+								{:else}
+									<input id="f-{i}-label" name="label" type="text" value={field.label} />
+								{/if}
 							</div>
 							<div class="f">
 								<label for="f-{i}-name">{t('settings.field.key')}</label>
@@ -253,6 +264,12 @@
 	{#if errorFor('removeCollection')}<p class="notice" role="alert">{errorFor('removeCollection')}</p>{/if}
 	<a class="button quiet" href={removeHref('collection')} data-sveltekit-reset="false">{t('settings.danger.removeDots')}</a>
 </section>
+
+{#snippet languagesNote(id: string, labelIn: Record<string, string>)}
+	<p {id} class="muted hint">
+		{t('settings.field.languagesNote', { langs: Object.keys(labelIn).join(', ') })} <a href={resolve('/settings/raw')}>{t('settings.single.editRawLower')}</a>.
+	</p>
+{/snippet}
 
 <!--
 	Type-specific inputs (features 008, 009). CSS shows them only while their type
