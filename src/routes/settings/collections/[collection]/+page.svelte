@@ -13,6 +13,7 @@
 		string: 'type.string',
 		text: 'type.text',
 		date: 'type.date',
+		datetime: 'type.datetime',
 		boolean: 'type.boolean',
 		markdown: 'type.markdown',
 		select: 'type.select',
@@ -22,7 +23,8 @@
 		number: 'type.number',
 		file: 'type.file',
 		object: 'type.object',
-		list: 'type.list'
+		list: 'type.list',
+		color: 'type.color'
 	};
 	const typeLabel = (type: string) => (typeKeys[type] ? t(typeKeys[type]) : type);
 	const typeOf = (field: { type: string; types?: unknown[] }) => (field.type === 'list' && field.types ? t('type.sections') : typeLabel(field.type));
@@ -439,6 +441,11 @@
 	.cols {
 		display: grid;
 		gap: 1rem;
+	}
+
+	/* feature 043: a second row of fields, as far below as the columns are apart */
+	.cols + .cols {
+		margin-top: 1rem;
 	}
 
 	.cols.two {

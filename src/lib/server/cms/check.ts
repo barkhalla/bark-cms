@@ -1,4 +1,4 @@
-import { allFields, ConfigError, inLocale, loadConfig, type Field } from './config';
+import { allFields, ConfigError, DATETIME_VALUE, inLocale, loadConfig, type Field } from './config';
 import { joinPath, type Files } from './files';
 import { entrySlug, hasBody, parseEntry } from './entries';
 import { parse as parseText, roundTrip } from '../../richtext/markdown';
@@ -58,6 +58,8 @@ export async function checkContent(files: Files) {
 			}
 			else if (field.type === 'date' && !DATE.test(value instanceof Date ? value.toISOString().slice(0, 10) : String(value))) {
 				errors.push(`${where}: ${name} must be a date (YYYY-MM-DD)`);
+			} else if (field.type === 'datetime' && !DATETIME_VALUE.test(value instanceof Date ? value.toISOString().slice(0, 19) : String(value))) {
+				errors.push(`${where}: ${name} must be a date and time (YYYY-MM-DDTHH:MM)`);
 			} else if (field.type === 'color' && !/^#([0-9a-f]{3}|[0-9a-f]{6}|[0-9a-f]{8})$/i.test(String(value))) {
 				errors.push(`${where}: ${name} must be a color like #fae001`);
 			} else if (field.type === 'boolean' && typeof value !== 'boolean') {

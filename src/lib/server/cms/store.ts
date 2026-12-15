@@ -180,7 +180,7 @@ export class ContentStore {
 	async list(collectionName: string): Promise<EntrySummary[]> {
 		const collection = await this.require(collectionName);
 		if (collection.kind === 'files') return []; // feature 022: single pages are not entries
-		const dateField = collection.fields.find((f) => f.type === 'date');
+		const dateField = collection.fields.find((f) => f.type === 'date' || f.type === 'datetime');
 		const previewField = collection.fields.find((f) => f.type === 'image' && f.preview);
 
 		const sortKey = new Map<string, unknown>();

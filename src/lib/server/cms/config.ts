@@ -6,6 +6,8 @@ export const FIELD_TYPES = [
 	'string',
 	'text',
 	'date',
+	// Feature 044
+	'datetime',
 	'boolean',
 	'markdown',
 	'select',
@@ -201,7 +203,7 @@ export interface EntrySort {
 	order: 'asc' | 'desc';
 }
 /** Feature 043: fields an entry list can be ordered by */
-export const SORTABLE_TYPES: FieldType[] = ['string', 'number', 'date', 'select', 'boolean'];
+export const SORTABLE_TYPES: FieldType[] = ['string', 'number', 'date', 'datetime', 'select', 'boolean'];
 /** Feature 043: what a file name pattern may use, besides `{{fields.name}}` */
 export const SLUG_VARIABLES = ['slug', 'year', 'month', 'day', 'hour', 'minute'] as const;
 
@@ -570,6 +572,8 @@ function parseFields(raw: unknown, owner: string, ctx: Ctx): Field[] {
 }
 
 const DATE_VALUE = /^\d{4}-\d{2}-\d{2}$/;
+/** Feature 044: a date and time, with seconds and an offset or without */
+export const DATETIME_VALUE = /^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:?\d{2})?$/;
 
 /** Feature 022: a default must be a value the field could hold. */
 function checkDefault(field: Field, value: unknown, where: string): unknown {
@@ -584,6 +588,11 @@ function checkDefault(field: Field, value: unknown, where: string): unknown {
 		case 'date': {
 			const text = value instanceof Date ? value.toISOString().slice(0, 10) : String(value);
 			if (!DATE_VALUE.test(text)) throw bad('a date (YYYY-MM-DD)');
+			return text;
+		}
+		case 'datetime': {
+			const text = value instanceof Date ? value.toISOString().slice(0, 19) : String(value);
+			if (!DATETIME_VALUE.test(text)) throw bad('a date and time (YYYY-MM-DDTHH:MM)');
 			return text;
 		}
 		case 'select':

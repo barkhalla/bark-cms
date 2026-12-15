@@ -26,6 +26,7 @@ An entry is `posts/<slug>.md`, with the fields in its frontmatter and the `markd
 | `string` | Short text | one line | text |
 | `text` | Long text | several lines | text |
 | `date` | Date | a date picker | `2026-12-01` |
+| `datetime` | Date and time | the browser's date and time picker | `2026-12-01T19:30:00` |
 | `boolean` | Yes / no | a checkbox | `true` / `false` |
 | `markdown` | Markdown | formatted text, with a toolbar | the file's body |
 | `select` | Choice | a dropdown, or checkboxes | one value, or a list |
@@ -41,6 +42,8 @@ Any field can have a `hint` (shown under it) and a `default` (what a new entry, 
 ```yaml
 - { name: previewSeconds, label: Seconds of each song, type: number, min: 5, max: 30, step: 1, default: 15, hint: How long each song plays on the site }
 ```
+
+A `datetime` is stored as the editor picked it, with no time zone conversion: a concert in Hamburg at 19:30 is `19:30` whatever the editor's computer says. A value already in the file keeps its offset (`+01:00` or `Z`), its seconds and a space instead of `T` when it's saved again; only the date and minutes change. Decap's and Sveltia's `datetime` fields move over; their `format` options are ignored.
 
 In Settings, renaming a field's key rewrites the existing entries, and changing a collection's folder moves its files.
 

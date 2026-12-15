@@ -83,7 +83,7 @@
 					</a>
 					{#if entry.badges}{@render badges(entry.badges, !!src)}{/if}
 					{#if data.editing[entry.slug]}{@render faces(data.editing[entry.slug])}{/if}
-					{#if entry.date}<time class="muted" datetime={entry.date}>{entry.date}</time>{/if}
+					{#if entry.date}<time class="muted" datetime={entry.date}>{entry.date.replace("T", " ").slice(0, 16)}</time>{/if}
 				{/if}
 			</li>
 		{/each}

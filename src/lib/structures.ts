@@ -47,6 +47,8 @@ function toValue(f: Field, raw: unknown): Value {
 			});
 		case 'date':
 			return raw instanceof Date ? raw.toISOString().slice(0, 10) : raw == null ? '' : String(raw);
+		case 'datetime':
+			return raw instanceof Date ? raw.toISOString().slice(0, 19) : raw == null ? '' : String(raw);
 		default:
 			return raw == null ? '' : String(raw);
 	}

@@ -198,6 +198,19 @@ function applyField(
 		errors[here.path] = t('error.date', { field: here.label });
 		return;
 	}
+	// Feature 044: the time as the editor sees it; seconds, the file's separator and offset are kept
+	if (f.type === 'datetime') {
+		const m = /^(\d{4}-\d{2}-\d{2})[T ](\d{2}:\d{2})(:\d{2})?$/.exec(value.trim());
+		if (!m) {
+			errors[here.path] = t('error.datetime', { field: here.label });
+			return;
+		}
+		const was = typeof data[f.name] === 'string' ? (data[f.name] as string) : '';
+		const old = /^(\d{4}-\d{2}-\d{2})([T ])(\d{2}:\d{2})(:\d{2}(?:\.\d+)?)?(Z|[+-]\d{2}:?\d{2})?$/.exec(was);
+		if (old && old[1] === m[1] && old[3] === m[2] && (!m[3] || m[3] === (old[4] ?? '').slice(0, 3))) return; // unchanged
+		data[f.name] = `${m[1]}${old?.[2] ?? 'T'}${m[2]}${m[3] ?? ':00'}${old?.[5] ?? ''}`;
+		return;
+	}
 	if (f.type === 'number') {
 		const n = Number(value.trim().replace(',', '.'));
 		if (!Number.isFinite(n)) errors[here.path] = t('error.number', { field: here.label });

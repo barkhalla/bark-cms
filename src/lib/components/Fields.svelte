@@ -156,6 +156,18 @@
 					aria-describedby={describedby}
 					onkeydown={titleKey}>{title}</textarea
 				>
+			{:else if field.type === 'datetime'}
+				<!-- Feature 044: the browser's own picker; the time as written in the file, no time zone -->
+				<input
+					{id}
+					type="datetime-local"
+					step="60"
+					{name}
+					value={text(values[field.name]).replace(' ', 'T').slice(0, 16)}
+					required={field.required}
+					aria-invalid={!!error}
+					aria-describedby={describedby}
+				/>
 			{:else if field.type === 'string' || field.type === 'date'}
 				<input
 					{id}
