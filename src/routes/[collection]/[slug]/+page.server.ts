@@ -4,6 +4,7 @@ import { ENTRY_CONFLICT, formToUploads, formToValues, isDeleteConfirmed, structu
 import { toValues } from '#lib/structures.ts';
 import { ContentStore } from '#lib/server/cms/index.ts';
 import { formatOf, inLocale, writingFor } from '#lib/server/cms/config.ts';
+import { contentLang } from '#lib/direction.ts';
 import { entryPath, hasBody } from '#lib/server/cms/entries.ts';
 import { localesOf, localizedFields, missing } from '#lib/i18n.ts';
 import { getStore, lastChange, mediaInfo, presenceBucket } from '#lib/server/store.ts';
@@ -47,6 +48,7 @@ export const load: PageServerLoad = async ({ params, url, locals }) => {
 			media: await mediaInfo(store),
 			entry: { slug: page.name, title: page.label, sha: t.sha },
 			writing: writingFor(await store.config(), page.file),
+			content: contentLang((await store.config()).site.contentLanguage),
 			values,
 			saved: url.searchParams.has('saved')
 		};
@@ -70,6 +72,7 @@ export const load: PageServerLoad = async ({ params, url, locals }) => {
 			media: await mediaInfo(store),
 			entry: { slug: page.name, title: page.label, sha: entry.sha ?? '' },
 			writing: writingFor(await store.config(), page.file),
+			content: contentLang((await store.config()).site.contentLanguage),
 			translation: null,
 			// a JSON or YAML page has no body: its markdown fields are keys like the rest
 			values: toValues(page.fields, entry.data, formatOf(page.file) === 'md' ? entry.body : undefined),
@@ -96,6 +99,7 @@ export const load: PageServerLoad = async ({ params, url, locals }) => {
 		media: await mediaInfo(store),
 		entry: { slug: entry.slug, title: entry.title, sha: entry.sha },
 		writing: writingFor(await store.config(), `${collection.name}/${entry.slug}`),
+		content: contentLang((await store.config()).site.contentLanguage),
 		// Turn the file back into form values
 		values: toValues(collection.fields, entry.data, hasBody(collection) ? entry.body : undefined),
 		saved: url.searchParams.has('saved')

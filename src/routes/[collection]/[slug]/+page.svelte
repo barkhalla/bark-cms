@@ -148,6 +148,7 @@
 			translation={data.translation}
 			slug={data.entry.slug}
 			writing={data.writing}
+			content={data.content}
 		>
 			{#snippet side()}
 				<div class="editor-meta" data-details>

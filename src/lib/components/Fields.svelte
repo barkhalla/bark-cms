@@ -30,6 +30,7 @@
 	import type { PinnedPage } from '#lib/server/cms/config.ts';
 	import { fieldsOfItem, KEY, summaryOf, type Item, type Values } from '#lib/structures.ts';
 	import { ui } from '#lib/ui/context.ts';
+	import type { ContentLang } from '#lib/direction.ts';
 
 	const { t } = ui();
 
@@ -39,9 +40,11 @@
 		ctx: FormContext;
 		/** input name prefix: "seo." or "songs.3." */
 		prefix?: string;
+		/** Feature 046: the language and direction of what is typed */
+		content?: ContentLang;
 	}
 
-	let { fields, values, ctx, prefix = '' }: Props = $props();
+	let { fields, values, ctx, prefix = '', content = { dir: 'auto' } }: Props = $props();
 
 	const asList = (v: unknown) => (Array.isArray(v) ? v.map(String) : v ? [String(v)] : []);
 	/** Feature 008: stored values that are no longer options stay visible, so saving keeps them */
@@ -128,12 +131,12 @@
 			</fieldset>
 			{@render hint(field, id)}
 		{:else if field.type === 'object' && field.searchPreview}
-			<SearchGroup {field} {name} values={(values[field.name] as Values) ?? {}} {ctx} {describedby} />
+			<SearchGroup {field} {name} values={(values[field.name] as Values) ?? {}} {ctx} {describedby} {content} />
 		{:else if field.type === 'object'}
 			<fieldset class="group" aria-describedby={describedby}>
 				<legend>{field.label}</legend>
 				{@render hint(field, id)}
-				<Fields fields={field.fields ?? []} values={(values[field.name] as Values) ?? {}} {ctx} prefix="{name}." />
+				<Fields fields={field.fields ?? []} values={(values[field.name] as Values) ?? {}} {ctx} prefix="{name}." {content} />
 			</fieldset>
 		{:else if field.type === 'list' && field.single}
 			{@render valuesList(field, name, id, describedby)}
@@ -150,6 +153,8 @@
 					{id}
 					class="title"
 					{name}
+					lang={content.lang}
+					dir={content.dir}
 					rows={Math.min(4, Math.max(1, Math.ceil(title.length / 38)))}
 					required={field.required}
 					aria-invalid={!!error}
@@ -173,6 +178,8 @@
 					{id}
 					type={field.type === 'date' ? 'date' : 'text'}
 					{name}
+					lang={field.type === 'date' ? undefined : content.lang}
+					dir={field.type === 'date' ? undefined : content.dir}
 					value={text(values[field.name])}
 					required={field.required}
 					aria-invalid={!!error}
@@ -227,9 +234,9 @@
 				<!-- Feature 035: the file on one line, with a menu to upload, choose, type or remove -->
 				<MediaField {field} {name} {id} value={text(values[field.name])} {ctx} invalid={!!error} {describedby} />
 			{:else if field.type === 'markdown'}
-				<MarkdownField {id} {name} value={text(values[field.name])} label={field.label ?? field.name} required={field.required} invalid={!!error} {describedby} plain={field.editor === 'plain'} inline={field.inline} />
+				<MarkdownField {id} {name} value={text(values[field.name])} label={field.label ?? field.name} required={field.required} invalid={!!error} {describedby} plain={field.editor === 'plain'} inline={field.inline} {content} />
 			{:else}
-				<textarea {id} {name} rows="4" required={field.required} aria-invalid={!!error} aria-describedby={describedby}
+				<textarea {id} {name} rows="4" lang={content.lang} dir={content.dir} required={field.required} aria-invalid={!!error} aria-describedby={describedby}
 					>{text(values[field.name])}</textarea
 				>
 			{/if}
@@ -307,7 +314,7 @@
 								{#if field.types && !type}
 									<p class="notice">{t('list.unknownType', { type: item.type ?? '' })}</p>
 								{/if}
-								<Fields fields={itemFields.filter((f) => !isEye(field, f))} values={item} {ctx} prefix="{at}." />
+								<Fields fields={itemFields.filter((f) => !isEye(field, f))} values={item} {ctx} prefix="{at}." {content} />
 							</div>
 						</details>
 						<div class="item-actions">
@@ -377,7 +384,7 @@
 				{@const at = `${name}.${item[KEY]}`}
 				<li>
 					<input type="hidden" {name} value={item[KEY]} />
-					<Fields fields={[{ ...child, label: `${child.label} ${i + 1}` }]} values={item} {ctx} prefix="{at}." />
+					<Fields fields={[{ ...child, label: `${child.label} ${i + 1}` }]} values={item} {ctx} prefix="{at}." {content} />
 					{#if !field.fixed}
 						<span class="value-actions">
 							<button class="icon" type="submit" name="__op" value="up|{name}|{item[KEY]}" disabled={i === 0} formnovalidate aria-label={t('list.moveUp', { item: `${child.label} ${i + 1}` })}

@@ -12,6 +12,7 @@
 	import type { Locale } from '#lib/i18n.ts';
 	import { ui } from '#lib/ui/context.ts';
 	import WritingBox from './WritingBox.svelte';
+	import type { ContentLang } from '#lib/direction.ts';
 	import { setWriting, WritingState, type WritingConfig } from '#lib/writing/state.svelte.ts';
 
 	const { t } = ui();
@@ -43,6 +44,8 @@
 		side?: Snippet;
 		/** Feature 045: writing patterns, when the site has them on; `file` keeps ignored marks apart */
 		writing?: { config: WritingConfig; file: string } | null;
+		/** Feature 046: the content's language and direction (a translated page has one per column) */
+		content?: ContentLang;
 	}
 
 	let {
@@ -60,7 +63,8 @@
 		translation = null,
 		slug,
 		side,
-		writing = null
+		writing = null,
+		content = { dir: 'auto' }
 	}: Props = $props();
 
 	// Feature 045: one per page, shared with every markdown field
@@ -232,16 +236,17 @@
 				source={translation.default}
 				active={translation.active}
 				onlyMissing={translation.onlyMissing}
+				{content}
 			/>
 		{:else}
-			<Fields fields={mainFields} values={current} {ctx} />
+			<Fields fields={mainFields} values={current} {ctx} {content} />
 		{/if}
 	</div>
 	{#if detailFields.length || side || writingState}
 		<div class="editor-side" class:stuck bind:this={sideEl} data-side>
 			{#if detailFields.length}
 				<div class="editor-details" aria-label={t('entry.details')} role="group">
-					<Fields fields={detailFields} values={current} {ctx} />
+					<Fields fields={detailFields} values={current} {ctx} {content} />
 				</div>
 			{/if}
 			{#if writingState}<WritingBox writing={writingState} />{/if}

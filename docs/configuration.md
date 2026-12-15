@@ -103,7 +103,7 @@ Bark can underline the phrases readers skim past, such as "It's not X, it's Y", 
 ```yaml
 writing:
   check: true
-  language: en              # the content's language: en, es or de
+  language: en              # en, es or de; site.content_language when left out
   off: [same-length]        # patterns to leave out
   phrases:                  # the site's own phrases to avoid
     - best-in-class
@@ -486,3 +486,19 @@ site:
 ```
 
 Without it ("Each person's browser"), everyone sees their browser's language, or English when Bark doesn't have that language. The sign-in page always follows the browser, because the configuration can't be read before signing in. Your site's content is never translated: this only changes Bark itself. Settings is translated too. Only the messages about mistakes in `bark.config.yml` itself stay in English.
+
+## Your content's language, and right-to-left text
+
+Tell Bark which language the content is written in, and its fields follow that language: Arabic, Hebrew, Persian and Urdu are typed right to left, and the browser spellchecks in the right language.
+
+```yaml
+site:
+  content_language: ar   # any language code: ar, he, fa, ur, es, pt-BR…
+```
+
+- Titles, text boxes and the formatted editor are typed in that direction. The toolbars, labels and buttons stay in Bark's own language and direction.
+- In a page in several languages, each language's column has its own direction, so English and Arabic sit side by side, each the right way round.
+- Without it, each field finds its own direction from its first letter. That's right most of the time, but a text that starts with a number or an English name can come out the wrong way round, so set it if the site is in one right-to-left language.
+- Writing patterns use it when `writing.language` isn't set (`content_language: es-AR` checks Spanish).
+- The saved files don't change: Markdown has no direction of its own, so the site decides how to show it (`<html lang="ar" dir="rtl">`).
+- Bark's own menus aren't available in Arabic or Hebrew yet.

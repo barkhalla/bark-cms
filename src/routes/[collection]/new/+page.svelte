@@ -42,6 +42,7 @@
 			media={data.media}
 			{save}
 			writing={data.writing}
+			content={data.content}
 		/>
 	</div>
 </div>
