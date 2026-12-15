@@ -1,7 +1,7 @@
 import { stringifyLike } from './yaml-style.ts';
 import { isLang, LANG_NAMES, translate, translator, type Key, type Lang, type Params, type T } from '../../ui/index.ts';
 import { isMap, isSeq, parseDocument, type Document, type YAMLMap, type YAMLSeq } from 'yaml';
-import { CONFIG_FILE, ConfigError, DEFAULT_LOOK, RESERVED, validateConfig, type Collection, type Config, type FieldType, type Look, type Writing } from './config';
+import { CONFIG_FILE, ConfigError, DEFAULT_CONTENT_LANGUAGE, DEFAULT_LOOK, RESERVED, validateConfig, type Collection, type Config, type FieldType, type Look, type Writing } from './config';
 import { ConflictError, joinPath, type Change, type Expect, type Files } from './files';
 import { entrySlug, hasBody, parseEntry, serializeEntry } from './entries';
 import { slugify } from './slug';
@@ -387,6 +387,29 @@ export class SchemaEditor {
 			const site = doc.get('site');
 			if (!isMap(site)) return;
 			site.delete('language');
+			if (site.items.length === 0) doc.delete('site');
+		});
+	}
+
+	// --- The content's language (feature 047) -------------------------------------
+
+	/** English, the default, is not written */
+	setContentLanguage(code: string, opts: SchemaOptions = {}): Promise<SchemaResult> {
+		const name = (() => {
+			try {
+				return new Intl.DisplayNames(['en'], { type: 'language' }).of(code) ?? code;
+			} catch {
+				return code;
+			}
+		})();
+		return this.apply(opts, `Write the content in ${name}`, (doc) => {
+			if (code && code !== DEFAULT_CONTENT_LANGUAGE) {
+				topMap(doc, 'site').set('content_language', code);
+				return;
+			}
+			const site = doc.get('site');
+			if (!isMap(site)) return;
+			site.delete('content_language');
 			if (site.items.length === 0) doc.delete('site');
 		});
 	}
