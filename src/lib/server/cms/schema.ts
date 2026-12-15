@@ -125,7 +125,7 @@ export class SchemaEditor {
 
 	async updateCollection(
 		name: string,
-		input: { label?: string; folder?: string },
+		input: { label?: string; folder?: string; sort?: { field: string; order: string } | null; slug?: string },
 		opts: SchemaOptions = {}
 	): Promise<SchemaResult> {
 		let move: { from: string; to: string } | undefined;
@@ -138,6 +138,17 @@ export class SchemaEditor {
 				if (input.label !== undefined) {
 					if (!input.label.trim()) throw new Refused('settings.labelRequired');
 					node.set('label', input.label.trim());
+				}
+				// Feature 043: the list's order and new file names
+				if (input.sort !== undefined) {
+					node.delete('sortable_fields');
+					if (input.sort && input.sort.field) node.set('sort', doc.createNode({ field: input.sort.field, order: input.sort.order === 'desc' ? 'desc' : 'asc' }, { flow: true }));
+					else node.delete('sort');
+				}
+				if (input.slug !== undefined) {
+					const slug = input.slug.trim();
+					if (slug && slug !== '{{slug}}') node.set('slug', slug);
+					else node.delete('slug');
 				}
 				const folder = input.folder?.trim().replace(/^\.?\/+|\/+$/g, '');
 				if (folder !== undefined && folder !== current.folder) {
@@ -223,6 +234,7 @@ export class SchemaEditor {
 				const newName = input.name?.trim();
 				if (newName && newName !== fieldName) {
 					node.set('name', newName);
+					renameInCollection(findCollection(doc, collection), fieldName, newName);
 					const c = before.collections.find((c) => c.name === collection)!;
 					const type = input.type ?? c.fields.find((f) => f.name === fieldName)?.type;
 					// The markdown field is the file body, not a frontmatter key (feature 037: except in JSON and YAML)
@@ -254,6 +266,7 @@ export class SchemaEditor {
 			requireConfirmation(opts);
 			const items = findFields(doc, collection).items;
 			items.splice(items.indexOf(findField(doc, collection, fieldName)), 1);
+			renameInCollection(findCollection(doc, collection), fieldName, null);
 		});
 	}
 
@@ -568,4 +581,27 @@ function findField(doc: Document, collection: string, field: string): YAMLMap {
 	const node = findFields(doc, collection).items.find((f) => isMap(f) && f.get('name') === field);
 	if (!node) throw new Refused('settings.unknownField', { field, collection });
 	return node as YAMLMap;
+}
+
+/**
+ * Feature 043: a renamed field (or a removed one, `to` null) in the collection's
+ * `sort` and `slug`, so the configuration stays valid.
+ */
+function renameInCollection(node: YAMLMap, from: string, to: string | null) {
+	const sort = node.get('sort');
+	if (sort === from) {
+		if (to) node.set('sort', to);
+		else node.delete('sort');
+	} else if (isMap(sort) && sort.get('field') === from) {
+		if (to) sort.set('field', to);
+		else node.delete('sort');
+	}
+	const slug = node.get('slug');
+	if (typeof slug === 'string') {
+		const token = new RegExp(`\\{\\{\\s*fields\\.${from.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s*\\}\\}`, 'g');
+		if (!token.test(slug)) return;
+		const next = to ? slug.replace(token, `{{fields.${to}}}`) : slug.replace(token, '').replace(/-{2,}/g, '-').replace(/^[-_]+|[-_]+$/g, '');
+		if (next.includes('{{')) node.set('slug', next);
+		else node.delete('slug');
+	}
 }

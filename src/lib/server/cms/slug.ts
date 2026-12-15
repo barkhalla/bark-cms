@@ -30,3 +30,45 @@ const SAFE_SLUG = /^[\p{L}\p{N}][\p{L}\p{N}\p{M}_-]*$/u;
 export function isSafeSlug(slug: string): boolean {
 	return slug.length <= 200 && slug === slug.normalize('NFC') && SAFE_SLUG.test(slug);
 }
+
+/**
+ * Feature 043: a new entry's name from the collection's pattern, e.g.
+ * `{{year}}-{{month}}-{{day}}-{{slug}}` → `2026-12-15-hello`. The date is the
+ * entry's first date field when filled, otherwise today (UTC).
+ */
+export function slugFromPattern(
+	collection: { slug?: string; fields: { name: string; type: string }[] },
+	data: Record<string, unknown>,
+	title: string,
+	now = new Date()
+): string {
+	const dateField = collection.fields.find((f) => f.type === 'date' || f.type === 'datetime');
+	const dated = dateField ? String(data[dateField.name] ?? '') : '';
+	const m = /^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2}))?/.exec(dated);
+	const iso = now.toISOString();
+	const [year, month, day] = m ? [m[1], m[2], m[3]] : [iso.slice(0, 4), iso.slice(5, 7), iso.slice(8, 10)];
+	const [hour, minute] = m?.[4] ? [m[4], m[5]] : m ? ['00', '00'] : [iso.slice(11, 13), iso.slice(14, 16)];
+	const vars: Record<string, string> = { year, month, day, hour, minute, slug: slugify(title) };
+	const name = collection
+		.slug!.replace(/\{\{\s*([^}]*?)\s*\}\}/g, (_, token: string) => {
+			if (token.startsWith('fields.')) {
+				const value = data[token.slice('fields.'.length)];
+				return value == null || value === '' ? '' : slugify(String(value));
+			}
+			return vars[token] ?? '';
+		})
+		.replace(/-{2,}/g, '-')
+		.replace(/^[-_]+|[-_]+$/g, '');
+	return isSafeSlug(name) ? name : slugify(title);
+}
+
+/** Feature 043: compare two field values for the entry list; missing values go last. */
+export function compareValues(a: unknown, b: unknown, order: 'asc' | 'desc'): number {
+	const missing = (v: unknown) => v == null || v === '';
+	if (missing(a) || missing(b)) return missing(a) === missing(b) ? 0 : missing(a) ? 1 : -1;
+	const sign = order === 'desc' ? -1 : 1;
+	if (typeof a === 'number' && typeof b === 'number') return sign * (a - b);
+	if (typeof a === 'boolean' && typeof b === 'boolean') return sign * (Number(a) - Number(b));
+	const text = (v: unknown) => (v instanceof Date ? v.toISOString() : String(v));
+	return sign * text(a).localeCompare(text(b), undefined, { numeric: true, sensitivity: 'base' });
+}

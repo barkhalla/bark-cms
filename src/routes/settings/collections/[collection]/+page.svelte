@@ -85,6 +85,28 @@
 				<input id="c-folder" name="folder" type="text" value={data.collection.folder} />
 			</div>
 		</div>
+		{#if !data.singles}
+			<!-- Feature 043: the list's order and the names of new files -->
+			<div class="cols two">
+				<div class="f">
+					<label for="c-sort">{t('settings.col.sort')}</label>
+					<select id="c-sort" name="sort">
+						<option value="" selected={!data.collection.sort}>{t('settings.col.sortDefault')}</option>
+						{#each data.sortable as field (field.name)}
+							{#each ['asc', 'desc'] as order (order)}
+								{@const value = `${field.name}:${order}`}
+								<option {value} selected={data.collection.sort?.field === field.name && data.collection.sort.order === order}>{t(order === 'asc' ? 'settings.col.asc' : 'settings.col.desc', { label: field.label })}</option>
+							{/each}
+						{/each}
+					</select>
+				</div>
+				<div class="f">
+					<label for="c-slug">{t('settings.col.slug')}</label>
+					<input id="c-slug" name="slug" type="text" value={data.collection.slug ?? ''} placeholder={'{{slug}}'} aria-describedby="c-slug-hint" spellcheck="false" />
+					<p id="c-slug-hint" class="muted hint">{t('settings.col.slugHint')}</p>
+				</div>
+			</div>
+		{/if}
 		<div class="bar">
 			<p class="muted hint">{t('settings.col.name')} <code>{data.collection.name}</code> · {t('settings.field.nameFixed')}</p>
 			<button type="submit">{t('settings.field.saveCollection')}</button>

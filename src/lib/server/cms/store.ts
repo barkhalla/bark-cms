@@ -9,7 +9,7 @@ import { MediaLibrary } from './media';
 import { Bucket, bucketKeys, NO_KEYS } from './bucket';
 import { DemoFiles } from './demo';
 import { parseMarkdown, serializeMarkdown, type Frontmatter } from './frontmatter';
-import { isSafeSlug, slugify } from './slug';
+import { compareValues, isSafeSlug, slugFromPattern, slugify } from './slug';
 import { entryPath, entrySlug, hasBody, parseEntry, serializeEntry } from './entries';
 
 export interface EntrySummary {
@@ -173,19 +173,24 @@ export class ContentStore {
 		return new Bucket(storage, keys);
 	}
 
-	/** FR-003: newest first if there is a date field, otherwise A–Z by title. */
+	/**
+	 * FR-003: newest first if there is a date field, otherwise A–Z by title.
+	 * Feature 043: or as the collection's `sort` says; entries without a value last.
+	 */
 	async list(collectionName: string): Promise<EntrySummary[]> {
 		const collection = await this.require(collectionName);
 		if (collection.kind === 'files') return []; // feature 022: single pages are not entries
 		const dateField = collection.fields.find((f) => f.type === 'date');
 		const previewField = collection.fields.find((f) => f.type === 'image' && f.preview);
 
+		const sortKey = new Map<string, unknown>();
 		const entries = (await this.files.readDir(collection.folder))
 			.filter((file) => entrySlug(collection, file.path) !== null)
 			.map((file): EntrySummary => {
 				const slug = entrySlug(collection, file.path)!;
 				try {
 					const { data } = parseEntry(collection, file.text);
+					if (collection.sort) sortKey.set(slug, data[collection.sort.field]);
 					const date = dateField ? data[dateField.name] : undefined;
 					const thumbnail = previewField ? data[previewField.name] : undefined;
 					const badges = badgesOf(collection.fields, data);
@@ -201,6 +206,10 @@ export class ContentStore {
 				}
 			});
 
+		if (collection.sort) {
+			const { order } = collection.sort;
+			return entries.sort((a, b) => compareValues(sortKey.get(a.slug), sortKey.get(b.slug), order) || a.title.localeCompare(b.title));
+		}
 		return entries.sort((a, b) =>
 			dateField
 				? (b.date ?? '').localeCompare(a.date ?? '') || a.title.localeCompare(b.title)
@@ -232,7 +241,7 @@ export class ContentStore {
 		const taken = new Set(
 			(await this.files.readDir(collection.folder)).map((f) => f.path.split('/').pop())
 		);
-		const base = slugify(titleOf(collection, result.data, ''));
+		const base = collection.slug ? slugFromPattern(collection, result.data, titleOf(collection, result.data, '')) : slugify(titleOf(collection, result.data, ''));
 		let slug = base;
 		const nameOf = (s: string) => entryPath(collection, s).split('/').pop();
 		for (let n = 2; taken.has(nameOf(slug)); n++) slug = `${base}-${n}`;

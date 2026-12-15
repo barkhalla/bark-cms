@@ -1,5 +1,5 @@
 import { error } from '@sveltejs/kit';
-import { FIELD_TYPES, type FieldType } from '#lib/server/cms/index.ts';
+import { FIELD_TYPES, SORTABLE_TYPES, type FieldType } from '#lib/server/cms/index.ts';
 import { finish, getSchemaEditor, readForm } from '#lib/server/settings.ts';
 import { getStore } from '#lib/server/store.ts';
 import { resolve } from '$app/paths';
@@ -24,6 +24,8 @@ export const load: PageServerLoad = async ({ params, url, locals }) => {
 
 	return {
 		collection,
+		// Feature 043: what the list can be ordered by
+		sortable: collection.fields.filter((f) => SORTABLE_TYPES.includes(f.type) && !(f.type === 'select' && f.multiple)).map((f) => ({ name: f.name, label: f.label })),
 		// Feature 022: single pages are set up in bark.config.yml
 		singles: collection.kind === 'files' ? (collection.pages ?? []).map((p) => ({ label: p.label, file: p.file, fields: p.fields.length })) : null,
 		types: FIELD_TYPES,
@@ -65,7 +67,13 @@ export const actions: Actions = {
 		const { get, opts } = await readForm(request);
 		const result = await getSchemaEditor(locals).updateCollection(
 			params.collection,
-			{ label: get('label'), folder: get('folder') },
+			{
+				label: get('label'),
+				folder: get('folder'),
+				// Feature 043: "date:desc", or "" for the default order
+				...(get('sort') !== undefined ? { sort: get('sort') ? { field: get('sort')!.replace(/:(asc|desc)$/, ''), order: get('sort')!.endsWith(':desc') ? 'desc' : 'asc' } : null } : {}),
+				...(get('slug') !== undefined ? { slug: get('slug') } : {})
+			},
 			opts
 		);
 		return finish(result, resolve('/settings/collections/[collection]?saved=1', params), 'updateCollection');
