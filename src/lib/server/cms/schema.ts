@@ -135,10 +135,7 @@ export class SchemaEditor {
 			(doc, before) => {
 				const node = findCollection(doc, name);
 				const current = before.collections.find((c) => c.name === name)!;
-				if (input.label !== undefined) {
-					if (!input.label.trim()) throw new Refused('settings.labelRequired');
-					node.set('label', input.label.trim());
-				}
+				if (input.label !== undefined) setLabel(node, input.label);
 				// Feature 043: the list's order and new file names
 				if (input.sort !== undefined) {
 					node.delete('sortable_fields');
@@ -221,10 +218,7 @@ export class SchemaEditor {
 			`Update field "${fieldName}" in "${collection}"`,
 			(doc, before) => {
 				const node = findField(doc, collection, fieldName);
-				if (input.label !== undefined) {
-					if (!input.label.trim()) throw new Refused('settings.labelRequired');
-					node.set('label', input.label.trim());
-				}
+				if (input.label !== undefined) setLabel(node, input.label);
 				if (input.type !== undefined) node.set('type', input.type);
 				if (input.required !== undefined) {
 					if (input.required) node.set('required', true);
@@ -279,8 +273,11 @@ export class SchemaEditor {
 			if (!key) throw new Refused('settings.listNeedsName');
 			const clean = items.map((i) => i.trim()).filter(Boolean);
 			if (!clean.length) throw new Refused('settings.listNeedsItem', { name: key });
-			const seq = doc.createNode(clean) as YAMLSeq;
+			// feature 051: the options it keeps keep their labels (one per language too)
+			const labels = optionLabels(topMap(doc, 'lists').get(key));
+			const seq = doc.createNode(clean.map((v) => (labels.has(v) ? { label: labels.get(v), value: v } : v))) as YAMLSeq;
 			seq.flow = true;
+			for (const item of seq.items) if (isMap(item)) item.flow = true;
 			topMap(doc, 'lists').set(key, seq);
 		});
 	}
@@ -553,9 +550,7 @@ function setTypeOptions(doc: Document, node: YAMLMap, type: FieldType, input: Fi
 			else {
 				const clean = input.options.map((o) => o.trim()).filter(Boolean);
 				// feature 026: options written as { label, value } keep their label
-				const before = node.get('options');
-				const labels = new Map<string, unknown>();
-				if (isSeq(before)) for (const item of before.items) if (isMap(item)) labels.set(String(item.get('value') ?? ''), item.get('label'));
+				const labels = optionLabels(node.get('options'));
 				if (!clean.length) node.delete('options'); // validation says "needs options"
 				else {
 					const seq = doc.createNode(clean.map((v) => (labels.has(v) ? { label: labels.get(v), value: v } : v))) as YAMLSeq;
@@ -579,6 +574,20 @@ function setTypeOptions(doc: Document, node: YAMLMap, type: FieldType, input: Fi
 		if (input.preview) node.set('preview', true);
 		else node.delete('preview');
 	}
+}
+
+/** Feature 051: a label written per language is changed in the file, never replaced by one text */
+function setLabel(node: YAMLMap, label: string) {
+	if (isMap(node.get('label'))) throw new Refused('settings.labelLanguages');
+	if (!label.trim()) throw new Refused('settings.labelRequired');
+	node.set('label', label.trim());
+}
+
+/** Feature 026: value → label of options written as { label, value }; a label per language stays a node */
+function optionLabels(options: unknown): Map<string, unknown> {
+	const labels = new Map<string, unknown>();
+	if (isSeq(options)) for (const item of options.items) if (isMap(item)) labels.set(String(item.get('value') ?? ''), item.get('label'));
+	return labels;
 }
 
 /** A top-level map like `lists:` or `media:`, created above `collections:` if missing. */

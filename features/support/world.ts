@@ -17,6 +17,7 @@ import {
 	type SaveResult,
 	type SchemaResult
 } from '../../src/lib/server/cms/index';
+import type { Lang } from '../../src/lib/ui/index.ts';
 import { fakeGitHub } from './fake-github';
 import { FAKE_S3_KEY, fakeS3 } from './fake-s3';
 
@@ -82,9 +83,12 @@ export class BarkWorld extends World<{ backend?: Backend }> {
 			: new LocalFiles(this.root);
 	}
 
+	/** Feature 051: the editor's browser language, as hooks.server.ts reads it */
+	lang: Lang | null = null;
+
 	/** A fresh store per call, like one per request in the app. */
 	get store(): ContentStore {
-		return new ContentStore(this.files());
+		return new ContentStore(this.files(), this.lang);
 	}
 
 	schema(): SchemaEditor {

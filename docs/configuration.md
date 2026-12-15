@@ -487,6 +487,26 @@ site:
 
 Without it ("Each person's browser"), everyone sees their browser's language, or English when Bark doesn't have that language. The sign-in page always follows the browser, because the configuration can't be read before signing in. Your site's content is never translated: this only changes Bark itself. Settings is translated too. Only the messages about mistakes in `bark.config.yml` itself stay in English.
 
+### Labels in more than one language
+
+The labels and hints you write in `bark.config.yml` can follow Bark's language too. Write one text per language instead of one text:
+
+```yaml
+collections:
+  - name: posts
+    label: { en: Blog posts, es: Artículos, de: Artikel }
+    folder: posts
+    fields:
+      - { name: title, label: { en: Title, es: Título }, type: string, hint: { en: Shown on the page, es: Se ve en la página } }
+      - { name: draft, label: Draft, type: boolean, badge: { yes: { en: Draft, es: Borrador } } }
+```
+
+- This works for a collection's, page's, field's and section type's `label`, `label_singular`, `hint`, the `label` of an option written as `{ label, value }`, and a badge's `yes` and `no`.
+- A plain text is the same in every language, so you can translate one label at a time.
+- Each editor reads the text in Bark's language for them. When a label doesn't have it, `site.language` is used, then the first language written. `es-AR` stands in for Spanish when there is no `es`.
+- Any language code works as a key, not only the three Bark speaks.
+- Settings shows a label written this way read-only and keeps it as it is; change it in **Settings → Configuration file**.
+
 ## Your content's language, and right-to-left text
 
 Tell Bark which language the content is written in, and its fields follow that language: Arabic, Hebrew, Persian and Urdu are typed right to left, and the browser spellchecks in the right language. An admin picks it in **Settings → Appearance → Content language**, from a list or as a code under **Another language…**. Without it, the content is English.

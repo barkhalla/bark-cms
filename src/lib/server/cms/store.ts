@@ -120,7 +120,7 @@ export class ContentStore {
 
 	/** Loaded once per store; a store lives for one request. */
 	config(): Promise<Config> {
-		this.cached ??= loadConfig(this.files);
+		this.cached ??= loadConfig(this.files, this.lang); // feature 051: labels in the reader's language
 		return this.cached;
 	}
 
