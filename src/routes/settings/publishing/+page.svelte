@@ -34,6 +34,17 @@
 			</p>
 		</div>
 	{/if}
+	<!-- Feature 040 -->
+	<label class="check-line">
+		<input type="checkbox" name="demo" checked={data.demo} aria-describedby="demo-hint" /> {t('settings.pub.demo')}
+	</label>
+	<p class="muted small indent" id="demo-hint">{t('settings.pub.demoHint')}</p>
+	{#if data.demo}
+		<div class="indent setup">
+			<p class="small">{t('settings.pub.demoLink')}</p>
+			<pre class="snippet"><code>{data.demoLink}</code></pre>
+		</div>
+	{/if}
 	<button type="submit" class="save">{t('settings.pub.save')}</button>
 </form>
 

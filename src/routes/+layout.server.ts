@@ -14,8 +14,10 @@ export const load: LayoutServerLoad = async ({ locals }) => {
 				login: locals.user.login,
 				avatar: locals.user.avatar,
 				role: locals.user.role,
-				local: !locals.user.token,
-				repo: githubRepo()?.repo ?? null
+				local: !locals.user.token && !locals.user.demo,
+				// Feature 040: a demo visitor works on their own copy, not on the repository
+				demo: !!locals.user.demo,
+				repo: locals.user.demo ? null : (githubRepo()?.repo ?? null)
 			}
 		: null;
 	// Feature 029: the site's language (Settings → Appearance), else the browser's (hooks.server.ts), else English.
@@ -27,12 +29,12 @@ export const load: LayoutServerLoad = async ({ locals }) => {
 	};
 	if (!user) return { user, collections: [], media: false, configError: null, look: fallback(), update: null, lang: language() }; // sign-in page
 	// Feature 028: only admins hear about a newer Bark, since only they can update the site
-	const update = user.role === 'admin' ? await newerBark() : null;
+	const update = user.role === 'admin' && !user.demo ? await newerBark() : null;
 
 	try {
 		const store = getStore(locals);
 		const { collections, media, site, storage } = await store.config();
-		if (storage) locals.bucket = { endpoint: storage.endpoint, publicUrl: storage.private ? '' : new URL(storage.publicUrl).origin };
+		if (storage && !user.demo) locals.bucket = { endpoint: storage.endpoint, publicUrl: storage.private ? '' : new URL(storage.publicUrl).origin };
 		// Feature 024: what is missing in each translated page, by language
 		const gaps = await Promise.all(collections.map((c) => (c.pages?.some((p) => p.localized) ? store.missingIn(c) : {})));
 		return {

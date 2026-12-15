@@ -71,6 +71,12 @@ Decided 2026-12-11 for eldestape, whose long articles are rewritten in a branch 
 
 Done 2026-12-11: eldestape's 18 files, saved from the editor with and without JavaScript, come back byte for byte, and every text shows fully formatted. A sweep of 4,567 Markdown files (Bark's specs, the brain, every app and game, Unity's package docs) reads back byte for byte; an edited block only ever changes how it's written, never what it says.
 
+## 0.4.1
+
+### 040 · A demo anyone can try
+
+Asked 2026-12-15 for the example sites: everybody should be able to see the CMS. With `site: { demo: true }` (Settings → Publishing), `/admin/auth/demo` and a **Try the demo** button let anyone in without signing in, as an admin of their own copy of the content as it was built. Changes stay with that visitor for a few hours (Netlify Blobs, or memory) and never reach the repository or the bucket. See `specs/040-demo/`.
+
 ## 0.4.0
 
 ### 039 · Vercel and AWS Amplify

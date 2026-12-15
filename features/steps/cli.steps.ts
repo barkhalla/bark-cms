@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawn, spawnSync, type ChildProcess } from 'node:child_process';
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { pathToFileURL } from 'node:url';
 import { dirname, join, resolve } from 'node:path';
@@ -353,4 +353,22 @@ Then('the Amplify server runs without any node_modules and answers {string}', { 
 		server.kill();
 		rmSync(alone, { recursive: true, force: true });
 	}
+});
+
+// --- feature 040 --------------------------------------------------------------------
+
+Given('the demo is on in the project\'s content', function (this: BarkWorld) {
+	const file = join(this.project!, 'src/content/bark.config.yml');
+	writeFileSync(file, `site:\n  demo: true\n\n${readFileSync(file, 'utf8')}`);
+});
+
+Then('the built server carries the demo content', function (this: BarkWorld) {
+	const chunks = readdirSync(join(this.project!, 'cms-server/server/chunks'), { recursive: true }) as string[];
+	const found = chunks.some((f) => f.endsWith('.js') && readFileSync(join(this.project!, 'cms-server/server/chunks', f), 'utf8').includes('bark.config.yml'));
+	assert.ok(found, 'no chunk with the snapshot');
+});
+
+// The snapshot sits in Bark's own folder; the next build of the app (the UI tests) must not carry it.
+After({ tags: '@F040 and @cli' }, function () {
+	rmSync(join(BARK, 'bark-demo'), { recursive: true, force: true });
 });

@@ -51,6 +51,11 @@
 				{t('signin.github')}
 			</a>
 
+			{#if data.demo}
+				<a class="button quiet demo" href={resolve('/auth/demo')} data-sveltekit-reload data-try-demo>{t('demo.try')}</a>
+				<p class="demo-hint">{t('demo.tryHint')}</p>
+			{/if}
+
 			<div class="version-line"><Version /></div>
 		</div>
 	</main>
@@ -141,12 +146,19 @@
 		margin: 0;
 	}
 
-	.github {
+	.github,
+	.demo {
 		display: flex;
 		align-items: center;
 		justify-content: center;
 		gap: 0.75rem;
 		min-height: 3.25rem;
+	}
+
+	.demo-hint {
+		margin: -0.9rem 0 0;
+		font-size: 0.85rem;
+		color: var(--muted);
 	}
 
 	/* On a phone the promise is a band on top, shorter */

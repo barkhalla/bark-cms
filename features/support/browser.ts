@@ -1,4 +1,5 @@
 import { spawn, type ChildProcess } from 'node:child_process';
+import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { After, AfterAll, Before, setDefaultTimeout } from '@cucumber/cucumber';
@@ -12,10 +13,38 @@ import { fakeGitHub } from './fake-github';
  *
  * - @ui            → local mode, content in a shared temp folder
  * - @ui @github    → GitHub mode against the fake GitHub, with sign-in
+ * - @ui @demo      → GitHub mode with the demo on (feature 040), its content in DEMO_ROOT
  *
  * Uses your installed Chrome. Set CHROME_PATH to use another Chromium binary.
  */
 const UI_ROOT = join(tmpdir(), 'bark-ui-content');
+/** Feature 040: what `bark build` would put into the server for the demo */
+const DEMO_ROOT = join(tmpdir(), 'bark-ui-demo-content');
+
+function writeDemoContent() {
+	rmSync(DEMO_ROOT, { recursive: true, force: true });
+	mkdirSync(join(DEMO_ROOT, 'posts'), { recursive: true });
+	writeFileSync(
+		join(DEMO_ROOT, 'bark.config.yml'),
+		[
+			'site:',
+			'  demo: true',
+			'storage:',
+			'  endpoint: https://example-account.r2.cloudflarestorage.com',
+			'  bucket: songs',
+			'  public_url: https://songs.example.com',
+			'collections:',
+			'  - name: posts',
+			'    label: Posts',
+			'    folder: posts',
+			'    fields:',
+			'      - { name: title, label: Title, type: string, required: true }',
+			'      - { name: body, label: Body, type: markdown }',
+			''
+		].join('\n')
+	);
+	writeFileSync(join(DEMO_ROOT, 'posts', 'hello-hamburg.md'), '---\ntitle: Hello Hamburg\n---\nMoin.\n');
+}
 
 /** Same normalisation as vite.config.ts: "admin", "/admin/" → "/admin"; unset → "". */
 export const BASE_PATH = (process.env.BARK_BASE_PATH ?? '').replace(/^\/*|\/*$/g, '').replace(/^(.+)$/, '/$1');
@@ -50,6 +79,24 @@ const SERVERS = {
 			BARK_TEST_HOOKS: '1',
 			BARK_RELEASES_URL: `http://localhost:${FAKE_GITHUB_PORT}/repos/barkhalla/bark-cms/releases/latest`
 		}
+	},
+	// Feature 040: GitHub mode with the demo on. The bucket keys are set, so only
+	// the demo's own guard keeps a visitor from the bucket.
+	demo: {
+		port: 4322,
+		env: {
+			GITHUB_REPO: fakeGitHub.repo,
+			GITHUB_API_URL: `http://localhost:${FAKE_GITHUB_PORT}`,
+			GITHUB_WEB_URL: `http://localhost:${FAKE_GITHUB_PORT}`,
+			GITHUB_CLIENT_ID: 'test-client',
+			GITHUB_CLIENT_SECRET: 'test-secret',
+			SESSION_SECRET: 'test-session-secret-that-is-long-enough',
+			BODY_SIZE_LIMIT: '5M',
+			BARK_DEMO_CONTENT: DEMO_ROOT,
+			S3_ACCESS_KEY_ID: 'test-access-key',
+			S3_SECRET_ACCESS_KEY: 'test-secret-key',
+			BARK_RELEASES_URL: `http://localhost:${FAKE_GITHUB_PORT}/repos/barkhalla/bark-cms/releases/latest`
+		}
 	}
 } as const;
 
@@ -72,6 +119,7 @@ export function baseUrl(kind: Kind) {
 async function start(kind: Kind) {
 	if (!servers.has(kind)) {
 		const { port, env } = SERVERS[kind];
+		if (kind === 'demo') writeDemoContent();
 		const server = spawn('node', ['build'], {
 			env: { ...process.env, ...env, PORT: String(port), ORIGIN: originOf(kind) },
 			stdio: ['ignore', 'ignore', 'inherit']
@@ -85,8 +133,9 @@ async function start(kind: Kind) {
 }
 
 Before({ tags: '@ui' }, async function (this: BarkWorld, { pickle }) {
-	const kind: Kind = pickle.tags.some((t) => t.name === '@github') ? 'github' : 'local';
-	this.backendOverride = kind;
+	const tags = pickle.tags.map((t) => t.name);
+	const kind: Kind = tags.includes('@demo') ? 'demo' : tags.includes('@github') ? 'github' : 'local';
+	this.backendOverride = kind === 'local' ? 'local' : 'github';
 	this.baseUrl = baseUrl(kind);
 	this.origin = originOf(kind);
 	await start(kind);
@@ -107,6 +156,12 @@ After({ tags: '@ui' }, async function (this: BarkWorld) {
 });
 
 /** Feature 018: another person in their own browser, signed in as `login`. */
+/** Feature 040: a new visitor, in their own browser. */
+export async function newVisitor(js = false) {
+	const context = await browser!.newContext({ javaScriptEnabled: js });
+	return context.newPage();
+}
+
 export async function openAs(world: BarkWorld, login: string, js = false) {
 	const context = await browser!.newContext({ javaScriptEnabled: js });
 	const page = await context.newPage();

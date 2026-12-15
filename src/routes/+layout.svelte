@@ -130,7 +130,7 @@
 							{data.user.role === 'admin' ? t('role.admin') : t('role.editor')}{#if data.user.repo}<span class="muted">{' · '}{data.user.repo}</span>{/if}
 						</p>
 						<form method="POST" action={resolve('/auth/signout')}>
-							<button type="submit" class="signout">{t('account.signOut')}</button>
+							<button type="submit" class="signout">{data.user.demo ? t('demo.leave') : t('account.signOut')}</button>
 						</form>
 						<div class="account-version"><Version update={data.update} inline /></div>
 					</div>
@@ -243,7 +243,7 @@
 							{data.user.name}
 							<span class="muted">{data.user.role === 'admin' ? t('role.admin') : t('role.editor')}</span>
 						</p>
-						<button type="submit" class="link">{t('account.signOut')}</button>
+						<button type="submit" class="link">{data.user.demo ? t('demo.leave') : t('account.signOut')}</button>
 					</form>
 				{/if}
 				<Version update={data.update} />
@@ -252,6 +252,13 @@
 
 		<main>
 			{#if navigating.to}<div class="loading-line" data-loading-line aria-hidden="true"><span></span></div>{/if}
+			{#if data.user.demo}
+				<!-- Feature 040: a visitor tries everything; nothing reaches the site -->
+				<p class="demo-band" data-demo-band>
+					<strong>{t('demo.title')}</strong> {t('demo.band')}
+					<a href={resolve('/auth/signin')} data-sveltekit-reload>{t('demo.signIn')}</a>
+				</p>
+			{/if}
 			<div class="content">
 				{#if data.configError && page.url.pathname !== resolve('/settings/raw')}
 					<h1>{t('config.problem')}</h1>
@@ -278,6 +285,20 @@
 {/if}
 
 <style>
+	.demo-band {
+		margin: 0;
+		padding: 0.55rem var(--gutter);
+		background: var(--ink);
+		color: var(--paper);
+		font-family: var(--font-ui);
+		font-size: 0.85rem;
+		line-height: 1.45;
+	}
+	.demo-band a {
+		color: inherit;
+		margin-left: 0.35rem;
+	}
+
 	.alone {
 		max-width: var(--measure);
 		margin: 0 auto;

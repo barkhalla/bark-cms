@@ -1,6 +1,7 @@
 import { resolve } from 'node:path';
 import { BARK_ROOT } from '$app/env/private';
-import { ContentStore, fetchHistory, GitHubFiles, LocalFiles, SchemaEditor, type Files } from './cms/index.ts';
+import { ContentStore, DemoFiles, fetchHistory, GitHubFiles, LocalFiles, SchemaEditor, type Files } from './cms/index.ts';
+import { draftsOf } from './demo.ts';
 import { githubRepo } from './auth.ts';
 import type { MediaInfo } from '../media.ts';
 import type { Bucket } from './cms/bucket.ts';
@@ -10,6 +11,11 @@ import type { Bucket } from './cms/bucket.ts';
  * accessed with the signed-in person's own token.
  */
 export function filesFor(locals: App.Locals): Files {
+	// Feature 040: a demo visitor sees the site's content with their own changes on top
+	if (locals.user?.demo) {
+		if (!locals.demoBase) throw new Error('The demo is off');
+		return new DemoFiles(locals.demoBase, draftsOf(locals.user.demo));
+	}
 	const repo = githubRepo();
 	if (!repo) return new LocalFiles(resolve(BARK_ROOT));
 	if (!locals.user?.token) throw new Error('Not signed in');

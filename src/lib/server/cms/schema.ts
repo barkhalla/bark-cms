@@ -315,17 +315,28 @@ export class SchemaEditor {
 
 	// --- Site (feature 012) -------------------------------------------------------
 
-	/** On: `site: { live_reload: true }`. Off: the key goes, and `site` with it when empty. */
-	setSite(input: { liveReload: boolean }, opts: SchemaOptions = {}): Promise<SchemaResult> {
-		return this.apply(opts, `Turn live reload ${input.liveReload ? 'on' : 'off'}`, (doc) => {
-			if (input.liveReload) {
-				topMap(doc, 'site').set('live_reload', true);
-				return;
+	/**
+	 * On: `site: { live_reload: true }`. Off: the key goes, and `site` with it when empty.
+	 * Feature 040: `demo` the same way, when given.
+	 */
+	setSite(input: { liveReload: boolean; demo?: boolean }, opts: SchemaOptions = {}): Promise<SchemaResult> {
+		const message = input.demo === undefined ? `Turn live reload ${input.liveReload ? 'on' : 'off'}` : 'Change the publishing settings';
+		return this.apply(opts, message, (doc) => {
+			const flags: [string, boolean | undefined][] = [
+				['live_reload', input.liveReload],
+				['demo', input.demo]
+			];
+			for (const [key, on] of flags) {
+				if (on === undefined) continue;
+				if (on) {
+					topMap(doc, 'site').set(key, true);
+					continue;
+				}
+				const site = doc.get('site');
+				if (!isMap(site)) continue;
+				site.delete(key);
+				if (site.items.length === 0) doc.delete('site');
 			}
-			const site = doc.get('site');
-			if (!isMap(site)) return;
-			site.delete('live_reload');
-			if (site.items.length === 0) doc.delete('site');
 		});
 	}
 
