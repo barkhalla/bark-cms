@@ -3,6 +3,7 @@ import { createCipheriv, createDecipheriv, createHash, randomBytes } from 'node:
 import type { Cookies } from '@sveltejs/kit';
 import * as env from '$app/env/private';
 import { COOKIE_PATH } from './auth.ts';
+import { vercelBlob } from './vercel-blob.ts';
 import { snapshotOf, SnapshotFiles, type Drafts, type DraftStore, type Snapshot } from './cms/index.ts';
 
 // Feature 040: a demo anyone can try, without signing in. `bark build` puts
@@ -95,6 +96,14 @@ function netlifyBlobs() {
 
 export function draftsOf(id: string): DraftStore {
 	const store = netlifyBlobs();
+	// Feature 041: on Vercel, the project's Blob store when one is connected
+	const vercel = store ? null : vercelBlob();
+	if (vercel) {
+		return {
+			load: async () => (await vercel.get<Kept>(`demo/${id}.json`))?.drafts ?? {},
+			save: async (drafts) => vercel.set(`demo/${id}.json`, { at: Date.now(), drafts } satisfies Kept)
+		};
+	}
 	if (!store) {
 		return {
 			load: async () => structuredClone(memory.get(id)?.drafts ?? {}),
@@ -111,6 +120,15 @@ export function draftsOf(id: string): DraftStore {
 export async function tidyDemos(now = Date.now()) {
 	const old = now - DEMO_HOURS * 3600_000;
 	for (const [id, kept] of memory) if (kept.at < old) memory.delete(id);
+	const vercel = netlifyBlobs() ? null : vercelBlob();
+	if (vercel) {
+		try {
+			for (const { key, at } of (await vercel.list('demo/')).slice(0, 200)) if (at < old) await vercel.delete(key);
+		} catch (e) {
+			console.error(`[bark] demo: ${(e as Error).message}`);
+		}
+		return;
+	}
 	const store = netlifyBlobs();
 	if (!store) return;
 	try {

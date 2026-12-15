@@ -1,14 +1,16 @@
 import { getStore } from '@netlify/blobs';
 import { createCipheriv, createDecipheriv, createHash, createHmac, randomBytes } from 'node:crypto';
 import type { Bucket } from './cms/bucket.ts';
+import { vercelBlob, type JsonStore } from './vercel-blob.ts';
 
 // Feature 018: who has which entry open for editing. A hint, never a lock: the
 // save-time version check (FR-206) is what keeps edits from being lost, so a
 // stale or missing record costs at most a warning (FR-1802).
 //
 // Bark has no database. On Netlify every request may run in a fresh function,
-// so the records live in Netlify Blobs; on Vercel and Amplify (feature 039) in
-// the site's media bucket, sealed; on a single Node server, in memory.
+// so the records live in Netlify Blobs; on Vercel in a Blob store when one is
+// connected (feature 041); else (feature 039) in the site's media bucket, sealed;
+// on a single Node server, in memory.
 
 /** A record not renewed for this long no longer counts (FR-1802). */
 export const PRESENCE_TTL_MS = 2 * 60_000;
@@ -58,6 +60,24 @@ class BlobsBackend implements Backend {
 	}
 	async keys(prefix: string) {
 		return (await this.store.list({ prefix })).blobs.map((b) => b.key);
+	}
+	async clear() {}
+}
+
+/** Feature 041: records in the project's private Vercel Blob store. */
+class VercelBlobBackend implements Backend {
+	constructor(private store: JsonStore) {}
+	private path = (key: string) => `presence/${encodeURIComponent(key)}.json`;
+	async get(key: string) {
+		return (await this.store.get<Editor[]>(this.path(key))) ?? [];
+	}
+	async set(key: string, editors: Editor[]) {
+		if (editors.length) await this.store.set(this.path(key), editors);
+		else await this.store.delete(this.path(key));
+	}
+	async keys(prefix: string) {
+		const all = await this.store.list(`presence/${encodeURIComponent(prefix)}`);
+		return all.map(({ key }) => decodeURIComponent(key.slice('presence/'.length, -'.json'.length)));
 	}
 	async clear() {}
 }
@@ -127,6 +147,7 @@ export class SealedBucketBackend implements Backend {
 
 let blobs: Backend | null | undefined;
 let memory: Backend | undefined;
+let vercelBackend: Backend | undefined;
 const sealed = new Map<string, Backend>();
 
 /**
@@ -144,6 +165,8 @@ async function open(bucket?: () => Promise<Bucket | null>): Promise<Backend> {
 		}
 	}
 	if (blobs) return blobs;
+	const vercel = vercelBlob();
+	if (vercel) return (vercelBackend ??= new VercelBlobBackend(vercel));
 	const secret = process.env.SESSION_SECRET;
 	const b = secret && bucket ? await bucket().catch(() => null) : null;
 	if (b && secret) {

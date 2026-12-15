@@ -103,7 +103,8 @@ If the public site is built from the content repo, every save in Bark is a commi
 **Who is editing.** When someone opens an entry, the others see their avatar on it and get it read-only, with "Edit anyway". It is a hint, not a lock: a refused save is still what stops two people from overwriting each other. Where Bark keeps it:
 
 - **Netlify**: [Netlify Blobs](https://docs.netlify.com/build/data-and-storage/netlify-blobs/), store `bark-presence`. On for every site, no setup.
-- **Vercel and Amplify**: the site's file storage bucket (`storage:` in the configuration, and its keys), under `.bark/presence/`. Each record is encrypted with a key made from `SESSION_SECRET` and named by a keyed hash, so someone who can read the bucket sees neither who is editing nor which entry. Without a bucket, each running copy of Bark only knows its own visitors, and the warning may not show.
+- **Vercel**: a [Vercel Blob](https://vercel.com/docs/vercel-blob) store, if one is connected (see [Vercel](#vercel)), under `bark/presence/`. Otherwise, like Amplify:
+- **Amplify**, or Vercel without a Blob store: the site's file storage bucket (`storage:` in the configuration, and its keys), under `.bark/presence/`. Each record is encrypted with a key made from `SESSION_SECRET` and named by a keyed hash, so someone who can read the bucket sees neither who is editing nor which entry. Without a bucket, each running copy of Bark only knows its own visitors, and the warning may not show.
 - **A Node server**: its memory (below).
 
 **Before going live**, walk through the checklist in [`specs/011-production-hardening/quickstart.md`](../specs/011-production-hardening/quickstart.md) against the real GitHub and your host.
@@ -126,6 +127,8 @@ Bark writes Vercel's [Build Output API](https://vercel.com/docs/build-output-api
 
 - **A static site** (Astro, Vite, Eleventy…): Bark copies the site's built files (`--static`, by default `dist`, `build` or `public`) into `.vercel/output/static`, with the site's `404.html` for missing pages. Vercel deploys that folder as it is, so the project's Output Directory setting no longer applies.
 - **A site with its own Vercel output** (SvelteKit, Astro or Nuxt with their Vercel adapter): Bark adds itself to it, and its route comes right after Vercel's files and before the site's own routes, so the site's catch-all never takes `/admin`.
+
+**Connect a Blob store.** In the Vercel project: Storage → Create → **Blob**, access **Private**, and tick "Add a read-write token env var" when connecting it to the project. Vercel adds `BLOB_READ_WRITE_TOKEN`, and Bark keeps who is editing and the [demo](configuration.md#a-demo-anyone-can-try)'s visitors there, under `bark/`. Without it Vercel's copies of the server can't share them: the warning may not show, and a demo visitor's changes come and go. The free plan is plenty.
 
 Vercel refuses requests over 4.5 MB, so an image upload close to that size fails there. Turn on photo resizing (`transform:` in the configuration) or send big files to the bucket, which the browser uploads to directly.
 
