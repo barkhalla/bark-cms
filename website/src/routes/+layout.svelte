@@ -22,6 +22,8 @@
 		--soft: #f4f2ee;
 		--sink: #1c1b19;
 		--pad: 80px;
+		/* The space between sections (spec 048): one rhythm per screen size. */
+		--gap: 160px;
 	}
 	:global(*),
 	:global(*::before),
@@ -65,11 +67,13 @@
 	@media (max-width: 1100px) {
 		:global(:root) {
 			--pad: 40px;
+			--gap: 120px;
 		}
 	}
 	@media (max-width: 599px) {
 		:global(:root) {
 			--pad: 20px;
+			--gap: 80px;
 		}
 	}
 </style>

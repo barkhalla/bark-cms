@@ -1,14 +1,28 @@
 <script lang="ts">
 	// The six feature cards of the Soft half, each with a small drawing of the
 	// part of Bark it describes. On phones they become a row you swipe.
+	import { onMount } from 'svelte';
+
 	let row = $state<HTMLElement>();
 	let current = $state(1);
+	let ready = $state(false);
+	onMount(() => (ready = true));
+
+	const step = () => {
+		const card = row!.firstElementChild as HTMLElement;
+		return card.offsetWidth + 16;
+	};
 
 	function onscroll() {
-		const r = row!;
-		const card = r.firstElementChild as HTMLElement | null;
-		if (!card) return;
-		current = Math.min(6, Math.round(r.scrollLeft / (card.offsetWidth + 16)) + 1);
+		current = Math.min(6, Math.round(row!.scrollLeft / step()) + 1);
+	}
+
+	// For everyone who can't swipe: buttons and dots move the row too.
+	function go(n: number) {
+		const to = Math.max(1, Math.min(6, n));
+		const smooth = !matchMedia('(prefers-reduced-motion: reduce)').matches;
+		row!.scrollTo({ left: (to - 1) * step(), behavior: smooth ? 'smooth' : 'auto' });
+		current = to;
 	}
 
 	const wave = Array.from({ length: 22 }, (_, i) => 6 + Math.round(Math.abs(Math.sin(i * 1.7) * 18 + Math.cos(i * 0.6) * 6)));
@@ -87,9 +101,29 @@
 		<p>Bark shows who else is editing an entry, and a save that would overwrite someone else’s says who saved in between.</p>
 	</article>
 </div>
-<div class="count" aria-hidden="true">
-	<span class="dots">{#each [1, 2, 3, 4, 5, 6] as n}<i class:on={n === current}></i>{/each}</span>
-	<span>{current} / 6</span>
+<div class="count">
+	<span class="dots">
+		{#each [1, 2, 3, 4, 5, 6] as n}
+			{#if ready}
+				<button type="button" class:on={n === current} aria-label="Card {n} of 6" aria-current={n === current ? 'true' : undefined} onclick={() => go(n)}></button>
+			{:else}
+				<i class:on={n === current}></i>
+			{/if}
+		{/each}
+	</span>
+	<span class="pager">
+		{#if ready}
+			<button type="button" class="arrow" aria-label="Previous card" disabled={current === 1} onclick={() => go(current - 1)}>
+				<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3L5 8l5 5" fill="none" stroke="currentColor" stroke-width="1.6" /></svg>
+			</button>
+		{/if}
+		<span aria-live="polite">{current} / 6</span>
+		{#if ready}
+			<button type="button" class="arrow" aria-label="Next card" disabled={current === 6} onclick={() => go(current + 1)}>
+				<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3l5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.6" /></svg>
+			</button>
+		{/if}
+	</span>
 </div>
 
 <style>
@@ -270,13 +304,25 @@
 	}
 	.langs > div {
 		flex: 1;
+		min-width: 0;
 		display: flex;
 		flex-direction: column;
+	}
+	.langs .input {
+		white-space: nowrap;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		display: block;
+		line-height: 34px;
 	}
 	.langs small {
 		text-transform: none;
 		letter-spacing: 0;
 		font-size: 12px;
+		/* Same height in both scripts, so the two fields line up. */
+		height: 16px;
+		line-height: 16px;
+		overflow: hidden;
 	}
 	.lines {
 		display: flex;
@@ -358,16 +404,66 @@
 			display: flex;
 			gap: 5px;
 		}
-		.dots i {
+		.dots {
+			gap: 0;
+		}
+		/* Each dot sits in a 24 px target. */
+		.dots i,
+		.dots button {
+			display: grid;
+			place-items: center;
+			height: 24px;
+			min-width: 12px;
+			padding: 0;
+			border: 0;
+			background: none;
+			cursor: pointer;
+		}
+		.dots i::before,
+		.dots button::before {
+			content: '';
 			width: 6px;
 			height: 6px;
 			border-radius: 3px;
 			background: #cfcac2;
 			transition: width 0.2s;
 		}
-		.dots i.on {
+		.dots .on::before {
 			width: 18px;
 			background: var(--sink);
+		}
+		.dots .on {
+			min-width: 24px;
+		}
+		.pager {
+			display: flex;
+			align-items: center;
+			gap: 6px;
+		}
+		.arrow {
+			width: 40px;
+			height: 40px;
+			display: grid;
+			place-items: center;
+			border: 1px solid #dcd8d0;
+			border-radius: 50%;
+			background: #fff;
+			color: var(--sink);
+			cursor: pointer;
+		}
+		.arrow:disabled {
+			opacity: 0.35;
+			cursor: default;
+		}
+		.art {
+			padding: 16px;
+		}
+		.langs {
+			gap: 8px;
+		}
+		.langs .input {
+			font-size: 13px;
+			padding: 0 8px;
 		}
 	}
 </style>

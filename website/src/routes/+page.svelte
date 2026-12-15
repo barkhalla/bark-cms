@@ -22,13 +22,29 @@
 	let release = $state<Release>(data.release);
 	let ready = $state(false);
 	let playing = $state(false);
-	let hero = $state<HTMLVideoElement>();
+	let heroDesk = $state<HTMLVideoElement>();
+	let heroPhone = $state<HTMLVideoElement>();
 	let softness = $state(0);
+	// Phones get their own recording, made at 390 × 844; only the one shown loads.
+	let onPhone = $state(false);
+	const hero = $derived(onPhone ? heroPhone : heroDesk);
 
 	onMount(() => {
+		const narrow = matchMedia('(max-width: 599px)');
+		const shown = () => (narrow.matches ? heroPhone : heroDesk);
+		onPhone = narrow.matches;
 		ready = true;
-		if (!matchMedia('(prefers-reduced-motion: reduce)').matches) hero?.play().catch(() => {});
+		if (!matchMedia('(prefers-reduced-motion: reduce)').matches) shown()?.play().catch(() => {});
+		// Turning a tablet or resizing a window: carry on in the other video.
+		const pick = () => {
+			const was = hero && !hero.paused;
+			hero?.pause();
+			onPhone = narrow.matches;
+			if (was) shown()?.play().catch(() => {});
+		};
+		narrow.addEventListener('change', pick);
 		refreshRelease();
+		return () => narrow.removeEventListener('change', pick);
 	});
 
 	async function refreshRelease() {
@@ -136,36 +152,58 @@
 	</section>
 
 	<div class="hero-shot wrap">
-		<div class="frame">
-			<!-- svelte-ignore a11y_media_has_caption -->
-			<video
-				bind:this={hero}
-				src="/media/hero.mp4"
-				poster="/media/hero-poster.webp"
-				width="1920"
-				height="1200"
-				muted
-				loop
-				playsinline
-				preload="metadata"
-				controls={!ready}
-				onplay={() => (playing = true)}
-				onpause={() => (playing = false)}
-				title={HERO_TEXT}
-				aria-label={HERO_TEXT}
-			></video>
-			{#if ready}
-				<button type="button" class="badge" onclick={toggleHero}>
-					{#if playing}
-						<svg width="10" height="12" viewBox="0 0 10 12" aria-hidden="true"><path d="M1 0h3v12H1zM6 0h3v12H6z" fill="currentColor" /></svg>
-						Pause
-					{:else}
-						<svg width="10" height="12" viewBox="0 0 10 12" aria-hidden="true"><path d="M0 0l10 6-10 6z" fill="currentColor" /></svg>
-						Play · 12 s loop
-					{/if}
-				</button>
-			{/if}
-		</div>
+		{#each [{ phone: false }, { phone: true }] as v}
+			<div class="frame" class:desk={!v.phone} class:phone={v.phone}>
+				{#if v.phone}
+					<!-- svelte-ignore a11y_media_has_caption -->
+					<video
+						bind:this={heroPhone}
+						src="/media/hero-phone.mp4"
+						poster="/media/hero-phone-poster.webp"
+						width="780"
+						height="1688"
+						muted
+						loop
+						playsinline
+						preload="none"
+						controls={!ready}
+						onplay={() => (playing = true)}
+						onpause={() => (playing = false)}
+						title={HERO_TEXT}
+						aria-label={HERO_TEXT}
+					></video>
+				{:else}
+					<!-- svelte-ignore a11y_media_has_caption -->
+					<video
+						bind:this={heroDesk}
+						src="/media/hero.mp4"
+						poster="/media/hero-poster.webp"
+						width="1920"
+						height="1200"
+						muted
+						loop
+						playsinline
+						preload="none"
+						controls={!ready}
+						onplay={() => (playing = true)}
+						onpause={() => (playing = false)}
+						title={HERO_TEXT}
+						aria-label={HERO_TEXT}
+					></video>
+				{/if}
+				{#if ready}
+					<button type="button" class="badge" onclick={toggleHero}>
+						{#if playing}
+							<svg width="10" height="12" viewBox="0 0 10 12" aria-hidden="true"><path d="M1 0h3v12H1zM6 0h3v12H6z" fill="currentColor" /></svg>
+							Pause
+						{:else}
+							<svg width="10" height="12" viewBox="0 0 10 12" aria-hidden="true"><path d="M0 0l10 6-10 6z" fill="currentColor" /></svg>
+							Play · 12 s loop
+						{/if}
+					</button>
+				{/if}
+			</div>
+		{/each}
 	</div>
 
 	<section class="facts wrap" aria-label="How Bark works">
@@ -519,6 +557,9 @@ countries, one van…</pre>
 		width: 100%;
 		height: auto;
 		display: block;
+	}
+	.frame.phone {
+		display: none;
 	}
 	.badge {
 		position: absolute;
@@ -975,11 +1016,27 @@ countries, one van…</pre>
 		.frame {
 			box-shadow: 6px 6px 0 var(--ink);
 		}
-		/* Crop away the sidebar so the list and the editor stay readable. */
-		.frame video {
-			aspect-ratio: 5 / 4;
-			object-fit: cover;
-			object-position: 62% 0;
+		.frame.desk {
+			display: none;
+		}
+		.frame.phone {
+			display: block;
+			width: 82%;
+			max-width: 320px;
+			margin: 0 auto;
+			border: 9px solid var(--ink);
+			border-radius: 36px;
+			box-shadow: none;
+		}
+		.frame.phone video {
+			border-radius: 27px;
+		}
+		.frame.phone .badge {
+			right: auto;
+			left: 50%;
+			bottom: -24px;
+			transform: translateX(-50%);
+			white-space: nowrap;
 		}
 		.facts {
 			grid-template-columns: 1fr;
@@ -1067,5 +1124,27 @@ countries, one van…</pre>
 		footer {
 			margin-top: 60px;
 		}
+	}
+
+	/* Section rhythm: these come last so they win over the sizes above. */
+	.facts,
+	.files,
+	.switch,
+	.phones,
+	.hosts,
+	.call {
+		margin-top: var(--gap);
+	}
+	.switch {
+		padding-bottom: 0;
+	}
+	.soft-part {
+		padding-top: var(--gap);
+	}
+	footer {
+		margin-top: calc(var(--gap) * 0.6);
+	}
+	.hero-shot {
+		margin-top: calc(var(--gap) * 0.45);
 	}
 </style>
