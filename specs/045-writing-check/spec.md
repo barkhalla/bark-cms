@@ -43,7 +43,7 @@ Settings → Experimental → **Writing patterns** (its own group, after Advance
 
 ## The rules
 
-The phrase lists per language and the tips are in `src/lib/writing/rules.ts`; the measured rules are shared by all. Each rule: `id`, `name` and `tip` per language, and either phrases/patterns or a function. Phrases match whole words, case-insensitively, typographic and straight quotes alike.
+The phrase lists per language and the tips are in `src/lib/writing/rules.ts`; the measured rules are shared by all. Each rule: `id`, `name` and `tip` per language, and either phrases/patterns or a function. Phrases match whole words, case-insensitively, typographic and straight quotes alike. `stock-opener` and `closer` phrases count only when they open a sentence or a paragraph (049).
 
 | id | Pattern | es | en | de | Tip |
 |---|---|---|---|---|---|
