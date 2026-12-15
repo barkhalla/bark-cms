@@ -137,7 +137,7 @@ export const actions: Actions = {
 		// Feature 024: back on the language (and filter) that was open
 		const lang = String(form.get('__lang') ?? '');
 		const keep = `${/^[A-Za-z0-9-]+$/.test(lang) ? `&lang=${lang}` : ''}${form.has('__missing') ? '&missing=1' : ''}`;
-		redirect(303, `${resolve('/[collection]/[slug]', { collection: collection.name, slug: params.slug })}?saved=1${keep}`);
+		redirect(303, `${resolve('/[collection]/[slug]', { collection: collection.name, slug: encodeURIComponent(params.slug) })}?saved=1${keep}`);
 	},
 
 	delete: async ({ params, request, locals }) => {
