@@ -38,10 +38,13 @@ export interface Analysis {
 
 const L = '\\p{L}\\p{N}';
 const word = (source: string) => new RegExp(`(?<![${L}])(?:${source})(?![${L}])`, 'giu');
+/** Feature 049: openers and closers count only at the start of a sentence or a line */
+const OPENING: RuleId[] = ['stock-opener', 'closer'];
+const atStart = (source: string) => new RegExp(`(?<=(?:^|[.!?…:\\n])[\\s"'«»“”„‘’‚()\\[\\]¿¡]*)(?:${source})(?![${L}])`, 'giu');
 const cache = new Map<string, RegExp[]>();
 function compiled(lang: WritingLang, rule: RuleId): RegExp[] {
 	const key = `${lang}:${rule}`;
-	if (!cache.has(key)) cache.set(key, (PHRASES[lang][rule] ?? []).map(word));
+	if (!cache.has(key)) cache.set(key, (PHRASES[lang][rule] ?? []).map(OPENING.includes(rule) ? atStart : word));
 	return cache.get(key)!;
 }
 
