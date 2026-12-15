@@ -109,6 +109,18 @@ If the public site is built from the content repo, every save in Bark is a commi
 
 **Before going live**, walk through the checklist in [`specs/011-production-hardening/quickstart.md`](../specs/011-production-hardening/quickstart.md) against the real GitHub and your host.
 
+## Storage: Blobs and buckets
+
+Bark uses two kinds of storage, for different things. Don't mix them up:
+
+| | What's in it | Netlify | Vercel | Amplify | A Node server |
+|---|---|---|---|---|---|
+| **Small notes** | who is editing, and the [demo](configuration.md#a-demo-anyone-can-try)'s visitors | Netlify Blobs: built in, nothing to do | a Vercel Blob store: connect one (below) | the file bucket, if there is one | memory |
+| **Your files** | songs, videos and other big uploads (`storage:` in the configuration) | an S3 bucket, e.g. Cloudflare R2, only if you want one | the same | the same | the same |
+
+- **Small notes** need storage that every copy of Bark's server shares. Netlify has it built in. On Vercel, create a **Blob** store under Storage, make it **Private**, tick "Add a read-write token env var", and connect it to the project; Vercel adds `BLOB_READ_WRITE_TOKEN` and Bark uses it on the next deploy. Without shared storage, each copy of the server only knows its own visitors: the "is editing" warning may not show, and a demo visitor's changes come and go.
+- **Your files** are optional. Pictures go into the repository with the entry and need no bucket. A bucket is for files too big for git, and the browser uploads them to it directly. See [Big files in a bucket](configuration.md#big-files-in-a-bucket). It needs `S3_ACCESS_KEY_ID` and `S3_SECRET_ACCESS_KEY` on the host, and the bucket's CORS rules must allow the site's address.
+
 ## Netlify
 
 ```json
