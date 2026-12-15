@@ -8,9 +8,9 @@ import { ConflictError, type Change, type Expect, type Files } from './files';
 import { MediaLibrary } from './media';
 import { Bucket, bucketKeys, NO_KEYS } from './bucket';
 import { DemoFiles } from './demo';
-import { parseMarkdown, serializeMarkdown, type Frontmatter } from './frontmatter';
+import { parseMarkdown, serializeMarkdown, type Frontmatter, type FrontmatterFormat } from './frontmatter';
 import { compareValues, isSafeSlug, slugFromPattern, slugify } from './slug';
-import { entryPath, entrySlug, hasBody, parseEntry, serializeEntry } from './entries';
+import { dateKeys, entryPath, entrySlug, hasBody, newEntryFormat, parseEntry, serializeEntry } from './entries';
 
 export interface EntrySummary {
 	slug: string;
@@ -238,9 +238,8 @@ export class ContentStore {
 		if (!result.ok) return result;
 
 		// FR-006: never overwrite, append -2, -3, …
-		const taken = new Set(
-			(await this.files.readDir(collection.folder)).map((f) => f.path.split('/').pop())
-		);
+		const inFolder = await this.files.readDir(collection.folder);
+		const taken = new Set(inFolder.map((f) => f.path.split('/').pop()));
 		const base = collection.slug ? slugFromPattern(collection, result.data, titleOf(collection, result.data, '')) : slugify(titleOf(collection, result.data, ''));
 		let slug = base;
 		const nameOf = (s: string) => entryPath(collection, s).split('/').pop();
@@ -249,7 +248,7 @@ export class ContentStore {
 		const path = entryPath(collection, slug);
 		try {
 			await this.files.commit(
-				[...media.changes, { path, text: serializeEntry(collection, hasBody(collection) ? result.data : inFieldOrder(collection.fields, result.data), result.body) }],
+				[...media.changes, { path, text: serializeEntry(collection, hasBody(collection) ? result.data : inFieldOrder(collection.fields, result.data), result.body, undefined, newEntryFormat(collection, inFolder)) }],
 				`Create ${path}`,
 				{ ...media.expect, [path]: null } // fail instead of overwriting, even in a race
 			);
@@ -408,7 +407,9 @@ export class ContentStore {
 				const path = inLocale(page.file, l);
 				const file = await this.files.read(path);
 				if (!file) return [l, { path, data: l === i18n.default ? defaultData(page.fields) : {}, body: '', sha: null }] as const;
-				return [l, { path, ...parsePage({ ...page, file: path }, file.text), sha: file.sha }] as const;
+				const read = { path, ...parsePage({ ...page, file: path }, file.text), sha: file.sha };
+				Object.defineProperty(read, 'source', { value: file.text, enumerable: false }); // feature 031
+				return [l, read] as const;
 			})
 		);
 		const files = Object.fromEntries(read);
@@ -469,8 +470,10 @@ export class ContentStore {
 			const file = found.files[l];
 			const result = results[l];
 			if (l !== i18n.default) copyShared(page.fields, results[i18n.default].data, result.data);
-			const text = serializePage({ ...page, file: file.path }, result.data, result.body ?? '');
-			if (file.sha && text === serializePage({ ...page, file: file.path }, file.data, file.body)) continue;
+			// Feature 052: a missing language's file takes the front matter of the default language's
+			const frontmatter = (file as { format?: FrontmatterFormat }).format ?? (found.files[i18n.default] as { format?: FrontmatterFormat }).format;
+			const text = serializePage({ ...page, file: file.path }, result.data, result.body ?? '', sourceOf(file), frontmatter);
+			if (file.sha && (text === sourceOf(file) || text === serializePage({ ...page, file: file.path }, file.data, file.body, undefined, frontmatter))) continue;
 			if (!file.sha && l !== i18n.default && !hasText(page.fields.filter((f) => f.translate !== false), result.data, result.body)) continue;
 			changes.push({ path: file.path, text });
 			expect[file.path] = file.sha;
@@ -507,7 +510,7 @@ export class ContentStore {
 				? `${JSON.stringify(result.data, null, 2)}\n`
 				: format === 'yaml'
 					? stringifyYaml(result.data, { lineWidth: 0 })
-					: serializeMarkdown(result.data, result.body ?? '', sourceOf(existing));
+					: serializeMarkdown(result.data, result.body ?? '', sourceOf(existing), { dates: dateKeys(page.fields) });
 		if (existing.sha && (text === sourceOf(existing) || text === serializePage(page, existing.data, existing.body))) return { ok: true, slug: page.name };
 		try {
 			await this.files.commit([...media.changes, { path: page.file, text }], `Update ${page.file}`, {
@@ -579,7 +582,7 @@ function strings(value: unknown): string[] {
 }
 
 /** Feature 022: a page file → data (and body for Markdown). */
-export function parsePage(page: Page, text: string): { data: Frontmatter; body: string } {
+export function parsePage(page: Page, text: string): { data: Frontmatter; body: string; format?: FrontmatterFormat } {
 	const format = formatOf(page.file);
 	if (format === 'md') return parseMarkdown(text);
 	let data: unknown;
@@ -603,9 +606,13 @@ function hasText(fields: Field[], data: Frontmatter, body?: string): boolean {
 	});
 }
 
-function serializePage(page: Page, data: Frontmatter, body: string): string {
+function serializePage(page: Page, data: Frontmatter, body: string, source?: string, frontmatter?: FrontmatterFormat): string {
 	const format = formatOf(page.file);
-	return format === 'json' ? `${JSON.stringify(data, null, 2)}\n` : format === 'yaml' ? stringifyYaml(data, { lineWidth: 0 }) : serializeMarkdown(data, body);
+	return format === 'json'
+		? `${JSON.stringify(data, null, 2)}\n`
+		: format === 'yaml'
+			? stringifyYaml(data, { lineWidth: 0 })
+			: serializeMarkdown(data, body, source, { format: frontmatter, dates: dateKeys(page.fields) });
 }
 
 /**

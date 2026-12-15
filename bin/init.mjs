@@ -222,7 +222,10 @@ function* walk(dir, depth = 0) {
 /** Feature 024: a file named after a language: en.json, de.yml, pt-BR.json */
 const LOCALE_FILE = /^[a-z]{2,3}(-[A-Za-z]{2,4})?\.(json|ya?ml)$/;
 
-export function starterConfig(root) {
+/** YAML front matter; `bark init` passes Bark's own reader, which knows TOML and JSON too (feature 052) */
+const yamlFrontmatter = (text) => ({ data: YAML.parse(text.match(/^---\r?\n([\s\S]*?)\r?\n---/)?.[1] ?? '') ?? {} });
+
+export function starterConfig(root, parseMarkdown = yamlFrontmatter) {
 	const skipped = [];
 	const collections = [];
 	const names = new Set();
@@ -246,7 +249,7 @@ export function starterConfig(root) {
 		if (markdown.length && dir !== root) {
 			const samples = markdown.map((f) => {
 				try {
-					return YAML.parse(readFileSync(join(dir, f), 'utf8').match(/^---\r?\n([\s\S]*?)\r?\n---/)?.[1] ?? '') ?? {};
+					return parseMarkdown(readFileSync(join(dir, f), 'utf8')).data ?? {};
 				} catch {
 					return {};
 				}
@@ -493,7 +496,9 @@ export async function init(project, flags) {
 		if (existsSync(configFile)) {
 			console.log(`\n✓ Kept ${relative(project, configFile)}`);
 		} else {
-			const starter = starterConfig(root);
+			const { tsImport } = await import('tsx/esm/api');
+			const { parseMarkdown } = await tsImport(fileURLToPath(new URL('../src/lib/server/cms/frontmatter.ts', import.meta.url)), import.meta.url);
+			const starter = starterConfig(root, parseMarkdown);
 			if (!starter.collections.length) {
 				throw new InitError(
 					`Found no content in ${content}: no folders of Markdown files, and no JSON or YAML in folders named content, data, i18n or locales.`

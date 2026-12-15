@@ -80,6 +80,31 @@ collections:
 
 An entry is then `content/packs/<slug>.json`, and files with another extension in the folder are left out. A JSON entry is written like a JSON page: two-space indents, the file's key order, unknown keys kept. It has no body, so a `markdown` field is a key like the rest, and a collection can have several. Saving without changes writes nothing.
 
+### Front matter in TOML or JSON
+
+Markdown entries can keep their fields in YAML between `---` lines, in TOML between `+++` lines, or as a JSON object at the top of the file, as Hugo does:
+
+```markdown
++++
+title = "Hello, Hamburg"
+date = 2026-10-02    # a TOML date
++++
+The body, in Markdown.
+```
+
+Bark reads each file by how it starts and writes it back in the same format. Saving changes only the keys you changed: the others keep their text, comments and order, and a save without changes writes the same bytes. In TOML a date stays an unquoted date (`2026-10-02`), and a date in quotes stays a string. TOML has no empty value, so a field you clear is removed from the file.
+
+A new entry uses the format most of the collection's entries already have (YAML in an empty folder). To choose it, add `frontmatter`:
+
+```yaml
+collections:
+  - name: posts
+    folder: content/posts
+    frontmatter: toml          # yaml, toml or json
+```
+
+Decap's and Sveltia's `format: toml-frontmatter` (or `yaml-frontmatter`, `json-frontmatter`) works too. `frontmatter` is only for Markdown entries, not with `extension: json`. Gray-matter's `---toml` and `---json` fences aren't read.
+
 ## Writing Markdown
 
 A `markdown` field is written as formatted text: bold, italics, links, headings, quotes and lists look as they will on the site, and the toolbar, ⌘B, ⌘I and ⌘K add them. Typing `## `, `> `, `- ` or `1. ` at the start of a line starts a heading, a quote or a list. `[^1]` becomes a footnote number, and `[TK: …]` notes are highlighted until you replace them. "Markdown" at the end of the toolbar shows the text as it is in the file; Bark remembers the choice.
