@@ -400,7 +400,8 @@ async function liveReloadSetting(content) {
  * Open pages of the site compare the id and reload when it changes.
  */
 function writeVersion(dir, liveReload) {
-	const id = process.env.DEPLOY_ID || process.env.COMMIT_REF || randomUUID();
+	const env = process.env;
+	const id = env.DEPLOY_ID || env.VERCEL_DEPLOYMENT_ID || (env.AWS_JOB_ID && `${env.AWS_BRANCH}-${env.AWS_JOB_ID}`) || env.COMMIT_REF || randomUUID();
 	writeFileSync(join(dir, 'version.json'), JSON.stringify({ id, liveReload }) + '\n');
 }
 

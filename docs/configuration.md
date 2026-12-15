@@ -420,7 +420,7 @@ The site needs two things, once:
 "build": "<your site's build> && bark build --base /admin --out dist/admin --content src/content"
 ```
 
-`bark build --content` reads the setting and writes `<cms>/version.json` with the deploy id (`DEPLOY_ID` on Netlify, else `COMMIT_REF`, else a random id). The script reads it on load, every 20 seconds while the tab is visible and whenever the tab comes back, and reloads when the setting is on and the id has changed. While the box is unticked it reloads nothing, so the line can stay. Under `bark dev` there's no `version.json`, and the script does nothing.
+`bark build --content` reads the setting and writes `<cms>/version.json` with the deploy id (Netlify's `DEPLOY_ID`, Vercel's `VERCEL_DEPLOYMENT_ID`, Amplify's branch and job id, else `COMMIT_REF`, else a random id). The script reads it on load, every 20 seconds while the tab is visible and whenever the tab comes back, and reloads when the setting is on and the id has changed. While the box is unticked it reloads nothing, so the line can stay. Under `bark dev` there's no `version.json`, and the script does nothing.
 
 ## Bark's own language
 
