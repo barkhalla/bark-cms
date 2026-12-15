@@ -50,6 +50,10 @@
 		outline: 2px solid #2f6fdb;
 		outline-offset: 3px;
 	}
+	/* Netlify adds a badge to deploys; this page doesn't want it. */
+	:global(#nl-badge-frame) {
+		display: none !important;
+	}
 	:global(.visually-hidden) {
 		position: absolute;
 		width: 1px;

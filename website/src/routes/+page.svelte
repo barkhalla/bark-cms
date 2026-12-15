@@ -9,6 +9,7 @@
 	let { data }: PageProps = $props();
 
 	const SITE = 'https://bark.barkhallastudios.com';
+	const HERO_TEXT = 'A 12-second loop recorded on the demo: open a journal entry, change the summary, Save. Saving… then Saved.';
 	const DEMO = 'https://bark-cms-vercel.vercel.app/admin/auth/demo';
 	const TITLE = 'Bark · the CMS that writes to your Git repository';
 	const DESCRIPTION =
@@ -134,7 +135,7 @@
 		</p>
 	</section>
 
-	<figure class="hero-shot wrap">
+	<div class="hero-shot wrap">
 		<div class="frame">
 			<!-- svelte-ignore a11y_media_has_caption -->
 			<video
@@ -150,11 +151,9 @@
 				controls={!ready}
 				onplay={() => (playing = true)}
 				onpause={() => (playing = false)}
-				aria-label="Bark in use: opening a journal entry, changing its summary and saving it"
+				title={HERO_TEXT}
+				aria-label={HERO_TEXT}
 			></video>
-		</div>
-		<figcaption>
-			<span>A 12-second loop recorded on the demo: open a journal entry, change the summary, Save. Saving… then Saved.</span>
 			{#if ready}
 				<button type="button" class="badge" onclick={toggleHero}>
 					{#if playing}
@@ -166,8 +165,8 @@
 					{/if}
 				</button>
 			{/if}
-		</figcaption>
-	</figure>
+		</div>
+	</div>
 
 	<section class="facts wrap" aria-label="How Bark works">
 		<div>
@@ -510,6 +509,7 @@ countries, one van…</pre>
 		margin-top: 70px;
 	}
 	.frame {
+		position: relative;
 		border: 1px solid var(--ink);
 		box-shadow: 12px 12px 0 var(--ink);
 		background: #fff;
@@ -520,18 +520,12 @@ countries, one van…</pre>
 		height: auto;
 		display: block;
 	}
-	figcaption {
-		display: flex;
-		align-items: center;
-		justify-content: space-between;
-		gap: 24px;
-		margin-top: 22px;
-		font-style: italic;
-		font-size: 15px;
-		color: var(--mute);
-	}
 	.badge {
-		flex: none;
+		position: absolute;
+		right: 16px;
+		bottom: 16px;
+		line-height: 1;
+		box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18);
 		display: flex;
 		align-items: center;
 		gap: 8px;
@@ -713,9 +707,10 @@ countries, one van…</pre>
 		width: 46%;
 		max-width: 300px;
 		height: auto;
-		border: 9px solid var(--sink);
-		border-radius: 36px;
+		border: 1px solid #d6d2ca;
+		border-radius: 28px;
 		background: #fff;
+		box-shadow: 0 24px 60px rgba(28, 27, 25, 0.12), 0 2px 6px rgba(28, 27, 25, 0.06);
 	}
 	.pair img + img {
 		margin-top: 70px;
@@ -985,12 +980,6 @@ countries, one van…</pre>
 			object-fit: cover;
 			object-position: 62% 0;
 		}
-		figcaption {
-			flex-direction: column;
-			align-items: flex-start;
-			gap: 12px;
-			font-size: 14px;
-		}
 		.facts {
 			grid-template-columns: 1fr;
 			gap: 0;
@@ -1050,7 +1039,7 @@ countries, one van…</pre>
 			margin-top: 90px;
 		}
 		.pair img {
-			width: 70%;
+			width: 82%;
 		}
 		.pair img + img {
 			display: none;
