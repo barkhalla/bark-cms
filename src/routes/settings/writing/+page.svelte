@@ -14,11 +14,15 @@
 	const names = $derived(TEXTS[(WRITING_LANGS as readonly string[]).includes(lang) ? (lang as WritingLang) : 'en']);
 </script>
 
-<p class="crumb-line">{t('nav.settings')} / {t('settings.group.site')}</p>
+<p class="crumb-line">{t('nav.settings')} / {t('settings.group.experimental')}</p>
 <div class="head">
-	<h1>{t('settings.writing')}</h1>
+	<div class="title">
+		<h1>{t('settings.writing')}</h1>
+		<span class="badge">{t('wp.experimental')}</span>
+	</div>
 </div>
 <p class="lead">{t('settings.wp.lead')}</p>
+<p class="experimental">{t('wp.experimentalNote')}</p>
 
 {#if data.saved && !form?.error}
 	<p class="notice" role="status">{t('save.savedDot')}</p>
@@ -67,6 +71,22 @@
 </form>
 
 <style>
+	.title {
+		display: flex;
+		align-items: center;
+		gap: 0.75rem;
+	}
+
+	.title .badge {
+		color: var(--muted);
+	}
+
+	.experimental {
+		margin: -0.75rem 0 1.5rem;
+		font-size: 0.85rem;
+		color: var(--muted);
+	}
+
 	.pair {
 		display: grid;
 		grid-template-columns: repeat(2, minmax(0, 1fr));

@@ -73,9 +73,9 @@ Done 2026-12-11: eldestape's 18 files, saved from the editor with and without Ja
 
 ## 0.4.4
 
-### 045 · Writing patterns
+### 045 · Writing patterns (experimental)
 
-Issue #80: `markdown` fields underline the phrases readers skim past («no es X, sino Y», "In today's world…", stacked connectors, lists of three…) in Spanish, English and German, each with a tip, a Writing patterns box with the counts, and Settings → Writing patterns. Calibrated 2026-12-15 on El Destape, manuelsanchezdev.com and unedited AI drafts: no set of rules told AI from human writing, so it's framed as patterns, not detection. The example sites' demos have it on, with a guide to try it. See `specs/045-writing-check/`.
+Issue #80: `markdown` fields underline the phrases readers skim past («no es X, sino Y», "In today's world…", stacked connectors, lists of three…) in Spanish, English and German, each with a tip, a Writing patterns box with the counts, and Settings → Experimental → Writing patterns. It's marked experimental: the rules may change between patch releases, while `writing:` in the configuration stays. Calibrated 2026-12-15 on El Destape, manuelsanchezdev.com and unedited AI drafts: no set of rules told AI from human writing, so it's framed as patterns, not detection. The example sites' demos have it on, with a guide to try it. See `specs/045-writing-check/`.
 
 ## 0.4.3
 

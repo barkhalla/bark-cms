@@ -41,6 +41,12 @@ Feature: Writing patterns
     When the text "We grow crops such as wheat, barley and oats. Fruits like apples, pears and plums. Tools such as rakes, hoes and spades." is checked in "en"
     Then nothing is marked
 
+  Scenario: Lists of facts and instructions are not rhythm
+    When the text "Insects, amphibians and small mammals die. We count pitch, volume and even timing. Check the title, subtitle and whether it wraps." is checked in "en"
+    Then nothing is marked as "triad"
+    When the text "Si lo citas, ábrelo y ponlo. Toma hierro, zinc y selenio. El hierro y el zinc importan. Mueren aves, peces y pequeños mamíferos." is checked in "es"
+    Then nothing is marked as "triad"
+
   Scenario: The site's own phrases, with their tip, and patterns switched off
     When the text "It is a unique experience. Cabe destacar que sí." is checked in "es" with the phrase "unique experience" and the tip "Say what makes it unique." and "signpost" off
     Then "unique experience" is marked as "own" with the tip "Say what makes it unique."

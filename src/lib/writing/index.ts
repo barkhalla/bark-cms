@@ -172,25 +172,44 @@ function connectors(paragraphs: Para[], lang: WritingLang, marks: Mark[]) {
 }
 
 /**
- * Lists of three single words ("única, auténtica y memorable"), marked only when
- * they keep coming back: three or more, and at least 3 per 1,000 words. Lists of
- * examples ("such as…") and of names are left alone: they're facts, not rhythm.
+ * Lists of three single words ("única, auténtica y memorable."), marked only when
+ * they keep coming back: three or more, and at least 3 per 1,000 words. Left alone,
+ * because they're facts, not rhythm: lists of examples ("such as…"), lists that run
+ * on into a longer phrase ("insects and small mammals"), lists with a short or
+ * function word, and lists whose words the text keeps using ("iron, zinc and
+ * selenium" in a text about iron and zinc).
  */
 function triads(blocks: Block[], lang: WritingLang, marks: Mark[], words: number) {
-	const item = `\\p{Ll}[${L}'-]*`;
-	const re = new RegExp(`(?<![${L}])(?<!(?:${EXAMPLES[lang]}) )${item}, ${item},? ${AND[lang]} ${item}(?![${L}])`, 'gu');
+	const item = `(\\p{Ll}[${L}'-]*)`;
+	const re = new RegExp(`(?<![${L}])(?<!(?:${EXAMPLES[lang]}) )${item}, ${item},? ${AND[lang]} ${item}(?=\\s*(?:[.,;:!?)…»"”—–]|$))`, 'gu');
+	const all = blocks.map((b) => norm(b.text).toLowerCase()).join('\n');
+	const uses = (w: string) => all.match(new RegExp(`(?<![${L}])${w}(?![${L}])`, 'gu'))?.length ?? 0;
 	const found: Mark[] = [];
 	blocks.forEach((b, i) => {
-		for (const m of norm(b.text).matchAll(re))
+		for (const m of norm(b.text).matchAll(re)) {
+			const items = [m[1], m[2], m[3]];
+			if (items.some((w) => [...w].length < 3 || STOP[lang].includes(w) || SHORT[lang].includes(w) || VERB[lang]?.test(w))) continue;
+			if (items.filter((w) => uses(w) > 1).length >= 2) continue;
 			found.push({
 				block: i,
 				from: m.index!,
 				to: m.index! + m[0].length,
 				rule: 'triad'
 			});
+		}
 	});
 	if (found.length >= 3 && (found.length * 1000) / Math.max(1, words) >= TRIAD_RATE) marks.push(...found);
 }
+/** Words too small to make a list of three, besides the `STOP` words */
+const SHORT: Record<WritingLang, string[]> = {
+	es: 'sí no más menos otro otra otros otras algo nada mucho poco bien mal'.split(' '),
+	en: 'the for and not yes even other another more less much well also whether'.split(' '),
+	de: 'ja nein mehr weniger viel wenig gut auch'.split(' ')
+};
+/** Spanish imperatives with a pronoun ("ábrelo", "ponlo"): instructions, not rhythm */
+const VERB: Partial<Record<WritingLang, RegExp>> = {
+	es: /^(?:\p{L}*[áéíó]\p{L}*(?:lo|la|los|las|le|les|me|te|se|nos)|(?:pon|haz|di|ten|sal|ven|ve)(?:lo|la|los|las|le|les|me|te|se|nos))$/u
+};
 export let TRIAD_RATE = 3;
 const EXAMPLES: Record<WritingLang, string> = {
 	es: 'como|incluidos?|entre ellos',
