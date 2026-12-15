@@ -71,6 +71,33 @@ Feature: bark init sets Bark up in a project
     And the project file "amplify.yml" still contains "npm run build"
     And the project file ".gitignore" still contains ".amplify-hosting"
 
+  @F052
+  Scenario: A folder of Hugo posts in TOML and JSON gets its fields
+    Given the project file "content/posts/first.md" contains:
+      """
+      +++
+      title = "First"
+      date = 2026-10-02
+      draft = false
+      +++
+      Hello.
+      """
+    And the project file "content/posts/second.md" contains:
+      """
+      {
+        "title": "Second",
+        "date": "2026-10-03"
+      }
+      Hi.
+      """
+    When the developer runs "bark init --yes --no-install --skip-github --repo owner/portfolio --site https://example.com --content content"
+    Then the command succeeds
+    And it prints "Posts: posts/*.md"
+    And the project file "content/bark.config.yml" still contains "name: date, label: Date, type: date"
+    And the project file "content/bark.config.yml" still contains "name: draft, label: Draft, type: boolean"
+    When the developer runs "bark check --content content"
+    Then it prints "✓ 1 collections, 2 entries"
+
   @US1
   Scenario: A configuration that is already there is kept
     Given the project file "bark.config.yml" contains:
