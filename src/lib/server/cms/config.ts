@@ -189,7 +189,21 @@ export interface Collection {
 	pages?: Page[];
 	/** Feature 037: what a folder's entries are stored as; Markdown when missing */
 	extension?: 'json' | 'yml' | 'yaml';
+	/** Feature 043: the entry list's order; when missing, newest first by date, else by title */
+	sort?: EntrySort;
+	/** Feature 043: the file name of a new entry, e.g. `{{year}}-{{month}}-{{day}}-{{slug}}` */
+	slug?: string;
 }
+
+/** Feature 043 */
+export interface EntrySort {
+	field: string;
+	order: 'asc' | 'desc';
+}
+/** Feature 043: fields an entry list can be ordered by */
+export const SORTABLE_TYPES: FieldType[] = ['string', 'number', 'date', 'select', 'boolean'];
+/** Feature 043: what a file name pattern may use, besides `{{fields.name}}` */
+export const SLUG_VARIABLES = ['slug', 'year', 'month', 'day', 'hour', 'minute'] as const;
 
 /** Feature 022: what a page file is stored as */
 export function formatOf(file: string): 'json' | 'yaml' | 'md' {
@@ -336,7 +350,9 @@ export function validateConfig(raw: unknown): Config {
 			throw new ConfigError(`Collection "${name}" can only have one markdown field`);
 		}
 
-		return { name, label, kind: 'folder', folder, fields, ...(extension ? { extension } : {}) };
+		const sort = entrySort(c, name, fields);
+		const slug = slugPattern(c.slug, name, fields);
+		return { name, label, kind: 'folder', folder, fields, ...(extension ? { extension } : {}), ...(sort ? { sort } : {}), ...(slug ? { slug } : {}) };
 	});
 
 	// Feature 019: a reference points to a collection that exists (anywhere, nested too)
@@ -645,6 +661,59 @@ function entryExtension(c: Record<string, unknown>, name: string): Collection['e
 	}
 	const format = String(c.format ?? '').trim();
 	return format === 'json' || format === 'yml' || format === 'yaml' ? format : undefined;
+}
+
+/**
+ * Feature 043: `sort: { field: date, order: desc }`, or `sort: title` for A–Z.
+ * Sveltia's `sortable_fields: { default: { field, direction } }` works too.
+ */
+function entrySort(c: Record<string, unknown>, name: string, fields: Field[]): EntrySort | undefined {
+	let raw = c.sort;
+	if (raw == null) {
+		const sveltia = (c.sortable_fields as { default?: { field?: unknown; direction?: unknown } } | undefined)?.default;
+		if (!sveltia || typeof sveltia !== 'object') return undefined;
+		raw = { field: sveltia.field, order: /^desc/i.test(String(sveltia.direction ?? '')) ? 'desc' : 'asc' };
+	}
+	const r = (typeof raw === 'string' ? { field: raw } : raw) as { field?: unknown; order?: unknown };
+	const where = `Collection "${name}": sort`;
+	if (typeof r !== 'object' || Array.isArray(r) || typeof r.field !== 'string' || !r.field.trim()) {
+		throw new ConfigError(`${where} needs a field, e.g. sort: { field: date, order: desc }`);
+	}
+	const fieldName = r.field.trim();
+	const field = fields.find((f) => f.name === fieldName);
+	if (!field) throw new ConfigError(`${where}: there is no field "${r.field}"`);
+	if (!SORTABLE_TYPES.includes(field.type)) {
+		throw new ConfigError(`${where}: "${field.name}" is a ${field.type} field; sort by a text, number, date, choice or yes/no field`);
+	}
+	if (field.type === 'select' && field.multiple) throw new ConfigError(`${where}: "${field.name}" holds several choices, so it can't order the list`);
+	const order = r.order == null ? 'asc' : String(r.order).trim();
+	if (order !== 'asc' && order !== 'desc') throw new ConfigError(`${where}: the order must be asc or desc`);
+	return { field: field.name, order };
+}
+
+/**
+ * Feature 043: `slug: '{{year}}-{{month}}-{{day}}-{{slug}}'`, Decap's and Sveltia's syntax.
+ * Only `{{…}}` and letters, digits, "-" and "_" between them, so the name stays one
+ * file in the folder (FR-011).
+ */
+function slugPattern(raw: unknown, name: string, fields: Field[]): string | undefined {
+	if (raw == null || raw === '') return undefined;
+	const where = `Collection "${name}": slug`;
+	if (typeof raw !== 'string') throw new ConfigError(`${where} must be a text like '{{year}}-{{month}}-{{day}}-{{slug}}'`);
+	const pattern = raw.trim();
+	const tokens = [...pattern.matchAll(/\{\{\s*([^}]*?)\s*\}\}/g)].map((m) => m[1]);
+	if (!tokens.length) throw new ConfigError(`${where} needs at least one {{…}}, e.g. {{slug}}`);
+	for (const token of tokens) {
+		const field = token.startsWith('fields.') ? token.slice('fields.'.length) : null;
+		if (field !== null) {
+			if (!fields.some((f) => f.name === field)) throw new ConfigError(`${where}: there is no field "${field}"`);
+		} else if (!(SLUG_VARIABLES as readonly string[]).includes(token)) {
+			throw new ConfigError(`${where}: {{${token}}} is unknown; use ${SLUG_VARIABLES.map((v) => `{{${v}}}`).join(', ')} or {{fields.name}}`);
+		}
+	}
+	const rest = pattern.replace(/\{\{[^}]*\}\}/g, '');
+	if (!/^[A-Za-z0-9_-]*$/.test(rest)) throw new ConfigError(`${where}: between the {{…}} only letters, digits, "-" and "_"`);
+	return pattern;
 }
 
 /** A folder inside the content root, without leading "./" or trailing "/". */

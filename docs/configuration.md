@@ -19,7 +19,7 @@ collections:
       - { name: body, label: Body, type: markdown }
 ```
 
-An entry is `posts/<slug>.md`, with the fields in its frontmatter and the `markdown` field as the body. Frontmatter keys that aren't in the configuration are kept on every save.
+An entry is `posts/<slug>.md`, with the fields in its frontmatter and the `markdown` field as the body. Frontmatter keys that aren't in the configuration are kept on every save. The slug comes from the title: `Über Hamburg` → `ueber-hamburg`, `Привет, Гамбург` → `привет-гамбург`. Letters of any alphabet stay; Latin ones lose their accents.
 
 | `type` | In Settings | In the form | Stored as |
 |---|---|---|---|
@@ -43,6 +43,21 @@ Any field can have a `hint` (shown under it) and a `default` (what a new entry, 
 ```
 
 In Settings, renaming a field's key rewrites the existing entries, and changing a collection's folder moves its files.
+
+### The list's order and the names of new files
+
+```yaml
+collections:
+  - name: posts
+    folder: _posts
+    sort: { field: date, order: desc }          # or `sort: title` for A–Z
+    slug: '{{year}}-{{month}}-{{day}}-{{slug}}'  # 2026-12-15-hello-hamburg.md
+```
+
+- **`sort`** orders the entry list by a text, number, date, choice or yes/no field: `asc` (A–Z, oldest or smallest first, the default) or `desc`. Entries without a value come last. Without `sort`, the list is newest first when the collection has a date field, otherwise A–Z by title. Sveltia's `sortable_fields: { default: { field, direction } }` is read too.
+- **`slug`** names a new entry's file, in Decap's and Sveltia's syntax: `{{slug}}` is the title as above, `{{year}}`, `{{month}}`, `{{day}}`, `{{hour}}` and `{{minute}}` come from the entry's first date field (today when it's empty), and `{{fields.name}}` is any field's value. Between them only letters, digits, `-` and `_`. Jekyll needs `{{year}}-{{month}}-{{day}}-{{slug}}`. Existing files keep their names.
+
+Both are in Settings, on the collection's page. Renaming a field there carries over to them; removing it drops the order and its part of the name.
 
 ### Entries in JSON or YAML
 

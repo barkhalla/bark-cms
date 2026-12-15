@@ -2,6 +2,7 @@ export {
 	CONFIG_FILE,
 	ConfigError,
 	FIELD_TYPES,
+	SORTABLE_TYPES,
 	loadConfig,
 	RESERVED,
 	type Collection,
