@@ -71,6 +71,12 @@ Decided 2026-12-11 for eldestape, whose long articles are rewritten in a branch 
 
 Done 2026-12-11: eldestape's 18 files, saved from the editor with and without JavaScript, come back byte for byte, and every text shows fully formatted. A sweep of 4,567 Markdown files (Bark's specs, the brain, every app and game, Unity's package docs) reads back byte for byte; an edited block only ever changes how it's written, never what it says.
 
+## 0.4.4
+
+### 045 · Writing patterns
+
+Issue #80: `markdown` fields underline the phrases readers skim past («no es X, sino Y», "In today's world…", stacked connectors, lists of three…) in Spanish, English and German, each with a tip, a Writing patterns box with the counts, and Settings → Writing patterns. Calibrated 2026-12-15 on El Destape, manuelsanchezdev.com and unedited AI drafts: no set of rules told AI from human writing, so it's framed as patterns, not detection. The example sites' demos have it on, with a guide to try it. See `specs/045-writing-check/`.
+
 ## 0.4.3
 
 ### 042 · File names from titles in any alphabet

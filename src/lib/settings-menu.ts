@@ -2,7 +2,7 @@
 // Settings overview show them in. Feature 029: names are keys of the interface texts.
 import type { Key } from './ui/index.ts';
 
-export type SettingsPage = 'collections' | 'lists' | 'media' | 'appearance' | 'publishing' | 'raw';
+export type SettingsPage = 'collections' | 'lists' | 'media' | 'appearance' | 'writing' | 'publishing' | 'raw';
 
 export const SETTINGS_MENU: { group: Key; pages: { page: SettingsPage; label: Key }[] }[] = [
 	{
@@ -17,6 +17,7 @@ export const SETTINGS_MENU: { group: Key; pages: { page: SettingsPage; label: Ke
 		pages: [
 			{ page: 'media', label: 'nav.media' },
 			{ page: 'appearance', label: 'settings.appearance' },
+			{ page: 'writing', label: 'settings.writing' },
 			{ page: 'publishing', label: 'settings.publishing' }
 		]
 	},

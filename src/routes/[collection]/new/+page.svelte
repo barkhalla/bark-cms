@@ -41,6 +41,7 @@
 			open={form && 'open' in form ? form.open : undefined}
 			media={data.media}
 			{save}
+			writing={data.writing}
 		/>
 	</div>
 </div>

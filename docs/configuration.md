@@ -94,6 +94,24 @@ Parts the editor can't show as formatting, such as tables, HTML or code, appear 
 
 Without JavaScript, every `markdown` field is a plain text box.
 
+### Writing patterns
+
+Bark can underline the phrases readers skim past, such as "It's not X, it's Y", "In today's world…", "Moreover" at the start of every sentence, or lists of three that keep coming back, and give a one-line tip for each. Turn it on in Settings → Writing patterns, or in the configuration:
+
+```yaml
+writing:
+  check: true
+  language: en              # the content's language: en, es or de
+  off: [same-length]        # patterns to leave out
+  phrases:                  # the site's own phrases to avoid
+    - best-in-class
+    - { text: easy as pie, tip: Say what makes it easy. }
+```
+
+Click a mark, or put the cursor in it and press Alt+Enter, to read its tip. **Next ›** goes to the next mark, **Ignore here** hides one, and Esc or typing closes the tip. The **Writing patterns** box beside the text counts the marks per pattern and jumps to each one, and its switch turns the marks off for that writer alone. A page in several languages uses each file's language.
+
+The marks never change what is saved, and nothing leaves the browser: there is no AI service and no key. The same patterns turn up in AI drafts and in people's own writing, so Bark doesn't say who wrote a text; it points, and the writer decides.
+
 ### Short texts
 
 For a sentence or two that sits inside a paragraph on the site, such as an introduction or a badge, add `inline: true`:

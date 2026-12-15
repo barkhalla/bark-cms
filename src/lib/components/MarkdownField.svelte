@@ -2,6 +2,9 @@
 	import { onMount } from 'svelte';
 	import { ui } from '#lib/ui/context.ts';
 	import type { Active, CommandName, Editor } from '#lib/richtext/editor.ts';
+	import { ignoreKey, type PlacedMark } from '#lib/richtext/writing.ts';
+	import { getWriting } from '#lib/writing/state.svelte.ts';
+	import { TEXTS } from '#lib/writing/rules.ts';
 
 	// Feature 031: a markdown field as formatted text. The text box stays in the
 	// form: it is what gets saved, what shows without JavaScript, and "Markdown".
@@ -35,6 +38,31 @@
 
 	const rich = $derived(!!editor && !source);
 
+	// Feature 045: writing patterns, when the site has them on
+	const writing = getWriting();
+	// svelte-ignore state_referenced_locally
+	const lang = writing?.langOf(name) ?? null;
+	let wrap: HTMLDivElement;
+	let card = $state<HTMLDivElement>();
+	let marks = $state<PlacedMark[]>([]);
+	let tip = $state<{ index: number; left: number; top: number; arrow: number } | null>(null);
+	const openMark = $derived(tip ? marks[tip.index] : undefined);
+	const tipText = $derived(openMark ? { name: TEXTS[lang ?? 'en'][openMark.rule].name, tip: openMark.tip ?? TEXTS[lang ?? 'en'][openMark.rule].tip } : null);
+
+	function place(open: { index: number; rect: { left: number; right: number; top: number; bottom: number } } | null) {
+		if (!open) return (tip = null);
+		const box = wrap.getBoundingClientRect();
+		const width = Math.min(340, box.width);
+		const left = Math.max(0, Math.min(open.rect.left - box.left - 4, box.width - width));
+		tip = { index: open.index, left, top: open.rect.bottom - box.top + 10, arrow: Math.max(12, Math.min(open.rect.left - box.left - left + 8, width - 24)) };
+	}
+
+	function ignore() {
+		if (!openMark || !writing) return;
+		writing.ignore(ignoreKey(openMark));
+		editor?.focus();
+	}
+
 	async function start() {
 		const { createEditor } = await import('#lib/richtext/editor.ts');
 		editor = createEditor(host, textarea.value, {
@@ -44,7 +72,23 @@
 				textarea.value = markdown;
 				textarea.dispatchEvent(new Event('input', { bubbles: true })); // the save state hears it
 			},
-			onActive: (a) => (active = a)
+			onActive: (a) => (active = a),
+			...(writing
+				? {
+						writing: {
+							lang,
+							off: writing.config.off,
+							phrases: writing.config.phrases,
+							ignored: writing.isIgnored,
+							hidden: () => writing.hidden,
+							onMarks(found: PlacedMark[], words: number) {
+								marks = found;
+								writing.report(id, { label, lang, marks: found, words, open: (i) => editor?.patterns.open(i), refresh: () => editor?.patterns.refresh() });
+							},
+							onOpen: place
+						}
+					}
+				: {})
 		});
 		host.addEventListener('bark-link', openLink);
 	}
@@ -59,8 +103,15 @@
 		measure();
 		const watch = bar ? new ResizeObserver(measure) : null;
 		if (bar) watch!.observe(bar);
+		// a tap or click outside the text and its tip closes the tip
+		const outside = (e: PointerEvent) => {
+			if (tip && !card?.contains(e.target as Node) && !host.contains(e.target as Node)) editor?.patterns.close();
+		};
+		document.addEventListener('pointerdown', outside);
 		return () => {
+			document.removeEventListener('pointerdown', outside);
 			watch?.disconnect();
+			writing?.forget(id);
 			editor?.destroy();
 		};
 	});
@@ -112,7 +163,7 @@
 	</button>
 {/snippet}
 
-<div class="md" class:rich data-markdown-field>
+<div class="md" class:rich data-markdown-field bind:this={wrap}>
 	{#if editor}
 		<div class="toolbar" role="toolbar" aria-label={t('md.toolbar')} bind:this={toolbar} style:top="{top}px">
 			{#if !source}
@@ -142,6 +193,20 @@
 		{/if}
 	{/if}
 	<div class="prose-host" bind:this={host} hidden={!rich}></div>
+	<!-- Feature 045: the tip, right after the text so Tab reaches its buttons -->
+	{#if tip && tipText && rich}
+		<div class="tip" role="dialog" aria-label={t('wp.tipLabel')} bind:this={card} style:left="{tip.left}px" style:top="{tip.top}px" style:--arrow="{tip.arrow}px" data-pattern-tip>
+			<p class="tip-name" lang={lang ?? undefined}>{tipText.name}</p>
+			<p class="tip-text" lang={lang ?? undefined}>{tipText.tip}</p>
+			<div class="tip-foot">
+				<span class="tip-count">{t('wp.of', { n: tip.index + 1, total: marks.length })}</span>
+				<span class="tip-actions">
+					<button type="button" class="tip-ignore" onclick={ignore}>{t('wp.ignore')}</button>
+					<button type="button" class="tip-next" onclick={() => editor?.patterns.next()}>{t('wp.next')} ›<span class="tip-next-count"> · {t('wp.of', { n: tip.index + 1, total: marks.length })}</span></button>
+				</span>
+			</div>
+		</div>
+	{/if}
 	<textarea {id} {name} rows={inline ? 3 : 14} required={required && !rich} aria-invalid={invalid} aria-describedby={describedby} hidden={rich} bind:this={textarea} {value}></textarea>
 </div>
 
@@ -354,6 +419,159 @@
 		background: #fde2a6;
 		color: #1a1a1a;
 		border-radius: 2px;
+	}
+
+	/* Feature 045: writing patterns */
+	.md {
+		position: relative;
+	}
+
+	.prose-host :global(.bark-pattern) {
+		text-decoration: underline dotted var(--pattern);
+		text-decoration-thickness: 2px;
+		text-underline-offset: 5px;
+		text-decoration-skip-ink: none;
+		cursor: pointer;
+	}
+
+	.prose-host :global(.bark-pattern.open) {
+		background: var(--pattern-bg);
+	}
+
+	.tip {
+		position: absolute;
+		z-index: 6;
+		width: min(340px, 100%);
+		box-sizing: border-box;
+		padding: 0.75rem 0.875rem 0.625rem;
+		background: var(--ink);
+		color: var(--paper);
+		font-family: var(--font-ui);
+		border-radius: var(--radius);
+	}
+
+	.tip::before {
+		content: '';
+		position: absolute;
+		top: -6px;
+		left: var(--arrow);
+		width: 12px;
+		height: 12px;
+		background: inherit;
+		transform: rotate(45deg);
+	}
+
+	.tip p {
+		margin: 0;
+	}
+
+	.tip-name {
+		margin-bottom: 0.25rem !important;
+		font-size: 11px;
+		letter-spacing: 0.12em;
+		text-transform: uppercase;
+		color: var(--pattern-name);
+	}
+
+	.tip-text {
+		font-size: 15px;
+		line-height: 1.45;
+	}
+
+	.tip-foot {
+		display: flex;
+		justify-content: space-between;
+		align-items: center;
+		gap: 1rem;
+		margin-top: 0.625rem;
+		padding-top: 0.5rem;
+		border-top: 1px solid color-mix(in srgb, var(--paper) 22%, transparent);
+		font-size: 13px;
+	}
+
+	.tip-count {
+		color: color-mix(in srgb, var(--paper) 72%, transparent);
+	}
+
+	.tip-actions {
+		display: flex;
+		gap: 1rem;
+	}
+
+	.tip button {
+		min-height: 0;
+		padding: 0.25rem 0;
+		font: inherit;
+		color: inherit;
+		background: none;
+		border: 0;
+	}
+
+	.tip-next-count {
+		display: none;
+	}
+
+	.tip-ignore {
+		text-decoration: underline;
+		text-underline-offset: 3px;
+	}
+
+	.tip button:focus-visible {
+		outline: 2px solid var(--pattern-name);
+		outline-offset: 2px;
+	}
+
+	/* Phones: a sheet from the bottom, with buttons big enough for a thumb */
+	@media (max-width: 40rem) {
+		.tip {
+			position: fixed;
+			left: 0 !important;
+			right: 0;
+			top: auto !important;
+			bottom: 0;
+			z-index: 30;
+			width: auto;
+			padding: 0.75rem 1rem calc(1.75rem + env(safe-area-inset-bottom));
+			border-radius: 0;
+		}
+
+		.tip::before {
+			display: none;
+		}
+
+		.tip-foot {
+			flex-wrap: wrap;
+			border: 0;
+			padding: 0;
+			margin-top: 0.875rem;
+		}
+
+		.tip-count {
+			display: none;
+		}
+
+		.tip-actions {
+			flex: 1;
+			gap: 0.625rem;
+		}
+
+		.tip button {
+			flex: 1;
+			height: 48px;
+			font-size: 16px;
+			text-decoration: none;
+			border: 1px solid color-mix(in srgb, var(--paper) 45%, transparent);
+		}
+
+		.tip-next-count {
+			display: inline;
+		}
+
+		.tip-next {
+			background: var(--paper) !important;
+			color: var(--ink) !important;
+			border: 0 !important;
+		}
 	}
 
 	.prose-host :global(pre.bark-raw) {
