@@ -130,9 +130,33 @@ Then('the command fails with exit code {int}', function (this: BarkWorld, code: 
 	assert.equal(this.cli?.status, code, this.cli?.output);
 });
 
+// "<version>" in a step is this Bark's version, so releases don't break the scenarios
+const VERSION = JSON.parse(readFileSync(join(BARK, 'package.json'), 'utf8')).version as string;
+const versioned = (text: string) => text.replaceAll('<version>', VERSION);
+
 Then('it prints {string}', function (this: BarkWorld, text: string) {
-	assert.ok(this.cli?.output.includes(text), this.cli?.output);
+	assert.ok(this.cli?.output.includes(versioned(text)), this.cli?.output);
 });
+
+Then("it doesn't print {string}", function (this: BarkWorld, text: string) {
+	assert.ok(!this.cli?.output.includes(versioned(text)), this.cli?.output);
+});
+
+Then(
+	/^the project's (dependencies|devDependencies) have "([^"]+)" at "([^"]+)"$/,
+	function (this: BarkWorld, group: string, name: string, value: string) {
+		const pkg = JSON.parse(readFileSync(join(this.project!, 'package.json'), 'utf8'));
+		assert.equal(pkg[group]?.[name], versioned(value));
+	}
+);
+
+Then(
+	/^the project's (dependencies|devDependencies) have no "([^"]+)"$/,
+	function (this: BarkWorld, group: string, name: string) {
+		const pkg = JSON.parse(readFileSync(join(this.project!, 'package.json'), 'utf8'));
+		assert.equal(pkg[group]?.[name], undefined);
+	}
+);
 
 Then('the project has the folder/file {string}', function (this: BarkWorld, path: string) {
 	assert.ok(existsSync(join(this.project!, path)), `${path} is missing`);

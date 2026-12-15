@@ -18,13 +18,13 @@ Your site reads Markdown files at build time and never imports Bark. Bark writes
 In the root of your site:
 
 ```bash
-npx github:barkhalla/bark-cms init
+npx github:barkhalla/bark-cms#v0.4.6 init
 ```
 
 It asks a few questions (the answers it found are in brackets), then:
 
 1. writes a starter `bark.config.yml` from your content: a collection per folder of Markdown files, and single pages for JSON or YAML files in folders like `content`, `data` or `i18n`. An existing config is kept.
-2. adds Bark to `package.json`: the dependency, `npm run cms` to edit locally, and `bark build` after your site's build.
+2. adds Bark to `package.json`: the dependency, pinned to the release init ran from (`github:barkhalla/bark-cms#v0.4.6` above), `npm run cms` to edit locally, and `bark build` after your site's build. A Bark dependency that is already there is kept as it is; if it has no release tag, init says how to pin one.
 3. creates the GitHub App: your browser opens GitHub with the form filled in, you click **Create GitHub App**, then install it on the repository.
 4. hands over the environment variables: set in Netlify if the Netlify CLI is linked to the site, otherwise printed once for you to paste into your host. Secrets are never written to a file.
 
@@ -35,7 +35,7 @@ Then commit, push, and give editors access to the repository. The rest of this p
 ## The `bark` command
 
 ```bash
-npm i -D github:barkhalla/bark-cms
+npm i -D github:barkhalla/bark-cms#v0.4.6
 
 npx bark dev   --content src/content [--port 5173]                    # edit locally, no sign-in
 npx bark check --content src/content                                  # validate content (CI)
