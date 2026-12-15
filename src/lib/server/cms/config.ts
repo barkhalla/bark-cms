@@ -228,6 +228,8 @@ export const DEFAULT_LOOK: Look = { theme: 'classic', appearance: 'system', layo
 
 export interface Site extends Look {
 	liveReload: boolean;
+	/** Feature 040: anyone may try the CMS, on their own copy of the content */
+	demo: boolean;
 	/** Feature 029: Bark's interface language for everyone (null = each person's browser, English when Bark doesn't have it) */
 	language: Lang | null;
 }
@@ -602,16 +604,20 @@ function validateI18n(raw: unknown): I18n | undefined {
 }
 
 function validateSite(raw: unknown): Site {
-	const site = (raw ?? {}) as { live_reload?: unknown; theme?: unknown; appearance?: unknown; layout?: unknown; language?: unknown };
+	const site = (raw ?? {}) as { live_reload?: unknown; demo?: unknown; theme?: unknown; appearance?: unknown; layout?: unknown; language?: unknown };
 	const live = site.live_reload;
 	if (live !== undefined && typeof live !== 'boolean') {
 		throw new ConfigError('site.live_reload must be true or false');
+	}
+	if (site.demo !== undefined && typeof site.demo !== 'boolean') {
+		throw new ConfigError('site.demo must be true or false');
 	}
 	if (site.language != null && !isLang(site.language)) {
 		throw new ConfigError(`site.language must be ${LANGS.join(', ')}`);
 	}
 	return {
 		liveReload: live === true,
+		demo: site.demo === true,
 		language: isLang(site.language) ? site.language : null,
 		theme: oneOf(site.theme, THEMES, DEFAULT_LOOK.theme, 'site.theme must be classic or soft'),
 		appearance: oneOf(site.appearance, APPEARANCES, DEFAULT_LOOK.appearance, 'site.appearance must be system, light or dark'),

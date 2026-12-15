@@ -2,6 +2,7 @@ import { error, redirect } from '@sveltejs/kit';
 import { GITHUB_CLIENT_ID, GITHUB_CLIENT_SECRET, GITHUB_WEB_URL } from '$app/env/private';
 import { resolve } from '$app/paths';
 import { githubRepo, writeSession } from '#lib/server/auth.ts';
+import { endDemo } from '#lib/server/demo.ts';
 import { exchangeCode, fetchRole, fetchUser } from '#lib/server/cms/index.ts';
 import type { RequestHandler } from './$types';
 
@@ -36,6 +37,7 @@ export const GET: RequestHandler = async ({ url, cookies }) => {
 
 	const user = await fetchUser(repo.api, token);
 	writeSession(cookies, { ...user, token }, url.protocol === 'https:');
+	endDemo(cookies); // feature 040: signed in, the demo is over
 
 	// Only allow paths inside the CMS as the return target
 	const home = resolve('/');

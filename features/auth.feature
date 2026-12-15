@@ -135,3 +135,10 @@ Feature: Sign-in and roles on the hosted CMS
     Given "rita" signs in with GitHub
     Then the page shows "You don't have access to this CMS"
     And the page does not show "Hello Hamburg"
+
+  @F040
+  Scenario: Without the demo, the sign-in page offers none
+    Given the editor opens "/auth/signin" in the browser
+    Then there is no "Try the demo" link
+    When they ask for "/auth/demo" without the UI
+    Then the request is refused with 404

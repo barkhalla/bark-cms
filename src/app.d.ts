@@ -2,6 +2,7 @@
 import type { User } from '#lib/server/auth.ts';
 import type { Look } from '#lib/server/cms/config.ts';
 import type { Lang } from '#lib/ui/index.ts';
+import type { SnapshotFiles } from '#lib/server/cms/demo.ts';
 
 declare global {
 	namespace App {
@@ -15,6 +16,8 @@ declare global {
 			bucket?: { endpoint: string; publicUrl: string };
 			/** Feature 029: the interface language: set by hooks.server.ts from the cookie or the browser, completed by the root layout */
 			lang?: Lang | null;
+			/** Feature 040: the site's content for a demo visitor, set by hooks.server.ts */
+			demoBase?: SnapshotFiles;
 		}
 	}
 }

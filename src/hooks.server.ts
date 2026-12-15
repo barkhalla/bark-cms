@@ -10,6 +10,7 @@ import {
 } from "#lib/server/auth.ts";
 import { DEFAULT_LOOK, type Look } from "#lib/server/cms/config.ts";
 import { clearPresence } from "#lib/server/presence.ts";
+import { demoBase, readDemo } from "#lib/server/demo.ts";
 import { fromBrowser } from "#lib/ui/index.ts";
 import {
   ConfigError,
@@ -145,6 +146,17 @@ const guard: Handle = async ({ event, resolve }) => {
   const signin = resolvePath("/auth/signin");
 
   const session = readSession(event.cookies);
+
+  // Feature 040: a demo visitor (auth/demo gave them the cookie) gets their own copy;
+  // a signed-in person keeps their real session.
+  const demo = session ? null : readDemo(event.cookies);
+  const base = demo ? await demoBase() : null;
+  if (demo && base) {
+    event.locals.user = { login: "visitor", name: "Visitor", avatar: null, role: "admin", token: null, demo };
+    event.locals.demoBase = base;
+    return resolve(event);
+  }
+
   if (!session) {
     // Writes without a session are refused; nothing reaches an action.
     redirect(303, `${signin}?next=${next}${isRead ? "" : "&expired=1"}`);

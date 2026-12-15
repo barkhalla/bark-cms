@@ -377,8 +377,14 @@ await import('./server.js');
 	if (Object.keys(vars).length) console.log(`[bark] variables for the server: ${Object.keys(vars).join(', ')}`);
 }
 
-/** Feature 012: Settings → Site → Live reload, from the project's bark.config.yml. */
+/**
+ * Feature 012: Settings → Site → Live reload, from the project's bark.config.yml.
+ * Feature 040: with `site: { demo: true }`, the content goes into Bark's server
+ * as the demo's starting point; without it, an earlier build's copy is removed.
+ */
 async function liveReloadSetting(content) {
+	const demoFile = join(PKG, 'bark-demo', 'snapshot.json');
+	rmSync(dirname(demoFile), { recursive: true, force: true });
 	if (!content) {
 		console.log('[bark] live reload: off (add --content <dir> so the build can read Settings → Site)');
 		return false;
@@ -392,6 +398,15 @@ async function liveReloadSetting(content) {
 		throw new UsageError(`${content}/bark.config.yml: ${e.message}`);
 	}
 	console.log(`[bark] live reload: ${config.site.liveReload ? 'on' : 'off'}`);
+	if (config.site.demo) {
+		const snapshot = await cms.snapshotOf(resolve(PROJECT, content));
+		const text = JSON.stringify(snapshot);
+		mkdirSync(dirname(demoFile), { recursive: true });
+		writeFileSync(demoFile, text);
+		const mb = (Buffer.byteLength(text) / 1024 / 1024).toFixed(1);
+		console.log(`[bark] demo: on (${snapshot.files.length} files, ${mb} MB)`);
+		if (Number(mb) > 20) console.warn('[bark] demo: the content is large; every demo visitor loads it');
+	}
 	return config.site.liveReload;
 }
 

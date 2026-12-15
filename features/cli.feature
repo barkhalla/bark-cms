@@ -65,6 +65,14 @@ Feature: The bark command in another project
     And the project file "dist/admin/version.json" says live reload is on with id "abc"
     And the project has the file "dist/admin/live-reload.js"
 
+  @F040
+  Scenario: With the demo on, the server carries the content it starts from
+    Given the demo is on in the project's content
+    When the developer runs "bark build --base /admin --out cms-server --adapter node --content src/content"
+    Then the command succeeds
+    And it prints "demo: on"
+    And the built server carries the demo content
+
   @F012 @US2
   Scenario: Without --content, live reload stays off
     When the developer runs "bark build --base /admin --out dist/admin --adapter netlify"

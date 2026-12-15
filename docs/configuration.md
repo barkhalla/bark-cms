@@ -422,6 +422,22 @@ The site needs two things, once:
 
 `bark build --content` reads the setting and writes `<cms>/version.json` with the deploy id (Netlify's `DEPLOY_ID`, Vercel's `VERCEL_DEPLOYMENT_ID`, Amplify's branch and job id, else `COMMIT_REF`, else a random id). The script reads it on load, every 20 seconds while the tab is visible and whenever the tab comes back, and reloads when the setting is on and the id has changed. While the box is unticked it reloads nothing, so the line can stay. Under `bark dev` there's no `version.json`, and the script does nothing.
 
+## A demo anyone can try
+
+With **Settings → Publishing → Demo for everyone** ticked, anyone can open the CMS without signing in and try everything an admin can: edit and save, upload pictures, add fields in Settings. Each visitor works on their own copy of the content, as it was when the site was last built. Nothing they do reaches your site, your repository or your bucket.
+
+```yaml
+site:
+  demo: true
+```
+
+The way in is `<cms>/auth/demo` (`/admin/auth/demo`), and the sign-in page gets a **Try the demo** button. Link to it from your site, for example from an "Open the CMS" button. A band at the top tells visitors it's a demo, with a link to sign in. People with access sign in with GitHub as before and edit the real site.
+
+- `bark build --content` reads the setting and puts the content folder into Bark's server, so turning the demo on or off takes effect with the next deploy.
+- A visitor's changes are kept for 8 hours, up to 3 MB each: in Netlify Blobs on Netlify, in memory elsewhere. On Vercel and Amplify, a visitor who lands on another copy of the server starts from the site's content again.
+- A visitor never has a GitHub token, never sees who else is editing, and can't upload to the bucket: a bucket field says the demo doesn't upload there.
+- Everything in the content folder becomes readable by anyone, so turn it on only for content that may be public.
+
 ## Bark's own language
 
 Bark's menus, buttons and messages come in English, German and Spanish. An admin picks the language in **Settings → Appearance → Bark's language**, for everyone who edits the site:

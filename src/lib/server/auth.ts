@@ -28,6 +28,8 @@ export interface User {
 	role: Role;
 	/** null in local mode */
 	token: string | null;
+	/** Feature 040: a demo visitor's id; they have no token and reach no GitHub */
+	demo?: string;
 }
 
 /** GitHub mode when a repository is configured; otherwise local mode (FR-210). */

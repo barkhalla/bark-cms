@@ -7,6 +7,7 @@ import { applyFields, fileSlots, setAt } from './values';
 import { ConflictError, type Change, type Expect, type Files } from './files';
 import { MediaLibrary } from './media';
 import { Bucket, bucketKeys, NO_KEYS } from './bucket';
+import { DemoFiles } from './demo';
 import { parseMarkdown, serializeMarkdown, type Frontmatter } from './frontmatter';
 import { isSafeSlug, slugify } from './slug';
 import { entryPath, entrySlug, hasBody, parseEntry, serializeEntry } from './entries';
@@ -162,6 +163,9 @@ export class ContentStore {
 
 	/** Feature 025: the bucket for big files, with its keys from the environment. */
 	async bucket(): Promise<Bucket> {
+		// Feature 040: a demo visitor's configuration is theirs to change, so the
+		// site's bucket keys must never sign anything for it
+		if (this.files instanceof DemoFiles) throw new ConfigError(translator(this.lang ?? 'en')('demo.noBucket'));
 		const { storage } = await this.config();
 		if (!storage) throw new ConfigError('No bucket is set up (storage: in the configuration)');
 		const keys = bucketKeys();

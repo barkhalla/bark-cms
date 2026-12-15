@@ -58,3 +58,4 @@ export {
 	type Uploads
 } from './store';
 export { checkContent } from './check';
+export { DEMO_LIMIT_BYTES, DemoFiles, DemoLimitError, MemoryDrafts, snapshotOf, SnapshotFiles, type Draft, type Drafts, type DraftStore, type Snapshot, type SnapshotFile } from './demo';

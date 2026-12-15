@@ -25,3 +25,6 @@ vite.config.ts.timestamp-*
 
 # npm pack output
 *.tgz
+
+# Feature 040: the demo content bark build puts into the server
+/bark-demo
