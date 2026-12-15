@@ -29,6 +29,6 @@ export const actions: Actions = {
 		const result = await store.create(collection.name, values, formToUploads(collection, form));
 		if (!result.ok) return fail(400, { values, errors: result.errors });
 
-		redirect(303, resolve('/[collection]/[slug]?saved=1', { collection: collection.name, slug: result.slug }));
+		redirect(303, resolve('/[collection]/[slug]?saved=1', { collection: collection.name, slug: encodeURIComponent(result.slug) }));
 	}
 };

@@ -47,7 +47,7 @@ export const CONFLICT =
 
 /** "Steam link" → "steam_link" */
 export function fieldKey(label: string): string {
-	return slugify(label).replace(/-/g, '_');
+	return slugify(label, true).replace(/-/g, '_');
 }
 
 /** Content changes an operation needs besides the config (key renames, folder moves). */
@@ -95,7 +95,7 @@ export class SchemaEditor {
 		const result = await this.apply(opts, `Add collection "${input.label}"`, (doc, before) => {
 			const label = input.label.trim();
 			if (!label) throw new Refused('settings.labelRequired');
-			const name = input.name?.trim() || slugify(label);
+			const name = input.name?.trim() || slugify(label, true);
 			created = name;
 			if (RESERVED.includes(name)) {
 				throw new Refused('settings.reserved', { name });

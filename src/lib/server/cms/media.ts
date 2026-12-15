@@ -165,7 +165,7 @@ export class MediaLibrary {
 		if (!type) return { ok: false, error: t('error.notImage', { field: label }) };
 
 		const existing = new Map((taken ?? (await this.listed())).map((f) => [this.nameIn(f.path), f.sha]));
-		const base = slugify(file.name.replace(/\.[^.]*$/, ''));
+		const base = slugify(file.name.replace(/\.[^.]*$/, ''), true);
 		const sha = gitBlobSha(bytes);
 		for (let n = 1; ; n++) {
 			const name = `${n === 1 ? base : `${base}-${n}`}.${type.ext}`;
@@ -190,7 +190,7 @@ export class MediaLibrary {
 			return { ok: false, error: t('error.fileType', { field: label, ext }) + (accept ? ` (${accept})` : '') };
 		}
 		const existing = new Map((taken ?? (await this.listed())).map((f) => [this.nameIn(f.path), f.sha]));
-		const base = slugify(file.name.replace(/\.[^.]*$/, '')) || 'file';
+		const base = slugify(file.name.replace(/\.[^.]*$/, ''), true) || 'file';
 		const sha = gitBlobSha(bytes);
 		for (let n = 1; ; n++) {
 			const name = `${n === 1 ? base : `${base}-${n}`}.${ext}`;
