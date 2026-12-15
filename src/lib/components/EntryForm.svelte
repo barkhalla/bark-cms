@@ -169,7 +169,7 @@
 	}
 
 	/** Feature 014: these go to the details column, the rest stays in the main one */
-	const DETAIL_TYPES = ['date', 'select', 'reference', 'boolean', 'number'];
+	const DETAIL_TYPES = ['date', 'datetime', 'select', 'reference', 'boolean', 'number'];
 	// Feature 035: a group with `side: true` goes there too, under the others
 	const aside = (f: Field) => DETAIL_TYPES.includes(f.type) || (f.type === 'object' && !!f.side);
 	const mainFields = $derived(translation ? [] : fields.filter((f) => !aside(f)));

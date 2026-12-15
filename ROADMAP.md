@@ -71,6 +71,20 @@ Decided 2026-12-11 for eldestape, whose long articles are rewritten in a branch 
 
 Done 2026-12-11: eldestape's 18 files, saved from the editor with and without JavaScript, come back byte for byte, and every text shows fully formatted. A sweep of 4,567 Markdown files (Bark's specs, the brain, every app and game, Unity's package docs) reads back byte for byte; an edited block only ever changes how it's written, never what it says.
 
+## 0.4.3
+
+### 042 · File names from titles in any alphabet
+
+Issue #65: a Russian, Greek, Arabic or Japanese title became `untitled.md`. New entries keep the letters of any alphabet (`привет-гамбург.md`); Latin letters still lose their accents. See `specs/042-slugs/`.
+
+### 043 · A collection's list order and the names of new files
+
+Issue #79: `sort: { field: date, order: desc }` orders the entry list, and `slug: '{{year}}-{{month}}-{{day}}-{{slug}}'` names new files, in Decap's syntax. Both in Settings. See `specs/043-sort-and-names/`.
+
+### 044 · A date and time field
+
+Issue #78: `type: datetime`, with the browser's picker, stored as the editor sees it. See `specs/044-datetime/`.
+
 ## 0.4.2
 
 ### 041 · Vercel Blob

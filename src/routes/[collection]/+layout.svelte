@@ -51,9 +51,9 @@
 									<!-- Feature 032: the badges and the date on one line, as on a phone -->
 									<span class="tags">
 										<span class="badges" data-badges>{#each entry.badges as b (b.key)}<span class="badge">{b.text}</span>{/each}</span>
-										{#if entry.date}<time datetime={entry.date}>{entry.date}</time>{/if}
+										{#if entry.date}<time datetime={entry.date}>{entry.date.replace("T", " ").slice(0, 16)}</time>{/if}
 									</span>
-								{:else if entry.date}<time datetime={entry.date}>{entry.date}</time>{/if}
+								{:else if entry.date}<time datetime={entry.date}>{entry.date.replace("T", " ").slice(0, 16)}</time>{/if}
 								{#if pane.editing[entry.slug]}
 									<span class="editing" data-editing>
 										{#each pane.editing[entry.slug] as person (person.login)}<Avatar name={person.name} avatar={person.avatar} size={20} label={t('presence.isEditing', { name: person.name })} />{/each}
