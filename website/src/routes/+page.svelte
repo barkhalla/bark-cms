@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import Cards from '#lib/Cards.svelte';
+	import Starters from '#lib/Starters.svelte';
 	import CopyCommand from '#lib/CopyCommand.svelte';
 	import Switch from '#lib/Switch.svelte';
 	import { formatReleaseDate, latestRelease, newerOf, REPO_URL, RELEASES_URL, type Release } from '#lib/release.ts';
@@ -15,7 +16,6 @@
 	const DESCRIPTION =
 		'Bark is an open-source CMS for sites whose content lives in Git. Editors fill in forms; Bark saves every change as Markdown and JSON files in your repository, and runs on your own site.';
 	const DOCS = `${REPO_URL}#readme`;
-	const STARTER = `${REPO_URL}#start-a-new-site`;
 	const CACHE = 'bark-latest-release';
 
 	// Built with the latest release; the browser may find a newer one (spec 048).
@@ -322,6 +322,10 @@ countries, one van…</pre>
 			<p>bark build adds the CMS to your site’s build. It answers only its own path, so the rest of the domain stays your site.</p>
 		</section>
 
+		<section class="starters wrap" id="start" aria-labelledby="start-title">
+			<Starters />
+		</section>
+
 		<section class="call wrap">
 			<div class="dark">
 				<div>
@@ -329,7 +333,7 @@ countries, one van…</pre>
 					<p>The demo opens the editor on a band’s journal. Change anything: only you see it.</p>
 					<div class="buttons">
 						<a class="light" href={DEMO}>Try the demo&nbsp; →</a>
-						<a class="ghost" href={STARTER}>Start your own site</a>
+						<a class="ghost" href="#start">Start a new site&nbsp; ↑</a>
 					</div>
 				</div>
 				<a class="release" href={release.url}>
@@ -1133,6 +1137,7 @@ countries, one van…</pre>
 	.switch,
 	.phones,
 	.hosts,
+	.starters,
 	.call {
 		margin-top: var(--gap);
 	}
