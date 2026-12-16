@@ -15,6 +15,7 @@
 	const DESCRIPTION =
 		'Bark is an open-source CMS for sites whose content lives in Git. Editors fill in forms; Bark saves every change as Markdown and JSON files in your repository, and runs on your own site.';
 	const DOCS = `${REPO_URL}#readme`;
+	const STARTER = 'https://github.com/barkhalla/bark-starter#readme';
 	const CACHE = 'bark-latest-release';
 
 	// Built with the latest release; the browser may find a newer one (spec 048).
@@ -328,7 +329,7 @@ countries, one van…</pre>
 					<p>The demo opens the editor on a band’s journal. Change anything: only you see it.</p>
 					<div class="buttons">
 						<a class="light" href={DEMO}>Try the demo&nbsp; →</a>
-						<a class="ghost" href={DOCS}>Read the docs</a>
+						<a class="ghost" href={STARTER}>Start your own site</a>
 					</div>
 				</div>
 				<a class="release" href={release.url}>

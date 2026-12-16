@@ -76,7 +76,13 @@
 
 The example site, a set of guides to Bark written in Bark, has a demo anyone can open: [try the CMS](https://bark-cms-vercel.vercel.app/admin/auth/demo). No sign-in: you edit, upload and change Settings on your own copy of the content, and nothing reaches the site or its repository. Any site can turn the same demo on (`site.demo: true`).
 
-## Get started
+## Start a new site
+
+[![Deploy to Netlify](https://www.netlify.com/img/deploy/button.svg)](https://app.netlify.com/start/deploy?repository=https://github.com/barkhalla/bark-starter) [![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fbarkhalla%2Fbark-starter)
+
+Either button copies [bark-starter](https://github.com/barkhalla/bark-starter), a small site with posts, authors and a home page, into your GitHub account and deploys it. There's nothing to fill in. Open `/admin` on the new site: its first screen creates the GitHub App and shows the three values to add to the host. Redeploy, and you edit the site in Bark.
+
+## Add Bark to your site
 
 You need Node.js 22 or newer and a site that can read Markdown files at build time.
 
