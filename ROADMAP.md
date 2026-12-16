@@ -71,6 +71,28 @@ Decided 2026-12-11 for eldestape, whose long articles are rewritten in a branch 
 
 Done 2026-12-11: eldestape's 18 files, saved from the editor with and without JavaScript, come back byte for byte, and every text shows fully formatted. A sweep of 4,567 Markdown files (Bark's specs, the brain, every app and game, Unity's package docs) reads back byte for byte; an edited block only ever changes how it's written, never what it says.
 
+## 0.4.7
+
+### 052 · Front matter in TOML and JSON
+
+Issue #77 (part): entries with TOML front matter between `+++` (as Hugo writes it) or a leading JSON object open in Bark and are saved back in their own format; saving without changes gives the same bytes, and comments, spacing and key order survive. New entries follow `frontmatter: yaml | toml | json` on the collection, else the format most of its entries have. TOML dates stay dates. Constitution 1.2.0 says so in principle I. Left for later: `---toml` fences, whole-file TOML entries, keeping comments when Settings renames a field. See `specs/052-toml-json-frontmatter/`.
+
+### 051 · Labels in more than one language
+
+Issue #68: `label`, `label_singular`, `hint`, option labels and badge texts can be one text per language, `{ en: Title, es: Título }`. An editor reads their interface language, then the content language (English when unset), then the first one written; `es-AR` finds `es`. Settings shows these labels read-only and keeps them. See `specs/051-label-languages/`.
+
+### 050 · `bark init` pins its version
+
+`npx github:barkhalla/bark-cms#v0.4.7 init` adds `github:barkhalla/bark-cms#v0.4.7` to the site, not an untagged dependency that follows `main`. A Bark dependency that's already there is kept. See `specs/050-init-pins-version/`.
+
+### 049 · Writing patterns: openers only at the start
+
+Stock openers and closers ("En resumen", "Hoy en día", "In summary", "Zusammenfassend"…) count only when they open a sentence or a line, so "encontrado en resumen de búsqueda" isn't marked. See `specs/049-writing-openers/`.
+
+### 048 · Bark's website
+
+`website/`: the landing page at bark.barkhallastudios.com, SvelteKit 3, static, with the version label read from the latest release. It's left out of the archive installs download. See `specs/048-website/`.
+
 ## 0.4.6
 
 ### 047 · The content language in Settings
