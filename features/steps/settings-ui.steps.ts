@@ -12,9 +12,12 @@ const dialog = (w: BarkWorld) => w.page!.getByRole('dialog');
 async function tableRows(w: BarkWorld) {
 	return w.page!.locator('details[data-field] > summary').evaluateAll((rows) =>
 		rows.map((r) =>
-			['label', 'key', 'type'].map(
-				(c) => (r.querySelector(`[data-cell="${c}"]`) as HTMLElement).innerText.trim()
-			)
+			['label', 'key', 'type'].map((c) => {
+				// what is shown: feature 058's column names for screen readers left out
+				const cell = r.querySelector(`[data-cell="${c}"]`)!.cloneNode(true) as HTMLElement;
+				cell.querySelectorAll('.visually-hidden').forEach((h) => h.remove());
+				return cell.textContent!.trim();
+			})
 		)
 	);
 }
@@ -58,7 +61,9 @@ When(
 When(
 	'they press {string} in the {string} editor',
 	async function (this: BarkWorld, button: string, label: string) {
-		await editor(this, label).getByRole('button', { name: button, exact: true }).click();
+		// Feature 058: the name is what the button shows, then the field: "Save (Date)"
+		const shown = button.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+		await editor(this, label).getByRole('button', { name: new RegExp(`^${shown}( \\(.*\\))?$`) }).click();
 		await this.page!.waitForLoadState();
 	}
 );

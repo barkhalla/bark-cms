@@ -137,11 +137,13 @@
 			{@const error = errorFor(`field:${field.name}`)}
 			<details name="field" data-field open={isOpen(field.name)}>
 				<summary class="row">
+					<!-- Feature 058: the column names are said, not only shown above -->
 					<span data-cell="label">{field.label}</span>
-					<span data-cell="key" class="key">{field.name}</span>
-					<span data-cell="type">{typeOf(field)}</span>
+					<span data-cell="key" class="key"><span class="visually-hidden">, {t('settings.field.key')}: </span>{field.name}</span>
+					<span data-cell="type"><span class="visually-hidden">, {t('settings.field.type')}: </span>{typeOf(field)}</span>
 					<span data-cell="required" data-required={field.required}>
-						{#if field.required}<span class="wide">{t('settings.field.yes')}</span><span class="narrow">{t('settings.field.required')}</span>{:else}—{/if}
+						<span class="visually-hidden">, {t('settings.field.required')}: {field.required ? t('settings.field.yes') : t('settings.field.no')}</span>
+						<span aria-hidden="true">{#if field.required}<span class="wide">{t('settings.field.yes')}</span><span class="narrow">{t('settings.field.required')}</span>{:else}—{/if}</span>
 					</span>
 					<span class="chevron" aria-hidden="true"></span>
 				</summary>
@@ -198,22 +200,22 @@
 									<input type="checkbox" name="badge" checked={!!field.badge} /> {t('settings.field.badge')}
 								</label>
 							</div>
-							<button type="submit">{t('save.button.save')}</button>
+							<button type="submit">{t('save.button.save')}<span class="visually-hidden"> ({field.label})</span></button>
 						</div>
 					</form>
 					<div class="foot">
 						<form method="POST" action="?/moveField">
 							<input type="hidden" name="version" value={data.version} />
 							<input type="hidden" name="field" value={field.name} />
-							<button class="link" name="direction" value="up" disabled={i === 0}>↑ {t('settings.field.up')}</button>
+							<button class="link" name="direction" value="up" disabled={i === 0}>↑ {t('settings.field.up')}<span class="visually-hidden"> ({field.label})</span></button>
 							<button
 								class="link"
 								name="direction"
 								value="down"
-								disabled={i === data.collection.fields.length - 1}>↓ {t('settings.field.down')}</button
+								disabled={i === data.collection.fields.length - 1}>↓ {t('settings.field.down')}<span class="visually-hidden"> ({field.label})</span></button
 							>
 						</form>
-						<a href={removeHref(field.name)} data-sveltekit-reset="false">{t('settings.field.removeDots')}</a>
+						<a href={removeHref(field.name)} data-sveltekit-reset="false">{t('settings.field.removeDots')}<span class="visually-hidden"> ({field.label})</span></a>
 					</div>
 				</div>
 			</details>

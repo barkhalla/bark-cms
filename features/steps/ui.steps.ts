@@ -4,6 +4,7 @@ import { Given, Then, When } from '@cucumber/cucumber';
 import { BASE_PATH } from '../support/browser';
 import { fakeGitHub } from '../support/fake-github';
 import type { BarkWorld } from '../support/world';
+import { shownName } from '../support/world';
 
 // These steps talk to the page like a person would: by visible text and labels,
 // never by CSS selectors. That keeps them as readable as the feature file.
@@ -29,7 +30,7 @@ When(
 );
 
 When('they press {string}', async function (this: BarkWorld, text: string) {
-	await this.page!.getByRole('button', { name: text, exact: true }).click();
+	await this.page!.getByRole('button', { name: shownName(text) }).click();
 	await this.page!.waitForLoadState();
 });
 

@@ -85,17 +85,12 @@
 			<h1>{data.entry.title}</h1>
 		{/snippet}
 		{#snippet status()}
-			{#if save.ready}
-				{#if save.problems.length && save.step !== 'saving'}
-					<LimitStatus {save} />
-				{:else}
-					<span data-save-status role={save.step === 'failed' ? 'alert' : 'status'} class:failed={save.step === 'failed'}>{t(save.status)}</span>
-				{/if}
-			{:else if pending}
-				<span data-save-status role="status">{t('save.notYet')}</span>
-			{:else if data.saved && !errors}
-				<span data-save-status role="status">{t('save.savedDot')}</span>
-			{/if}
+			<!-- Feature 058: one live region that stays; only its text changes, and a failure is said at once -->
+			<span data-save-status role="status" aria-live={save.step === 'failed' ? 'assertive' : undefined} class:failed={save.step === 'failed'}>
+				{#if save.ready}
+					{#if save.problems.length && save.step !== 'saving'}<LimitStatus {save} />{:else}{t(save.status)}{/if}
+				{:else if pending}{t('save.notYet')}{:else if data.saved && !errors}{t('save.savedDot')}{/if}
+			</span>
 		{/snippet}
 		{#snippet actions()}
 			{#if !readOnly}<SaveButton state={save} form="entry-form" />{/if}

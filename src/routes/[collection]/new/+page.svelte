@@ -25,13 +25,12 @@
 			<h1>{t('list.new')}</h1>
 		{/snippet}
 		{#snippet status()}
-			{#if save.ready}
-				{#if save.problems.length && save.step !== 'saving'}
-					<LimitStatus {save} />
-				{:else}
-					<span data-save-status role={save.step === 'failed' ? 'alert' : 'status'}>{save.step === 'clean' ? t('save.notYetShort') : t(save.status)}</span>
+			<!-- Feature 058: one live region that stays; only its text changes -->
+			<span data-save-status role="status" aria-live={save.step === 'failed' ? 'assertive' : undefined}>
+				{#if save.ready}
+					{#if save.problems.length && save.step !== 'saving'}<LimitStatus {save} />{:else}{save.step === 'clean' ? t('save.notYetShort') : t(save.status)}{/if}
 				{/if}
-			{/if}
+			</span>
 		{/snippet}
 		{#snippet actions()}
 			<SaveButton state={save} form="entry-form" />

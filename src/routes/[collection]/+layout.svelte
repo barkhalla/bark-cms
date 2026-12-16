@@ -26,7 +26,8 @@
 	<div class="panes" data-panes>
 		<section class="pane" data-entries-pane aria-labelledby="pane-title">
 			<div class="pane-head">
-				<h2 id="pane-title">{pane.label}</h2>
+				<!-- Feature 058: on the list the pane's title is the page's heading; beside an entry, the entry's is -->
+				<svelte:element this={onList ? 'h1' : 'h2'} id="pane-title">{pane.label}</svelte:element>
 				<a class="new" href={resolve('/[collection]/new', { collection: pane.name })} aria-label={t('list.newOf', { collection: pane.label })} title={t('list.new')}>
 					<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
 				</a>
@@ -157,7 +158,7 @@
 		border-bottom: 1px solid var(--soft);
 	}
 
-	h2 {
+	.pane-head :is(h1, h2) {
 		margin: 0;
 		font-size: 1.05rem;
 		overflow: hidden;

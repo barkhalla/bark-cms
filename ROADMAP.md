@@ -77,6 +77,10 @@ Done 2026-12-11: eldestape's 18 files, saved from the editor with and without Ja
 
 `alt: true | required` on image fields. The text has its own box under the file with a hint and a **Decorative** checkbox (X1), and the miniature uses it as its own text. Stored as `{ src, alt }`; `alt: ""` is decorative; old plain paths still read (Manuel, 2026-12-16; Figma: page Bark, section "Bark · alt text + accessibility notes"). `bark check` notes pictures without text, images in Markdown without alt, skipped heading levels, a second level-1 heading and links like "here"; `--strict` or `check: { accessibility: error }` makes them errors. Settings has an "Alternative text" select. Left for later: a text per language, a prompt in the Markdown editor's image dialog, a default text per file in Media, contrast pairs. See `specs/057-alt-text/`.
 
+### 058 · Bark's own screens, accessible
+
+An accessibility audit of Bark itself (axe over every screen in Classic and Soft, light and dark, phone and computer; keyboard walk-throughs; colours measured) found 21 problems, all fixed (Manuel, 2026-12-16): a title per page, Skip to content, a header landmark, headings in order; the phone menu takes the focus and the page behind is inert; dialogs, menus and the formatting toolbar give the focus back and move with the arrow keys; buttons are named by what they show and say their field; Soft fields get a `--field-border` of 3:1; placeholders use `--muted`; reduced motion stops the loops; the save status is one live region; filters say how many they show. Left for later: VoiceOver and NVDA by hand, forced colours. See `specs/058-own-accessibility/`.
+
 ## 0.4.9
 
 ### 055 · Character limits

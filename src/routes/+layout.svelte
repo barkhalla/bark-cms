@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { afterNavigate } from '$app/navigation';
+	import { tick } from 'svelte';
 	import { fly } from 'svelte/transition';
 	import { cubicOut } from 'svelte/easing';
 	import { resolve } from '$app/paths';
@@ -63,6 +64,46 @@
 		menuOpen = false;
 	});
 
+	// Feature 058: the page's own title, most specific first; the route announcer reads it after each move
+	const title = $derived.by(() => {
+		const id = page.route.id ?? '';
+		const d = page.data as { entry?: { title?: string }; collection?: { label?: string } };
+		const label = (name?: string) => data.collections.find((c) => c.name === name)?.label;
+		const parts: (string | undefined)[] = [];
+		if (page.error) parts.push(page.error.message);
+		else if (id === '/[collection]/[slug]') parts.push(d.entry?.title, d.collection?.label ?? label(page.params.collection));
+		else if (id === '/[collection]/new') parts.push(t('list.new'), d.collection?.label ?? label(page.params.collection));
+		else if (id === '/[collection]') parts.push(label(page.params.collection));
+		else if (id === '/media') parts.push(t('nav.media'));
+		else if (id === '/auth/signin') parts.push(t('signin.title'));
+		else if (id.startsWith('/settings')) {
+			const sub = id.split('/')[2];
+			const item = SETTINGS_MENU.flatMap((g) => g.pages).find((p) => p.page === sub);
+			if (id === '/settings/collections/[collection]') parts.push(d.collection?.label);
+			if (item) parts.push(t(item.label));
+			parts.push(t('nav.settings'));
+		}
+		return [...parts.filter(Boolean), 'Bark'].join(' – ');
+	});
+
+	// Feature 058: the phone menu takes the focus, the page behind is inert, and closing gives the focus back
+	let closeButton: HTMLButtonElement | undefined = $state();
+	async function openMenu() {
+		menuOpen = true;
+		await tick();
+		closeButton?.focus();
+	}
+	async function closeMenu() {
+		menuOpen = false;
+		await tick(); // the top bar stops being inert first
+		document.getElementById('bark-menu-button')?.focus();
+	}
+
+	// Feature 058: how many collections the filter shows, said politely
+	const filterStatus = $derived(
+		!filter.trim() ? '' : shown.length ? t('nav.collectionsShown', { n: shown.length }) : t('nav.noMatch', { filter: filter.trim() })
+	);
+
 	// Feature 015: the server wrote the look on <html>; keep it right after a save without reload
 	$effect(() => {
 		document.documentElement.dataset.theme = data.look.theme;
@@ -70,16 +111,13 @@
 	});
 
 	function onKey(e: KeyboardEvent) {
-		if (e.key === 'Escape' && menuOpen) {
-			menuOpen = false;
-			document.getElementById('bark-menu-button')?.focus();
-		}
+		if (e.key === 'Escape' && menuOpen) closeMenu();
 	}
 </script>
 
 <svelte:head>
 	<link rel="icon" href={favicon} />
-	<title>Bark CMS</title>
+	<title>{title}</title>
 </svelte:head>
 
 <svelte:window onkeydown={onKey} />
@@ -90,10 +128,12 @@
 {:else if !data.user}
 	<!-- Nothing to navigate to yet -->
 	<div class="alone">
+		<a class="skip" href="#main">{t('nav.skip')}</a>
 		<a class="brand" href={resolve('/')} aria-label="Bark CMS"><Logo size={26} /></a>
-		<main>{@render children()}</main>
+		<main id="main" tabindex="-1">{@render children()}</main>
 	</div>
 {:else}
+	<a class="skip" href="#main">{t('nav.skip')}</a>
 	<div class="shell" class:open={menuOpen} class:panes>
 		{#if panes}
 			<!-- Feature 017: the rail, shown only where Panes applies (from 64rem); below it the sidebar has the same links -->
@@ -137,30 +177,30 @@
 				{/if}
 			</nav>
 		{/if}
-		<div class="topbar">
+		<header class="topbar" inert={menuOpen}>
 				<button
 					type="button"
 					id="bark-menu-button"
 					class="menu-button"
 					aria-expanded={menuOpen}
 					aria-controls="bark-sidebar"
-					onclick={() => (menuOpen = !menuOpen)}
+					onclick={() => (menuOpen ? closeMenu() : openMenu())}
 				>
 					<svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" /></svg>
 					{t('nav.menu')}
 				</button>
 			<a class="brand" href={resolve('/')} aria-label={t('nav.home')}><Logo size={22} /></a>
-		</div>
+		</header>
 
 		{#if menuOpen}
 			<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
-			<div class="scrim" aria-hidden="true" onclick={() => (menuOpen = false)}></div>
+			<div class="scrim" aria-hidden="true" onclick={closeMenu}></div>
 		{/if}
 
 		<aside id="bark-sidebar" class="sidebar" data-sidebar>
 			<div class="sidebar-head">
 				<a class="brand" href={resolve('/')} aria-label={t('nav.home')}><Logo size={26} /></a>
-				<button type="button" class="close" aria-label={t('nav.closeMenu')} onclick={() => (menuOpen = false)}>
+				<button bind:this={closeButton} type="button" class="close" aria-label={t('nav.closeMenu')} onclick={closeMenu}>
 					<svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
 				</button>
 			</div>
@@ -184,6 +224,7 @@
 					<div class="filter needs-js">
 						<label class="visually-hidden" for="bark-filter">{t('nav.find')}</label>
 						<input id="bark-filter" type="search" placeholder={t('nav.find')} bind:value={filter} autocomplete="off" />
+						<p class="visually-hidden" role="status">{filterStatus}</p>
 					</div>
 					<ul class="collections" data-collections>
 						{#each shown as collection (collection.name)}
@@ -250,7 +291,7 @@
 			</div>
 		</aside>
 
-		<main>
+		<main id="main" tabindex="-1" inert={menuOpen}>
 			{#if navigating.to}<div class="loading-line" data-loading-line aria-hidden="true"><span></span></div>{/if}
 			{#if data.user.demo}
 				<!-- Feature 040: a visitor tries everything; nothing reaches the site -->
@@ -321,6 +362,29 @@
 
 	.topbar {
 		display: none;
+	}
+
+	/* Feature 058: Skip to content, seen when the keyboard reaches it */
+	.skip {
+		position: absolute;
+		z-index: 60;
+		top: 0.75rem;
+		left: 0.75rem;
+		padding: 0.55rem 1rem;
+		background: var(--ink);
+		color: var(--paper);
+		border-radius: var(--radius);
+		font-family: var(--font-ui);
+		text-decoration: none;
+		transform: translateY(-300%);
+	}
+
+	.skip:focus {
+		transform: none;
+	}
+
+	main:focus {
+		outline: none;
 	}
 
 	.sidebar {
@@ -579,10 +643,16 @@
 		height: 0.6rem;
 	}
 
+	/* Feature 058: no loops for reduced motion; the line stands still, the rows stay grey */
 	@media (prefers-reduced-motion: reduce) {
 		.loading-line span,
 		.placeholder li span {
-			animation-duration: 3s;
+			animation: none;
+		}
+
+		.loading-line span {
+			width: 100%;
+			opacity: 0.5;
 		}
 	}
 
