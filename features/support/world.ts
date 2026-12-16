@@ -164,10 +164,19 @@ export class BarkWorld extends World<{ backend?: Backend }> {
 				// One form entry per ticked checkbox; "a, b" in a table means two
 				const list = Array.isArray(value) ? value : String(value ?? '').split(',');
 				for (const v of list.map((v) => String(v).trim()).filter(Boolean)) form.append(field.name, v);
+			} else if (field.type === 'image' && value && typeof value === 'object') {
+				// Feature 057: a picture stored with its text, as the field's inputs send it
+				const { src, alt } = value as { src?: string; alt?: string };
+				form.set(field.name, src ?? '');
+				if (typeof alt === 'string' && alt) form.set(`${field.name}__alt`, alt);
+				if (alt === '') form.set(`${field.name}__decorative`, 'on');
 			} else {
 				form.set(field.name, value == null ? '' : String(value));
 			}
 		}
+		// Inputs that aren't fields of their own, like "cover__alt"
+		const names = new Set(collection.fields.map((f) => f.name));
+		for (const [key, value] of Object.entries(overrides)) if (!names.has(key)) form.set(key, value);
 		return form;
 	}
 }

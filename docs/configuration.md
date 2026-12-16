@@ -420,6 +420,46 @@ Choose `folder` and `url` for your site: `static/media` + `/media` in SvelteKit,
 
 Limits: PNG, JPEG, GIF, WebP or AVIF, 4 MB each (Netlify functions take 6 MB per request and the body arrives base64-encoded). SVG is refused, because it can carry scripts.
 
+### Alternative text
+
+```yaml
+- { name: cover, label: Picture, type: image, alt: true }      # ask for it
+- { name: hero, label: Hero, type: image, alt: required }      # a picture can't be saved without it
+```
+
+With `alt`, the field has a box under the file for the text people hear instead of seeing the picture, and a **Decorative** checkbox for pictures that add nothing the text doesn't say. In Settings it is "Alternative text": No, Ask for it or Required.
+
+The entry stores the picture and its text together:
+
+```yaml
+cover:
+  src: /media/harbor.webp
+  alt: Container cranes at the port of Hamburg at dusk
+```
+
+`alt: ""` means decorative, so the site can write `alt=""` and screen readers skip the picture. No `alt` key means nobody has described it yet. Entries saved before `alt` was turned on keep their plain path (`cover: /media/harbor.webp`) and read the same until they are saved, so the site should accept both shapes:
+
+```js
+const src = typeof cover === 'string' ? cover : cover?.src;
+const alt = typeof cover === 'string' ? undefined : cover?.alt;
+```
+
+`alt: required` refuses a picture with no text and not marked decorative. `alt` works on image fields only.
+
+### Accessibility notes in `bark check`
+
+`bark check` notes what makes the published site harder to use, and still passes:
+
+- pictures in fields with `alt` that have no text yet;
+- in Markdown: images without alternative text (`![](…)`, `<img>` without `alt`), headings that skip a level (`####` after `##`), a level-1 heading inside the text (the page title is already one), and links whose text doesn't say where they go ("here", "read more", "aquí", "hier", a bare address).
+
+Lines count from the start of the field's text; code blocks are skipped. `bark check --strict` turns these notes into errors, for CI. To make them errors always:
+
+```yaml
+check:
+  accessibility: error
+```
+
 ### Smaller photos
 
 ```yaml

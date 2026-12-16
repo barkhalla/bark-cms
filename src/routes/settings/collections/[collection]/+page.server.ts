@@ -61,6 +61,8 @@ function typeOptions(get: (key: string) => string | undefined, form: FormData) {
 		collection: get('collection') ?? '',
 		preview: form.has('preview'),
 		badge: form.has('badge'),
+		// Feature 057: "" no, "true" ask for it, "required"
+		...(form.has('alt') ? { alt: get('alt') === 'required' ? ('required' as const) : get('alt') === 'true' } : {}),
 		// Feature 055: an empty box is no limit; anything else is checked with the configuration
 		...(form.has('max_length') ? { minLength: length(get('min_length')), maxLength: length(get('max_length')), hardLimit: form.has('hard_limit') } : {})
 	};

@@ -13,6 +13,23 @@ Feature: The bark command in another project
     Then the command succeeds
     And it prints "✓ 2 collections, 3 entries"
 
+  @US3 @F057
+  Scenario: Accessibility notes pass the check, and fail it with --strict
+    Given the project file "src/content/posts/vague.md" contains:
+      """
+      ---
+      title: Vague
+      date: 2026-12-16
+      ---
+      Tickets are [here](https://example.com).
+      """
+    When the developer runs "bark check --content src/content"
+    Then the command succeeds
+    And it prints "posts/vague.md: Body: the link “here” doesn't say where it goes (line 1)"
+    When the developer runs "bark check --content src/content --strict"
+    Then the command fails with exit code 1
+    And it prints "posts/vague.md: Body: the link “here” doesn't say where it goes (line 1)"
+
   @US3
   Scenario: A broken entry fails the check
     Given the project file "src/content/posts/broken.md" contains malformed frontmatter

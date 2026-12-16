@@ -25,14 +25,15 @@ Usage:
   bark dev   --content <dir> [--port <n>]
   bark build --base <path> [--out <dir>] [--adapter netlify|vercel|amplify|node]
              [--content <dir>] [--static <dir>]
-  bark check --content <dir>
+  bark check --content <dir> [--strict]
   bark init  [--repo owner/name] [--branch main] [--site https://…] [--base /admin]
              [--content <dir>] [--out <dir>] [--host netlify|vercel|amplify|node]
              [--yes] [--no-install] [--skip-github]
 
   dev     edit the content in <dir> locally (no sign-in)
   build   build the CMS for a deploy; files go to <dir>, the CMS answers under <path>
-  check   validate bark.config.yml and every entry (for CI)
+  check   validate bark.config.yml and every entry (for CI); --strict makes
+          the accessibility notes errors
   init    set Bark up in this project: config, package.json, GitHub App, secrets
 
   --adapter defaults to the host the build runs on: netlify (NETLIFY), vercel
@@ -46,7 +47,7 @@ class UsageError extends Error {}
 
 const VALUE_FLAGS = ['content', 'port', 'base', 'out', 'adapter', 'repo', 'branch', 'site', 'static', 'host'];
 /** Feature 023: flags of `bark init` that are on or off */
-const SWITCHES = ['yes', 'no-install', 'skip-github', 'no-open'];
+const SWITCHES = ['yes', 'no-install', 'skip-github', 'no-open', 'strict'];
 
 function parse(argv) {
 	const [command, ...rest] = argv;
@@ -442,11 +443,11 @@ function mergeNetlifyConfig(fromFile, toFile) {
 	writeFileSync(toFile, JSON.stringify({ ...theirs, headers }, null, '\t'));
 }
 
-async function check({ content }) {
+async function check({ content, strict }) {
 	if (!content) throw new UsageError('--content is required, e.g. --content src/content');
 	const { tsImport } = await import('tsx/esm/api');
 	const cms = await tsImport(join(PKG, 'src/lib/server/cms/index.ts'), import.meta.url);
-	const problems = await cms.checkContent(new cms.LocalFiles(resolve(PROJECT, content)));
+	const problems = await cms.checkContent(new cms.LocalFiles(resolve(PROJECT, content)), { strict: !!strict });
 	if (problems.errors.length) {
 		for (const e of problems.errors) console.error(`✗ ${e}`);
 		console.error(`\n${problems.errors.length} problem(s) in ${content}`);
