@@ -78,9 +78,15 @@ The example site, a set of guides to Bark written in Bark, has a demo anyone can
 
 ## Start a new site
 
-[![Deploy to Netlify](https://www.netlify.com/img/deploy/button.svg)](https://app.netlify.com/start/deploy?repository=https://github.com/barkhalla/bark-starter) [![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fbarkhalla%2Fbark-starter)
+Pick a starter and a host. The button copies the starter into your GitHub account and deploys it; there's nothing to fill in.
 
-Either button copies [bark-starter](https://github.com/barkhalla/bark-starter), a small site with posts, authors and a home page, into your GitHub account and deploys it. There's nothing to fill in. Open `/admin` on the new site: its first screen creates the GitHub App and shows the three values to add to the host. Redeploy, and you edit the site in Bark.
+| Starter | Netlify | Vercel |
+| --- | --- | --- |
+| [No framework](https://github.com/barkhalla/bark-starter) | [![Deploy to Netlify](https://www.netlify.com/img/deploy/button.svg)](https://app.netlify.com/start/deploy?repository=https://github.com/barkhalla/bark-starter) | [![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fbarkhalla%2Fbark-starter) |
+| [Astro](https://github.com/barkhalla/bark-starter-astro) | [![Deploy to Netlify](https://www.netlify.com/img/deploy/button.svg)](https://app.netlify.com/start/deploy?repository=https://github.com/barkhalla/bark-starter-astro) | [![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fbarkhalla%2Fbark-starter-astro) |
+| [SvelteKit](https://github.com/barkhalla/bark-starter-sveltekit) | [![Deploy to Netlify](https://www.netlify.com/img/deploy/button.svg)](https://app.netlify.com/start/deploy?repository=https://github.com/barkhalla/bark-starter-sveltekit) | [![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fbarkhalla%2Fbark-starter-sveltekit) |
+
+Each is the same small site: posts with authors and pictures, and a home page built from sections. Open `/admin` on the new site: its first screen creates the GitHub App and shows the three values to add to the host. Redeploy, and you edit the site in Bark.
 
 ## Add Bark to your site
 
