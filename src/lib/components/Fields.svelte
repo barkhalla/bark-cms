@@ -20,6 +20,7 @@
 </script>
 
 <script lang="ts">
+	import { altOf, srcOf } from '#lib/images.ts';
 	import Fields from './Fields.svelte';
 	import MarkdownField from './MarkdownField.svelte';
 	import MediaField from './MediaField.svelte';
@@ -278,7 +279,7 @@
 				{/if}
 			{:else if field.type === 'image' || field.type === 'file'}
 				<!-- Feature 035: the file on one line, with a menu to upload, choose, type or remove -->
-				<MediaField {field} {name} {id} value={text(values[field.name])} {ctx} invalid={!!error} {describedby} />
+				<MediaField {field} {name} {id} value={srcOf(values[field.name])} alt={altOf(values[field.name])} {ctx} invalid={!!error} {describedby} />
 			{:else if field.type === 'markdown'}
 				<MarkdownField {id} {name} value={text(values[field.name])} label={field.label ?? field.name} required={field.required} invalid={!!error} {describedby} plain={field.editor === 'plain'} inline={field.inline} {content} />
 			{:else}

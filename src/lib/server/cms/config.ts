@@ -107,6 +107,8 @@ export interface Field {
 	minLength?: number;
 	/** Feature 055: the limits stop a save; without it they warn */
 	hardLimit?: boolean;
+	/** image (feature 057): ask for alternative text, or require it; stored as `{ src, alt }` */
+	alt?: true | 'required';
 }
 
 /** Feature 035: how a kind of section is drawn on its row */
@@ -239,6 +241,8 @@ export interface Config {
 	site: Site;
 	/** Feature 045: writing patterns */
 	writing?: Writing;
+	/** Feature 057: `check: { accessibility: error }` makes bark check's accessibility notes errors */
+	accessibility?: 'error';
 }
 
 /** Feature 045 */
@@ -315,6 +319,7 @@ export function validateConfig(raw: unknown, lang: Lang | null = null): Config {
 	const i18n = validateI18n((raw as { i18n?: unknown }).i18n);
 	const storage = validateStorage((raw as { storage?: unknown }).storage);
 	const writing = validateWriting((raw as { writing?: unknown }).writing);
+	const accessibility = validateCheck((raw as { check?: unknown }).check);
 
 	const names = new Set<string>();
 	const collections = list.map((c: Record<string, unknown>): Collection => {
@@ -418,7 +423,8 @@ export function validateConfig(raw: unknown, lang: Lang | null = null): Config {
 		...(media ? { media } : {}),
 		...(i18n ? { i18n } : {}),
 		...(storage ? { storage } : {}),
-		...(writing ? { writing } : {})
+		...(writing ? { writing } : {}),
+		...(accessibility === 'error' ? { accessibility } : {})
 	};
 }
 
@@ -433,6 +439,14 @@ export function writingFor(config: Config, file: string) {
 	const base = config.site.contentLanguage?.split('-')[0];
 	const language = w?.language ?? ((WRITING_LANGS as readonly string[]).includes(base ?? '') ? (base as WritingLang) : null);
 	return w?.check ? { config: { language, off: w.off, phrases: w.phrases }, file } : null;
+}
+
+/** Feature 057: `check: { accessibility: note | error }` */
+function validateCheck(raw: unknown): 'note' | 'error' {
+	if (raw == null) return 'note';
+	const a = (raw as { accessibility?: unknown }).accessibility;
+	if (typeof raw !== 'object' || (a !== undefined && a !== 'note' && a !== 'error')) throw new ConfigError('check.accessibility must be note or error');
+	return a === 'error' ? 'error' : 'note';
 }
 
 /** Feature 045: `writing: { check, language, off, phrases }` */
@@ -591,6 +605,12 @@ function parseFields(raw: unknown, owner: string, ctx: Ctx): Field[] {
 					);
 				}
 				field.preview = f.preview === true;
+			}
+			// Feature 057
+			if (f.alt !== undefined && f.alt !== false) {
+				if (type !== 'image') throw new ConfigError(`${where}: alt is for image fields`);
+				if (f.alt !== true && f.alt !== 'required') throw new ConfigError(`${where}: alt is true, false or required`);
+				field.alt = f.alt;
 			}
 			// Feature 022
 			if (type === 'file') {

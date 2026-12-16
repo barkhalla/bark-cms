@@ -71,6 +71,12 @@ Decided 2026-12-11 for eldestape, whose long articles are rewritten in a branch 
 
 Done 2026-12-11: eldestape's 18 files, saved from the editor with and without JavaScript, come back byte for byte, and every text shows fully formatted. A sweep of 4,567 Markdown files (Bark's specs, the brain, every app and game, Unity's package docs) reads back byte for byte; an edited block only ever changes how it's written, never what it says.
 
+## Next (0.4.10)
+
+### 057 · Alternative text and accessibility notes (#75, #76)
+
+`alt: true | required` on image fields. The text has its own box under the file with a hint and a **Decorative** checkbox (X1), and the miniature uses it as its own text. Stored as `{ src, alt }`; `alt: ""` is decorative; old plain paths still read (Manuel, 2026-12-16; Figma: page Bark, section "Bark · alt text + accessibility notes"). `bark check` notes pictures without text, images in Markdown without alt, skipped heading levels, a second level-1 heading and links like "here"; `--strict` or `check: { accessibility: error }` makes them errors. Settings has an "Alternative text" select. Left for later: a text per language, a prompt in the Markdown editor's image dialog, a default text per file in Media, contrast pairs. See `specs/057-alt-text/`.
+
 ## 0.4.9
 
 ### 055 · Character limits

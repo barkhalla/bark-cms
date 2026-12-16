@@ -49,6 +49,12 @@ function toValue(f: Field, raw: unknown): Value {
 			return raw instanceof Date ? raw.toISOString().slice(0, 10) : raw == null ? '' : String(raw);
 		case 'datetime':
 			return raw instanceof Date ? raw.toISOString().slice(0, 19) : raw == null ? '' : String(raw);
+		case 'image': {
+			// Feature 057: { src, alt } stays an object; a plain path stays a path
+			if (!isObject(raw)) return raw == null ? '' : String(raw);
+			const src = raw.src == null ? '' : String(raw.src);
+			return typeof raw.alt === 'string' ? { src, alt: raw.alt } : { src };
+		}
 		default:
 			return raw == null ? '' : String(raw);
 	}
@@ -194,6 +200,14 @@ const isKey = (k: string) => /^[A-Za-z0-9]+$/.test(k);
  * list one hidden `songs` input per item (its key, in page order) plus
  * `songs.<key>.title`. Unticked checkboxes are not sent, so booleans use has().
  */
+/** Feature 057: the path, the text, and Decorative (an empty text on purpose) */
+function readImage(form: FormData, name: string): Values {
+	const src = String(form.get(name) ?? '').trim();
+	const decorative = form.has(`${name}__decorative`);
+	const alt = decorative ? '' : String(form.get(`${name}__alt`) ?? '').replace(/\s+/g, ' ').trim();
+	return alt || decorative ? { src, alt } : { src };
+}
+
 export function readForm(fields: Field[], form: FormData, prefix = ''): Values {
 	const out: Values = {};
 	for (const f of fields) {
@@ -211,7 +225,8 @@ export function readForm(fields: Field[], form: FormData, prefix = ''): Values {
 					const type = f.types ? String(form.get(`${at}type`) ?? '') : undefined;
 					return { [KEY]: key, ...(type !== undefined ? { type } : {}), ...readForm(fieldsOfItem(f, type), form, at) } as Item;
 				});
-		} else out[f.name] = String(form.get(name) ?? '');
+		} else if (f.type === 'image' && f.alt) out[f.name] = readImage(form, name);
+		else out[f.name] = String(form.get(name) ?? '');
 	}
 	return out;
 }

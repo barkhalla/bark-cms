@@ -325,6 +325,15 @@
 		<label class="check"><input type="checkbox" name="hard_limit" checked={!!field?.hardLimit} /> {t('settings.field.hardLimit')}</label>
 		<p class="muted hint small">{t('settings.field.hardLimitHint')}</p>
 	</fieldset>
+	<!-- Feature 057: alternative text for the pictures -->
+	<div class="f only-alt extras">
+		<label for="{prefix}-alt">{t('settings.field.alt')}</label>
+		<select id="{prefix}-alt" name="alt">
+			<option value="" selected={!field?.alt}>{t('settings.field.altNo')}</option>
+			<option value="true" selected={field?.alt === true}>{t('settings.field.altAsk')}</option>
+			<option value="required" selected={field?.alt === 'required'}>{t('settings.field.altRequired')}</option>
+		</select>
+	</div>
 	{#if !data.hasMedia}
 		<p class="muted hint small only-image extras">
 			{t('settings.field.needsMedia')} <a href={resolve('/settings/media')}>{t('nav.settings')} → {t('nav.media')}</a>.
@@ -739,6 +748,16 @@
 	}
 
 	form:has(select[name='type'] option[value='image']:checked) p.only-image {
+		display: block;
+	}
+
+	/* Feature 057 */
+	.only-alt {
+		display: none;
+		max-width: 16rem;
+	}
+
+	form:has(select[name='type'] option[value='image']:checked) .only-alt {
 		display: block;
 	}
 

@@ -1,3 +1,4 @@
+import { srcOf } from '../../images.ts';
 import { ConfigError, formatOf, inLocale, loadConfig, type Collection, type Config, type Field, type I18n, type Media, type Page } from './config';
 import { translator, type Lang, type T } from '../../ui/index.ts';
 import { copyShared, fieldsFor, localizedFields, missing } from '../../i18n.ts';
@@ -192,7 +193,7 @@ export class ContentStore {
 					const { data } = parseEntry(collection, file.text);
 					if (collection.sort) sortKey.set(slug, data[collection.sort.field]);
 					const date = dateField ? data[dateField.name] : undefined;
-					const thumbnail = previewField ? data[previewField.name] : undefined;
+					const thumbnail = previewField ? srcOf(data[previewField.name]) : undefined; // feature 057: { src, alt } too
 					const badges = badgesOf(collection.fields, data);
 					return {
 						slug,

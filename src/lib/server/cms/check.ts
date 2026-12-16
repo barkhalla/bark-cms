@@ -1,4 +1,6 @@
+import { altOf, srcOf } from '../../images.ts';
 import { hasLimit, measure } from '../../limits.ts';
+import { markdownNotes } from './accessibility';
 import { allFields, ConfigError, DATETIME_VALUE, inLocale, loadConfig, type Field } from './config';
 import { joinPath, type Files } from './files';
 import { entrySlug, hasBody, parseEntry } from './entries';
@@ -14,9 +16,11 @@ const isObject = (v: unknown): v is Record<string, unknown> => typeof v === 'obj
  * the editor forms would, and report every problem with its file.
  * Feature 022: single pages too, and the fields inside groups, items and sections.
  */
-export async function checkContent(files: Files) {
+export async function checkContent(files: Files, options: { strict?: boolean } = {}) {
 	const errors: string[] = [];
 	const notes: string[] = [];
+	// Feature 057: notes about accessibility, errors with --strict or check: { accessibility: error }
+	const access: string[] = [];
 	let config;
 	try {
 		config = await loadConfig(files);
@@ -41,7 +45,9 @@ export async function checkContent(files: Files) {
 	function checkFields(fields: Field[], data: Record<string, unknown>, body: string | undefined, where: string, label = '') {
 		for (const field of fields) {
 			const name = `${label}${field.label}`;
-			const value = field.type === 'markdown' && body !== undefined ? body : data[field.name];
+			const stored = field.type === 'markdown' && body !== undefined ? body : data[field.name];
+			// Feature 057: a picture stored as { src, alt } is checked by its path
+			const value = field.type === 'image' && isObject(stored) ? srcOf(stored) : stored;
 			const empty = value == null || (typeof value === 'string' && value.trim() === '') || (Array.isArray(value) && !value.length);
 			if (field.required && empty) errors.push(`${where}: ${name} is required`);
 			else if (empty) continue;
@@ -51,6 +57,11 @@ export async function checkContent(files: Files) {
 				const list = field.hardLimit ? errors : notes;
 				if (over) list.push(`${where}: ${name}: ${n} characters, ${field.hardLimit ? `at most ${field.maxLength}` : `${field.maxLength} suggested`}`);
 				else if (missing) list.push(`${where}: ${name}: ${n} characters, at least ${field.minLength}`);
+			}
+			// Feature 057
+			if (field.type === 'image' && field.alt && altOf(stored) === undefined) access.push(`${where}: ${name} has no alternative text`);
+			if (field.type === 'markdown' && typeof value === 'string') {
+				for (const { line, note } of markdownNotes(value)) access.push(`${where}: ${name}: ${note} (line ${line})`);
 			}
 			// Feature 031: what the formatted editor can't show as formatting
 			if (field.type === 'markdown' && field.editor !== 'plain' && typeof value === 'string') {
@@ -157,5 +168,6 @@ export async function checkContent(files: Files) {
 			checkFields(collection.fields, data, hasBody(collection) ? body : undefined, where);
 		}
 	}
+	(options.strict || config.accessibility === 'error' ? errors : notes).push(...access);
 	return { collections: config.collections.length, entries, errors, notes };
 }

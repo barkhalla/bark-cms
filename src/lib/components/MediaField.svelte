@@ -19,9 +19,18 @@
 		ctx: FormContext;
 		invalid: boolean;
 		describedby: string | undefined;
+		/** Feature 057: the picture's text; "" decorative, undefined not written */
+		alt?: string;
 	}
 
-	let { field, name, id, value, ctx, invalid, describedby }: Props = $props();
+	let { field, name, id, value, ctx, invalid, describedby, alt }: Props = $props();
+
+	// Feature 057: the text and Decorative; unticking Decorative brings the text back
+	// svelte-ignore state_referenced_locally
+	let altText = $state(alt ?? '');
+	// svelte-ignore state_referenced_locally
+	let decorative = $state(alt === '');
+	const described = $derived(field.alt ? (decorative ? '' : altText.trim()) : field.label);
 
 	const image = $derived(field.type === 'image');
 	// what the path box holds now; null = the stored value
@@ -214,12 +223,12 @@
 	class="media"
 	class:image
 	class:dropping
-	data-media-field
+	data-media-field={id}
 	ondragover={dragOver}
 	ondragleave={() => (dropping = false)}
 	ondrop={dropFile}
 >
-	{#if shownImage}<img class="miniature" src={shownImage} alt={field.label} />{/if}
+	{#if shownImage}<img class="miniature" src={shownImage} alt={described} />{/if}
 	<div class="inputs">
 		<!-- Feature 035: with JavaScript, the file on one line and a menu; without it, the path and the browser's file input -->
 		<div class="line js-only" data-media-line>
@@ -314,6 +323,28 @@
 				{t('upload.fileHint')}
 			{/if}
 		</p>
+		{#if field.alt}
+			<!-- Feature 057 (X1): the text under the file, with a hint and Decorative -->
+			<div class="alt" data-alt>
+				<label for="{id}-alt">{t('alt.label')}</label>
+				<textarea
+					id="{id}-alt"
+					name="{name}__alt"
+					rows="2"
+					value={decorative ? '' : altText}
+					oninput={(e) => (altText = (e.currentTarget as HTMLTextAreaElement).value)}
+					placeholder={decorative ? t('alt.decorativeOn') : t('alt.placeholder')}
+					disabled={decorative || ctx.readOnly}
+					aria-invalid={invalid && !decorative && !altText.trim()}
+					aria-describedby="{id}-alt-hint"
+				></textarea>
+				<p class="muted hint" id="{id}-alt-hint">{t('alt.hint')}</p>
+				<label class="decorative">
+					<input type="checkbox" id="{id}-decorative" name="{name}__decorative" bind:checked={decorative} disabled={ctx.readOnly} />
+					{t('alt.decorative')}
+				</label>
+			</div>
+		{/if}
 	</div>
 </div>
 
@@ -345,6 +376,41 @@
 		object-fit: contain;
 		border: 1px solid var(--rule);
 		background: var(--hover);
+	}
+
+	/* Feature 057 */
+	.alt {
+		margin-top: 1rem;
+	}
+
+	.alt > label:first-child {
+		display: block;
+		margin-bottom: 0.4rem;
+		font-family: var(--font-ui);
+		font-size: 0.9rem;
+	}
+
+	.alt textarea {
+		width: 100%;
+		box-sizing: border-box;
+		resize: vertical;
+	}
+
+	.alt textarea:disabled {
+		background: var(--hover);
+	}
+
+	.decorative {
+		display: flex;
+		align-items: center;
+		gap: 0.6rem;
+		margin-top: 0.5rem;
+		font-family: var(--font-ui);
+		font-size: 0.9rem;
+	}
+
+	.decorative input {
+		margin: 0;
 	}
 
 	.inputs {

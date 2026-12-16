@@ -1,4 +1,5 @@
 // Feature 022: forms with groups, repeating items and sections, read and checked on the server.
+import { altOf, srcOf } from '../../images.ts';
 import { measure } from '../../limits.ts';
 import { fieldsOfItem, KEY, readForm, type Item, type Value, type Values } from '../../structures.ts';
 import { translator, type T } from '../../ui/index.ts';
@@ -40,7 +41,9 @@ export function setAt(fields: Field[], values: Values, path: string, value: stri
 		const field = currentFields.find((f) => f.name === parts[i]);
 		if (!field) return false;
 		if (i === parts.length - 1) {
-			current[field.name] = value;
+			// Feature 057: a new picture keeps the text written for it
+			const was = current[field.name];
+			current[field.name] = field.type === 'image' && field.alt && isObject(was) ? { ...(was as Values), src: value } : value;
 			return true;
 		}
 		if (field.type === 'object') {
@@ -61,7 +64,7 @@ export function fileSlots(fields: Field[], values: Values, prefix = '', label = 
 	return fields.flatMap((f) => {
 		const path = prefix + f.name;
 		const here = label + f.label;
-		if (f.type === 'image' || f.type === 'file') return [{ path, label: here, field: f, value: String(values[f.name] ?? '').trim() }];
+		if (f.type === 'image' || f.type === 'file') return [{ path, label: here, field: f, value: srcOf(values[f.name]) }];
 		if (f.type === 'object') return fileSlots(f.fields ?? [], (values[f.name] as Values) ?? {}, `${path}.`, `${here} · `);
 		if (f.type === 'list') {
 			return ((values[f.name] as Item[]) ?? []).flatMap((item, i) =>
@@ -110,9 +113,15 @@ export function applyFields(
 	for (const f of fields) {
 		const path = at.path + f.name;
 		if (!f.required || errors[path]) continue;
-		const v = f.type === 'markdown' && body !== undefined ? body : data[f.name];
+		const v = f.type === 'markdown' && body !== undefined ? body : f.type === 'image' ? srcOf(data[f.name]) : data[f.name];
 		const missing = v == null || (Array.isArray(v) ? v.length === 0 : !isObject(v) && String(v).trim() === '');
 		if (missing) errors[path] = (options.t ?? english)('error.required', { field: `${at.label}${f.label}` });
+	}
+	// Feature 057: a required text: a picture needs one, or Decorative
+	for (const f of fields) {
+		const path = at.path + f.name;
+		if (f.alt !== 'required' || errors[path] || !srcOf(data[f.name]) || altOf(data[f.name]) !== undefined) continue;
+		errors[path] = (options.t ?? english)('error.altMissing', { field: `${at.label}${f.label}` });
 	}
 	// Feature 055: a hard limit stops the save; a warning never does
 	for (const f of fields) {
@@ -192,6 +201,16 @@ function applyField(
 		}
 	}
 
+	// Feature 057: the picture with its text; no picture, no text
+	if (f.type === 'image' && f.alt) {
+		const src = srcOf(raw);
+		const alt = altOf(raw);
+		if (!src) {
+			if (options.keepEmpty && data[f.name] !== undefined) data[f.name] = '';
+			else delete data[f.name];
+		} else data[f.name] = alt === undefined ? { src } : { src, alt };
+		return;
+	}
 	const value = String(raw).replace(/\r\n/g, '\n');
 	if (value.trim() === '') {
 		if (options.keepEmpty && typeof data[f.name] === 'string') data[f.name] = '';

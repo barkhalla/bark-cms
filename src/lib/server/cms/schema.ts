@@ -34,6 +34,8 @@ export interface FieldInput {
 	minLength?: number | null;
 	maxLength?: number | null;
 	hardLimit?: boolean;
+	/** image (feature 057): ask for alternative text, require it, or not */
+	alt?: boolean | 'required';
 }
 
 /** Thrown inside an operation to stop it with a message for the editor (feature 029: a key, translated when returned). */
@@ -586,10 +588,19 @@ function setTypeOptions(doc: Document, node: YAMLMap, type: FieldType, input: Fi
 	}
 	// Feature 035: a group's `preview: search` is written by hand and stays
 	if (type === 'object') return;
-	if (type !== 'image') node.delete('preview');
-	else if (input.preview !== undefined) {
+	if (type !== 'image') {
+		node.delete('preview');
+		node.delete('alt');
+		return;
+	}
+	if (input.preview !== undefined) {
 		if (input.preview) node.set('preview', true);
 		else node.delete('preview');
+	}
+	// Feature 057
+	if (input.alt !== undefined) {
+		if (input.alt) node.set('alt', input.alt);
+		else node.delete('alt');
 	}
 }
 
