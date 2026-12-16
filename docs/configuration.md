@@ -503,7 +503,7 @@ collections:
 
 - This works for a collection's, page's, field's and section type's `label`, `label_singular`, `hint`, the `label` of an option written as `{ label, value }`, and a badge's `yes` and `no`.
 - A plain text is the same in every language, so you can translate one label at a time.
-- Each editor reads the text in Bark's language for them. When a label doesn't have it, `site.language` is used, then the first language written. `es-AR` stands in for Spanish when there is no `es`.
+- Each editor reads the text in Bark's language for them. When a label doesn't have it, the content language is used (`site.content_language`, English when it isn't set), then the first language written. A code with a region finds the label without one: with `content_language: es-AR`, an `es` label is used when there is no `es-AR`.
 - Any language code works as a key, not only the three Bark speaks.
 - Settings shows a label written this way read-only and keeps it as it is; change it in **Settings → Configuration file**.
 

@@ -292,7 +292,8 @@ export async function loadConfig(files: Files, lang: Lang | null = null): Promis
 
 /**
  * Feature 051: labels written per language are read in Bark's language for this
- * reader: the site's language, else `lang` (their browser's), else English.
+ * reader (the site's language, else `lang`, their browser's, else English), then
+ * in the content language, then in the label's first language.
  */
 export function validateConfig(raw: unknown, lang: Lang | null = null): Config {
 	const list = (raw as { collections?: unknown })?.collections;
@@ -300,7 +301,8 @@ export function validateConfig(raw: unknown, lang: Lang | null = null): Config {
 		throw new ConfigError('Config must define at least one collection');
 	}
 	const site = validateSite((raw as { site?: unknown }).site);
-	const text = reader([site.language ?? lang ?? 'en', site.language]);
+	// The editor's interface language, then the content's (English when unset): labels sit next to the content.
+	const text = reader([site.language ?? lang ?? 'en', contentLanguageOf(site)]);
 	const { lists, labels: listLabels } = validateLists((raw as { lists?: unknown }).lists, text);
 	const media = validateMedia((raw as { media?: unknown }).media);
 	const i18n = validateI18n((raw as { i18n?: unknown }).i18n);
@@ -478,7 +480,9 @@ export function inLanguage(map: Record<string, string>, wanted: (string | null)[
 	const codes = Object.keys(map);
 	for (const lang of wanted) {
 		if (!lang) continue;
-		const code = codes.find((c) => c === lang) ?? codes.find((c) => c.split('-')[0] === lang.split('-')[0]);
+		// An exact key, then the language without its region (es-AR finds es); never es finding es-AR.
+		const base = lang.split('-')[0];
+		const code = codes.find((c) => c.toLowerCase() === lang.toLowerCase()) ?? (base !== lang ? codes.find((c) => c.toLowerCase() === base.toLowerCase()) : undefined);
 		if (code) return map[code];
 	}
 	return map[codes[0]];

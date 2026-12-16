@@ -89,7 +89,7 @@ Feature: Labels in more than one language
       """
       collections:
         - name: posts
-          label: { fr: Articles, en: Blog posts }
+          label: { fr: Articles, it: Articoli }
           folder: posts
           fields:
             - { name: title, label: { fr: Titre, es: Título }, type: string }
@@ -100,20 +100,67 @@ Feature: Labels in more than one language
       | collection posts  | Articles |
       | field posts/title | Titre    |
 
-  Scenario: A label with a region stands in for its language
+  Scenario: The content language comes after the editor's
     Given the configuration file contains:
       """
       collections:
         - name: posts
-          label: { en: Blog posts, es-AR: Notas }
+          label: { en: Blog posts, es: Artículos }
+          folder: posts
+          fields:
+            - { name: title, label: Title, type: string }
+      """
+    And the content is written in "es"
+    And the editor reads Bark in "de"
+    Then the configuration says:
+      | where            | text      |
+      | collection posts | Artículos |
+
+  Scenario: Without a content language, English comes after the editor's
+    Given the configuration file contains:
+      """
+      collections:
+        - name: posts
+          label: { fr: Articles, en: Blog posts }
+          folder: posts
+          fields:
+            - { name: title, label: Title, type: string }
+      """
+    And the editor reads Bark in "de"
+    Then the configuration says:
+      | where            | text       |
+      | collection posts | Blog posts |
+
+  Scenario: A language with a region finds the label without one
+    Given the configuration file contains:
+      """
+      collections:
+        - name: posts
+          label: { en: Blog posts, es: Notas }
+          folder: posts
+          fields:
+            - { name: title, label: Title, type: string }
+      """
+    And the content is written in "es-AR"
+    And the editor reads Bark in "de"
+    Then the configuration says:
+      | where            | text  |
+      | collection posts | Notas |
+
+  Scenario: A language without a region doesn't take a label with one
+    Given the configuration file contains:
+      """
+      collections:
+        - name: posts
+          label: { fr: Articles, es-AR: Notas }
           folder: posts
           fields:
             - { name: title, label: Title, type: string }
       """
     And the editor reads Bark in "es"
     Then the configuration says:
-      | where            | text  |
-      | collection posts | Notas |
+      | where            | text     |
+      | collection posts | Articles |
 
   Scenario Outline: A label that isn't a text per language is refused
     Given the configuration file contains:
