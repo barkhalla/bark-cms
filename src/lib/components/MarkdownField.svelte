@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { onMount } from 'svelte';
+	import { onMount, tick } from 'svelte';
 	import { ui } from '#lib/ui/context.ts';
 	import type { Active, CommandName, Editor } from '#lib/richtext/editor.ts';
 	import { ignoreKey, type PlacedMark } from '#lib/richtext/writing.ts';
@@ -38,6 +38,34 @@
 	let linking = $state(false);
 	let href = $state('');
 	let top = $state(0);
+
+	// Feature 058: the toolbar is one Tab stop; ← → Home End move inside it
+	let rove = $state(0);
+	const tools = () => [...(toolbar?.querySelectorAll<HTMLButtonElement>('button.tool') ?? [])];
+	function roveSync() {
+		const all = tools();
+		const at = Math.min(rove, all.length - 1);
+		all.forEach((b, i) => (b.tabIndex = i === at ? 0 : -1));
+	}
+	$effect(() => {
+		void [toolbar, source, inline, active.link, rove];
+		void tick().then(roveSync);
+	});
+	function toolbarKey(e: KeyboardEvent) {
+		const all = tools();
+		const at = all.indexOf(document.activeElement as HTMLButtonElement);
+		if (at < 0) return;
+		const next = e.key === 'ArrowRight' ? (at + 1) % all.length : e.key === 'ArrowLeft' ? (at - 1 + all.length) % all.length : e.key === 'Home' ? 0 : e.key === 'End' ? all.length - 1 : -1;
+		if (next < 0) return;
+		e.preventDefault();
+		rove = next;
+		roveSync();
+		all[next].focus();
+	}
+	function toolbarFocus(e: FocusEvent) {
+		const at = tools().indexOf(e.target as HTMLButtonElement);
+		if (at >= 0 && at !== rove) rove = at;
+	}
 
 	const rich = $derived(!!editor && !source);
 
@@ -149,7 +177,9 @@
 </script>
 
 {#snippet tool(label: string, hint: string, pressed: boolean | undefined, onclick: () => void, icon: string, extra = '')}
-	<button type="button" class="tool {extra}" aria-label={label} title="{label} ({hint})" aria-pressed={pressed} {onclick}>
+	<!-- Feature 058: the name starts with what the button shows (H2, H3, [1]) -->
+	{@const shown = icon === 'h2' ? 'H2 ' : icon === 'h3' ? 'H3 ' : icon === 'footnote' ? '[1] ' : ''}
+	<button type="button" class="tool {extra}" aria-label="{shown}{label}" title="{label} ({hint})" aria-pressed={pressed} {onclick}>
 		{#if icon === 'bold'}<b class="glyph">B</b>
 		{:else if icon === 'italic'}<i class="glyph serif">I</i>
 		{:else if icon === 'h2'}<span class="glyph">H2</span>
@@ -170,7 +200,7 @@
 
 <div class="md" class:rich data-markdown-field bind:this={wrap}>
 	{#if editor}
-		<div class="toolbar" role="toolbar" aria-label={t('md.toolbar')} bind:this={toolbar} style:top="{top}px">
+		<div class="toolbar" role="toolbar" tabindex="-1" aria-label={t('md.toolbar')} bind:this={toolbar} style:top="{top}px" onkeydown={toolbarKey} onfocusin={toolbarFocus}>
 			{#if !source}
 				{@render tool(t('md.bold'), '⌘B', active.strong, () => run('strong'), 'bold')}
 				{@render tool(t('md.italic'), '⌘I', active.em, () => run('em'), 'italic')}
@@ -222,7 +252,7 @@
 	}
 
 	:global(html[data-theme='soft']) .md.rich {
-		border-color: var(--rule);
+		border-color: var(--field-border); /* feature 058 */
 		border-radius: calc(var(--radius) + 2px);
 		background: var(--field-bg);
 	}

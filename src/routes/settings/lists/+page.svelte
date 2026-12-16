@@ -25,6 +25,8 @@
 	<form method="POST" action="?/saveList" class="panel list">
 		<input type="hidden" name="version" value={data.version} />
 		<input type="hidden" name="name" value={list.name} />
+		<!-- Feature 058: each list is a section a screen reader can jump to -->
+		<h2 class="visually-hidden">{list.name}</h2>
 		{#if errorFor(`list:${list.name}`)}<p class="notice" role="alert">{errorFor(`list:${list.name}`)}</p>{/if}
 		<label for="list-{list.name}">{t('settings.lists.itemsOf', { name: list.name })}</label>
 		<textarea id="list-{list.name}" name="items" rows={Math.min(8, list.items.length + 1)}>{list.items.join('\n')}</textarea>
@@ -43,7 +45,7 @@
 {/each}
 
 <form method="POST" action="?/addList" class="add">
-	<h3>{t('settings.lists.addTitle')}</h3>
+	<h2>{t('settings.lists.addTitle')}</h2>
 	{#if errorFor('addList')}<p class="notice" role="alert">{errorFor('addList')}</p>{/if}
 	<input type="hidden" name="version" value={data.version} />
 	<div class="grid">
@@ -73,6 +75,11 @@
 {/if}
 
 <style>
+	/* Feature 058: a level-2 heading that keeps the size it had as level 3 */
+	.add h2 {
+		font-size: 1.17em;
+	}
+
 	.list textarea {
 		min-height: 4rem;
 	}

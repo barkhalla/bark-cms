@@ -24,14 +24,29 @@
 		dialog?.showModal();
 	});
 
-	function cancel(event: Event) {
-		event.preventDefault();
-		goto(cancelHref, { replace: true, reset: false });
+	// Feature 058: cancelling returns the focus to the link that opened the dialog (its href is this URL)
+	let leaving = false;
+	async function cancel(event?: Event) {
+		event?.preventDefault();
+		if (leaving) return;
+		leaving = true;
+		const opener = location.href;
+		await goto(cancelHref, { replace: true, reset: false });
+		[...document.querySelectorAll('a')].find((a) => a.href === opener)?.focus();
+	}
+
+	// The Cancel link inside goes the same way
+	function clicked(event: MouseEvent) {
+		const a = (event.target as Element).closest('a');
+		if (a && a.href === new URL(cancelHref, location.href).href) void cancel(event);
 	}
 </script>
 
 <div class="backdrop" aria-hidden="true"></div>
-<dialog bind:this={dialog} open aria-labelledby="confirm-title" oncancel={cancel}>
+<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions -->
+<!-- Chrome may close the dialog on Escape without a cancel event: a close goes the same way
+     (the close from re-opening it as a modal on mount finds it open again, and is ignored) -->
+<dialog bind:this={dialog} open aria-labelledby="confirm-title" oncancel={cancel} onclose={() => !dialog?.open && cancel()} onclick={clicked}>
 	<h2 id="confirm-title">{title}</h2>
 	{@render children()}
 </dialog>

@@ -20,7 +20,8 @@
 	);
 </script>
 
-<span data-save-status role="status"><a href="#{first.id}" onclick={(e) => goTo(e, first.id)}>{text}</a></span>
+<!-- Feature 058: the link only; the page's one save status holds it -->
+<a href="#{first.id}" onclick={(e) => goTo(e, first.id)}>{text}</a>
 
 <style>
 	a {

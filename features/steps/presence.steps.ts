@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { Given, Then, When } from '@cucumber/cucumber';
 import { openAs } from '../support/browser';
 import type { BarkWorld } from '../support/world';
+import { shownName } from '../support/world';
 
 // Feature 018: a second person, in a second browser (JavaScript off).
 
@@ -49,7 +50,7 @@ Then('the {string} field can be changed', async function (this: BarkWorld, label
 });
 
 Then('there is no {string} button', async function (this: BarkWorld, name: string) {
-	assert.equal(await this.page!.getByRole('button', { name, exact: true }).count(), 0);
+	assert.equal(await this.page!.getByRole('button', { name: shownName(name) }).count(), 0);
 });
 
 Then('{string} is marked {string}', async function (this: BarkWorld, title: string, label: string) {

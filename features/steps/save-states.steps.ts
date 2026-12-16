@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { Given, Then, When } from '@cucumber/cucumber';
 import type { Page } from 'playwright-core';
 import type { BarkWorld } from '../support/world';
+import { shownName } from '../support/world';
 
 // Feature 016: the in-between states. Slow or broken answers are made in the
 // browser (Playwright routes), so the server under test stays the real one.
@@ -99,7 +100,7 @@ Then('the title field kept its width', async function (this: BarkWorld) {
 });
 
 Then('there is a {string} button', async function (this: BarkWorld, name: string) {
-	await this.page!.getByRole('button', { name, exact: true }).waitFor({ timeout: 5000 });
+	await this.page!.getByRole('button', { name: shownName(name) }).first().waitFor({ timeout: 5000 });
 });
 
 Then('the {string} field still says {string}', async function (this: BarkWorld, label: string, value: string) {

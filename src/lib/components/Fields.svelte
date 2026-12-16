@@ -436,10 +436,10 @@
 		{#if !field.fixed && (field.max === undefined || items.length < field.max)}<div class="add">
 			{#if field.types}
 				{#each field.types as ty (ty.name)}
-					<button class="button quiet" type="submit" name="__op" value="add|{name}|{ty.name}" formnovalidate>+ {ty.label}</button>
+					<button class="button quiet" type="submit" name="__op" value="add|{name}|{ty.name}" formnovalidate>+ {ty.label}<span class="visually-hidden"> ({field.label})</span></button>
 				{/each}
 			{:else}
-				<button class="button quiet" type="submit" name="__op" value="add|{name}" formnovalidate>+ {t('list.add', { one })}</button>
+				<button class="button quiet" type="submit" name="__op" value="add|{name}" formnovalidate>+ {t('list.add', { one })}<span class="visually-hidden"> ({field.label})</span></button>
 			{/if}
 		</div>{/if}
 	</fieldset>
@@ -481,7 +481,7 @@
 		</ol>
 		{#if error}<p class="error" id="{id}-error">{error}</p>{/if}
 		{#if !field.fixed && (field.max === undefined || items.length < field.max)}
-			<div class="add"><button class="button quiet" type="submit" name="__op" value="add|{name}" formnovalidate>+ {t('list.addValue', { one: field.labelSingular ?? child.label })}</button></div>
+			<div class="add"><button class="button quiet" type="submit" name="__op" value="add|{name}" formnovalidate>+ {t('list.addValue', { one: field.labelSingular ?? child.label })}<span class="visually-hidden"> ({field.label})</span></button></div>
 		{/if}
 	</fieldset>
 {/snippet}
@@ -502,7 +502,7 @@
 		width: 2.75rem;
 		height: 2.25rem;
 		padding: 2px;
-		border: 1px solid var(--rule);
+		border: 1px solid var(--field-border);
 		border-radius: var(--radius);
 		background: var(--field-bg);
 		cursor: pointer;

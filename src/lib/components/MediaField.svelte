@@ -97,13 +97,21 @@
 	}
 
 	function menuKey(e: KeyboardEvent) {
-		const items = [...((e.currentTarget as HTMLElement).querySelectorAll<HTMLButtonElement>('[role="menuitem"]') ?? [])];
+		// Cancel shows only on phones: the keys move between the items that are there
+		const items = [...((e.currentTarget as HTMLElement).querySelectorAll<HTMLButtonElement>('[role="menuitem"]') ?? [])].filter((b) => b.checkVisibility());
 		const at = items.indexOf(document.activeElement as HTMLButtonElement);
 		if (e.key === 'Escape') {
 			menuOpen = false;
 			menuButton?.focus();
+		} else if (e.key === 'Tab') {
+			// Feature 058: Tab leaves the menu from its button, so the focus goes on from there
+			menuButton?.focus();
+			menuOpen = false;
+			return;
 		} else if (e.key === 'ArrowDown') items[(at + 1) % items.length]?.focus();
 		else if (e.key === 'ArrowUp') items[(at - 1 + items.length) % items.length]?.focus();
+		else if (e.key === 'Home') items[0]?.focus();
+		else if (e.key === 'End') items.at(-1)?.focus();
 		else return;
 		e.preventDefault();
 	}
@@ -258,7 +266,7 @@
 						class={current ? 'link' : 'button quiet'}
 						aria-haspopup="menu"
 						aria-expanded={menuOpen}
-						aria-label={t('field.media.options', { label: field.label })}
+						aria-label="{current ? t('field.media.replace') : addLabel} {field.label}"
 						onclick={openMenu}
 						disabled={ctx.readOnly}
 					>
@@ -267,11 +275,11 @@
 					{#if menuOpen}
 						<!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
 						<div class="menu" role="menu" tabindex="-1" onkeydown={menuKey}>
-							<button type="button" role="menuitem" onclick={() => act('upload')}>{t('field.media.upload')}</button>
-							{#if ctx.media?.files.length}<button type="button" role="menuitem" onclick={() => act('choose')}>{t('field.media.choose')}</button>{/if}
-							<button type="button" role="menuitem" onclick={() => act('path')}>{t('field.media.path')}</button>
-							{#if current}<button type="button" role="menuitem" onclick={() => act('remove')}>{t('field.media.remove')}</button>{/if}
-							<button type="button" role="menuitem" class="cancel" onclick={() => ((menuOpen = false), menuButton?.focus())}>{t('field.media.cancel')}</button>
+							<button type="button" role="menuitem" tabindex="-1" onclick={() => act('upload')}>{t('field.media.upload')}</button>
+							{#if ctx.media?.files.length}<button type="button" role="menuitem" tabindex="-1" onclick={() => act('choose')}>{t('field.media.choose')}</button>{/if}
+							<button type="button" role="menuitem" tabindex="-1" onclick={() => act('path')}>{t('field.media.path')}</button>
+							{#if current}<button type="button" role="menuitem" tabindex="-1" onclick={() => act('remove')}>{t('field.media.remove')}</button>{/if}
+							<button type="button" role="menuitem" tabindex="-1" class="cancel" onclick={() => ((menuOpen = false), menuButton?.focus())}>{t('field.media.cancel')}</button>
 						</div>
 						<button type="button" class="backdrop" aria-hidden="true" tabindex="-1" onclick={() => (menuOpen = false)}></button>
 					{/if}
@@ -430,7 +438,7 @@
 		gap: 0.6rem 0.75rem;
 		min-height: 3rem;
 		padding: 0.45rem 0.75rem;
-		border: 1px solid var(--rule);
+		border: 1px solid var(--field-border);
 		border-radius: var(--radius);
 	}
 
@@ -535,10 +543,15 @@
 		cursor: pointer;
 	}
 
-	.menu button:hover,
-	.menu button:focus-visible {
+	.menu button:hover {
 		background: var(--hover);
-		outline: none;
+	}
+
+	/* Feature 058: the item the keyboard is on shows the focus ring, inside the menu */
+	.menu button:focus {
+		background: var(--hover);
+		outline: 2px solid var(--ink);
+		outline-offset: -5px;
 	}
 
 	.menu .cancel,

@@ -208,3 +208,6 @@ After(function (this: BarkWorld) {
 		rmSync(this.root, { recursive: true, force: true });
 	}
 });
+
+/** Feature 058: a button's name is what it shows, sometimes followed by its field: "+ Add song (Songs)" */
+export const shownName = (text: string) => new RegExp(`^${text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}( \\(.*\\))?$`);

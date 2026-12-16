@@ -69,9 +69,10 @@
 	</div>
 	<audio bind:this={player} onended={() => (listening = null)}></audio>
 	{#if shown.length}
-		<ul class="files" role="listbox" aria-label={t('picker.title')}>
+		<!-- Feature 058: a list of buttons; the one picked is pressed -->
+		<ul class="files" aria-label={t('picker.title')}>
 			{#each shown as url (url)}
-				<li class:picked={picked === url} role="presentation">
+				<li class:picked={picked === url}>
 					{#if kind === 'audio' || AUDIO.test(url)}
 						<button type="button" class="play" onclick={() => listen(url)} aria-label={listening === url ? t('field.audio.pause', { name: fileName(url) }) : t('field.audio.play', { name: fileName(url) })}>
 							{#if listening === url}
@@ -86,8 +87,7 @@
 					<button
 						type="button"
 						class="name"
-						role="option"
-						aria-selected={picked === url}
+						aria-pressed={picked === url}
 						onclick={() => (picked = url)}
 						ondblclick={() => (close(), onpick(url))}
 					>
@@ -101,6 +101,8 @@
 	{:else}
 		<p class="muted none">{q.trim() ? t('picker.noMatch', { q: q.trim() }) : t('picker.empty')}</p>
 	{/if}
+	<!-- Feature 058: what the search left, said politely -->
+	<p class="visually-hidden" role="status">{q.trim() ? (shown.length ? t('picker.filesShown', { n: shown.length }) : t('picker.noMatch', { q: q.trim() })) : ''}</p>
 	<div class="foot">
 		<button type="button" class="button" disabled={!picked} onclick={() => picked && (close(), onpick(picked))}>
 			{picked ? t('picker.use', { name: fileName(picked) }) : t('picker.title')}
