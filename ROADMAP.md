@@ -83,7 +83,7 @@ Issue #71: on Netlify, Vercel and AWS Amplify, `bark build` reads which GitHub r
 
 ### The starter (#70) and deploy buttons (#73)
 
-`barkhalla/bark-starter`: a small site with no framework (posts, authors, a home page from sections, pictures), pinned to this release, with Netlify and Vercel buttons that need no settings. Its pin moves with each release, together with the example sites (Manuel, 2026-12-16).
+`barkhalla/bark-starter`: a small site with no framework (posts, authors, a home page from sections, pictures), pinned to this release, with Netlify and Vercel buttons that need no settings. The same site also exists as `bark-starter-astro` and `bark-starter-sveltekit`, with the same content and forms. Their pins move with each release, together with the example sites (Manuel, 2026-12-16).
 
 ## 0.4.7
 
