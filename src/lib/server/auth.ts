@@ -1,4 +1,5 @@
 import { createCipheriv, createDecipheriv, createHash, randomBytes } from 'node:crypto';
+import { repoSettings } from '#lib/host.ts';
 import type { Cookies } from '@sveltejs/kit';
 import * as env from '$app/env/private';
 import { resolve } from '$app/paths';
@@ -34,13 +35,9 @@ export interface User {
 
 /** GitHub mode when a repository is configured; otherwise local mode (FR-210). */
 export function githubRepo(): GitHubRepo | null {
-	if (!env.GITHUB_REPO) return null;
-	return {
-		repo: env.GITHUB_REPO,
-		branch: env.GITHUB_BRANCH,
-		dir: env.GITHUB_CONTENT_DIR,
-		api: env.GITHUB_API_URL
-	};
+	// Feature 053: else the repository the host built from
+	const settings = repoSettings(env, __BARK_HOST__);
+	return settings && { ...settings, api: env.GITHUB_API_URL };
 }
 
 /** What each role may do. The server checks this on every request (FR-204). */

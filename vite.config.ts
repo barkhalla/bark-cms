@@ -3,6 +3,7 @@ import node from '@sveltejs/adapter-node';
 import vercel from '@sveltejs/adapter-vercel';
 import { sveltekit } from '@sveltejs/kit/vite';
 import { defineConfig } from 'vite';
+import { fromHost } from './src/lib/host.ts';
 
 // Each host sets a variable during its builds: NETLIFY=true, VERCEL=1. Everywhere
 // else (your laptop, a Docker container, Amplify, the UI tests) we build a plain
@@ -19,6 +20,8 @@ const base = (process.env.BARK_BASE_PATH ?? '').replace(/^\/*|\/*$/g, '').replac
 	| `/${string}`;
 
 export default defineConfig({
+	// Feature 053: the repository the host builds from, for a CMS without GITHUB_REPO
+	define: { __BARK_HOST__: JSON.stringify(fromHost(process.env)) },
 	// SvelteKit's runtime imports these, but they aren't Bark's own dependencies:
 	// with pnpm in a site's project, "cookie" resolved to the site's older 0.6 and
 	// the build failed. Bundled, they come from SvelteKit whatever the layout.

@@ -297,12 +297,29 @@ Then('no file in the project contains {string}', function (this: BarkWorld, text
 // --- Feature 039: Vercel and Amplify -------------------------------------------------
 
 const HOST_VARS: Record<string, Record<string, string>> = { Vercel: { VERCEL: '1' }, Amplify: { AWS_APP_ID: 'd123' } };
+// Feature 053: what Vercel tells the build about the repository
+const fromRepo = new WeakMap<BarkWorld, Record<string, string>>();
+
+Given('Vercel builds the project from the GitHub repository {string}', function (this: BarkWorld, repo: string) {
+	const [owner, slug] = repo.split('/');
+	fromRepo.set(this, { VERCEL_ENV: 'production', VERCEL_GIT_PROVIDER: 'github', VERCEL_GIT_REPO_OWNER: owner, VERCEL_GIT_REPO_SLUG: slug, VERCEL_GIT_COMMIT_REF: 'main' });
+});
+
+Then("Bark's Vercel function knows {string} and {string}", function (this: BarkWorld, repo: string, dir: string) {
+	const fn = join(this.project!, '.vercel/output/functions/__bark.func');
+	const code = readdirSync(fn, { recursive: true, encoding: 'utf8' })
+		.filter((f) => f.endsWith('.js'))
+		.map((f) => readFileSync(join(fn, f), 'utf8'))
+		.join('\n');
+	assert.ok(code.includes(`"${repo}"`), `${repo} is not in the function`);
+	assert.ok(code.includes(`"${dir}"`), `${dir} is not in the function`);
+});
 
 When('the developer runs {string} on {word}', { timeout: 180_000 }, function (this: BarkWorld, command: string, host: string) {
 	const result = spawnSync(process.execPath, [BIN, ...command.split(' ').slice(1)], {
 		cwd: this.project,
 		encoding: 'utf8',
-		env: { ...process.env, NODE_OPTIONS: '', NETLIFY: '', VERCEL: '', AWS_APP_ID: '', ...HOST_VARS[host] }
+		env: { ...process.env, NODE_OPTIONS: '', NETLIFY: '', VERCEL: '', AWS_APP_ID: '', BARK_CONTENT_DIR: '', ...HOST_VARS[host], ...fromRepo.get(this) }
 	});
 	this.cli = { status: result.status, output: result.stdout + result.stderr };
 });

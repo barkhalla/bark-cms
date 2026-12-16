@@ -84,8 +84,8 @@
 
 <svelte:window onkeydown={onKey} />
 
-{#if !data.user && page.route.id === '/auth/signin'}
-	<!-- Feature 021: the sign-in page draws its own full-screen layout -->
+{#if !data.user && (page.route.id === '/auth/signin' || page.route.id === '/auth/setup')}
+	<!-- Feature 021: the sign-in page draws its own full-screen layout; so does the first-run screen (054) -->
 	{@render children()}
 {:else if !data.user}
 	<!-- Nothing to navigate to yet -->

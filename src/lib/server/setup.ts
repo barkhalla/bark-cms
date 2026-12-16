@@ -1,5 +1,6 @@
 import { dev } from "$app/env";
 import * as env from "$app/env/private";
+import { githubRepo } from "./auth.ts";
 
 /** Requests larger than this are refused before any handler runs (FR-1104). */
 export const MAX_REQUEST_BYTES = 512 * 1024;
@@ -7,7 +8,8 @@ export const MAX_REQUEST_BYTES = 512 * 1024;
 export const MAX_UPLOAD_REQUEST_BYTES = 4 * 1024 * 1024 + 64 * 1024;
 const MIN_SECRET_LENGTH = 32;
 
-export type Setup = { mode: "local" | "github"; problems: string[] };
+/** Feature 054: `firstRun` when the repository is known and none of the app's values are set yet */
+export type Setup = { mode: "local" | "github"; problems: string[]; firstRun?: boolean };
 
 /**
  * Which mode Bark runs in, and what's wrong with its configuration (FR-1101, FR-1102).
@@ -16,15 +18,17 @@ export type Setup = { mode: "local" | "github"; problems: string[] };
  * Messages name variables, never their values.
  */
 export function checkSetup(): Setup {
-  if (!env.GITHUB_REPO) {
+  if (!githubRepo()) {
     if (dev || env.BARK_LOCAL === "1") return { mode: "local", problems: [] };
     return {
       mode: "local",
       problems: [
-        'GITHUB_REPO is not set. Set it to "owner/name" of the content repository, or set BARK_LOCAL=1 to edit a local folder without sign-in (only on your own machine).',
+        'GITHUB_REPO is not set. Set it to "owner/name" of the content repository (on Netlify, Vercel and AWS Amplify Bark finds it when the site is built from GitHub), or set BARK_LOCAL=1 to edit a local folder without sign-in (only on your own machine).',
       ],
     };
   }
+  if (!env.GITHUB_CLIENT_ID && !env.GITHUB_CLIENT_SECRET && !env.SESSION_SECRET)
+    return { mode: "github", problems: [], firstRun: true };
   const problems: string[] = [];
   if (!env.GITHUB_CLIENT_ID) problems.push("GITHUB_CLIENT_ID is not set.");
   if (!env.GITHUB_CLIENT_SECRET)

@@ -5,6 +5,8 @@ import type { Lang } from '#lib/ui/index.ts';
 import type { SnapshotFiles } from '#lib/server/cms/demo.ts';
 
 declare global {
+	/** Feature 053: written by the build (vite.config.ts) */
+	const __BARK_HOST__: import('#lib/host.ts').HostRepo | null;
 	namespace App {
 		interface Locals {
 			/** Set by hooks.server.ts for every request that gets past sign-in. */

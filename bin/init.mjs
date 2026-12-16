@@ -10,6 +10,7 @@ import { basename, dirname, join, relative, resolve, sep } from 'node:path';
 import { createInterface } from 'node:readline/promises';
 import { fileURLToPath } from 'node:url';
 import YAML from 'yaml';
+import { accountType, appManifest, convertCode, newAppPage } from '../src/lib/github-app.js';
 
 const GITHUB_WEB = process.env.BARK_GITHUB_WEB || 'https://github.com'; // tests point both at a fake
 const GITHUB_API = process.env.BARK_GITHUB_API || 'https://api.github.com';
@@ -380,33 +381,15 @@ const escape = (s) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
  * code becomes the app's client id and secret. The private key is not kept.
  */
 export async function createGitHubApp({ repo, site, base, open = true }) {
-	const [owner, name] = repo.split('/');
+	const [owner] = repo.split('/');
 	const state = randomBytes(16).toString('hex');
-	let account = 'User';
-	try {
-		const res = await fetch(`${GITHUB_API}/users/${owner}`, { headers: { accept: 'application/vnd.github+json' } });
-		if (res.ok) account = (await res.json()).type;
-	} catch {
-		// offline or rate-limited: GitHub asks anyway when the account is wrong
-	}
-	const newApp = account === 'Organization' ? `${GITHUB_WEB}/organizations/${owner}/settings/apps/new` : `${GITHUB_WEB}/settings/apps/new`;
+	const newApp = newAppPage(GITHUB_WEB, owner, await accountType(GITHUB_API, owner));
 
 	return new Promise((done, fail) => {
 		const server = createServer(async (req, res) => {
 			const url = new URL(req.url, 'http://localhost');
 			if (url.pathname === '/') {
-				const manifest = {
-					name: `Bark ${name}`.slice(0, 34),
-					url: site,
-					redirect_url: `http://localhost:${server.address().port}/created`,
-					callback_urls: [`${site}${base}/auth/callback`],
-					// A private app can only be signed into by the account that owns it; other
-					// editors get GitHub's 404. Public grants nothing: the app reaches only the
-					// repos it is installed on, and Bark checks each person's access there.
-					public: true,
-					hook_attributes: { url: site, active: false },
-					default_permissions: { contents: 'write' }
-				};
+				const manifest = appManifest({ repo, site, base, redirect: `http://localhost:${server.address().port}/created` });
 				res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' });
 				res.end(
 					page(
@@ -428,12 +411,8 @@ export async function createGitHubApp({ repo, site, base, open = true }) {
 				return;
 			}
 			try {
-				const r = await fetch(`${GITHUB_API}/app-manifests/${encodeURIComponent(url.searchParams.get('code') ?? '')}/conversions`, {
-					method: 'POST',
-					headers: { accept: 'application/vnd.github+json' }
-				});
-				if (!r.ok) throw new InitError(`GitHub didn't hand over the app (${r.status}). Run bark init again.`);
-				const app = await r.json();
+				const app = await convertCode(GITHUB_API, url.searchParams.get('code') ?? '');
+				if (!app) throw new InitError("GitHub didn't hand over the app. Run bark init again.");
 				const install = `${GITHUB_WEB}/apps/${app.slug}/installations/new`;
 				res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' });
 				res.end(

@@ -18,13 +18,13 @@ Your site reads Markdown files at build time and never imports Bark. Bark writes
 In the root of your site:
 
 ```bash
-npx github:barkhalla/bark-cms#v0.4.7 init
+npx github:barkhalla/bark-cms#v0.4.8 init
 ```
 
 It asks a few questions (the answers it found are in brackets), then:
 
 1. writes a starter `bark.config.yml` from your content: a collection per folder of Markdown files, and single pages for JSON or YAML files in folders like `content`, `data` or `i18n`. An existing config is kept.
-2. adds Bark to `package.json`: the dependency, pinned to the release init ran from (`github:barkhalla/bark-cms#v0.4.7` above), `npm run cms` to edit locally, and `bark build` after your site's build. A Bark dependency that is already there is kept as it is; if it has no release tag, init says how to pin one.
+2. adds Bark to `package.json`: the dependency, pinned to the release init ran from (`github:barkhalla/bark-cms#v0.4.8` above), `npm run cms` to edit locally, and `bark build` after your site's build. A Bark dependency that is already there is kept as it is; if it has no release tag, init says how to pin one.
 3. creates the GitHub App: your browser opens GitHub with the form filled in, you click **Create GitHub App**, then install it on the repository.
 4. hands over the environment variables: set in Netlify if the Netlify CLI is linked to the site, otherwise printed once for you to paste into your host. Secrets are never written to a file.
 
@@ -35,7 +35,7 @@ Then commit, push, and give editors access to the repository. The rest of this p
 ## The `bark` command
 
 ```bash
-npm i -D github:barkhalla/bark-cms#v0.4.7
+npm i -D github:barkhalla/bark-cms#v0.4.8
 
 npx bark dev   --content src/content [--port 5173]                    # edit locally, no sign-in
 npx bark check --content src/content                                  # validate content (CI)
@@ -60,7 +60,7 @@ Run the site's build first, so it can't clean away the CMS. On Netlify, `bark bu
 
 | | Local mode | GitHub mode |
 |---|---|---|
-| When | `bark dev`, or a built server with `BARK_LOCAL=1` | `GITHUB_REPO=owner/name` is set |
+| When | `bark dev`, or a built server with `BARK_LOCAL=1` | `GITHUB_REPO=owner/name` is set, or the host built the site from a GitHub repository |
 | Content | files on disk | files in the GitHub repo, read and written through the GitHub API |
 | Sign-in | none, you're Admin | "Sign in with GitHub" |
 | Who can do what | everything | **Write** → Editor (entries, Media) · **Maintain/Admin** → Admin (+ Settings) · less → no access |
@@ -68,11 +68,23 @@ Run the site's build first, so it can't clean away the CMS. On Netlify, `bark bu
 
 The role is checked with GitHub on **every request**: if you remove someone from the repo, their next click is refused. Two people saving the same entry can't overwrite each other, because every form carries the file's version (its git blob SHA).
 
-A built server never falls back to local mode on its own. Without `GITHUB_REPO` (and without `BARK_LOCAL=1`), every request gets a 503 that names what's missing.
+A built server never falls back to local mode on its own. Without a repository (and without `BARK_LOCAL=1`), every request gets a 503 that names what's missing.
+
+**The repository from the host.** On Netlify, Vercel and AWS Amplify, `bark build` reads which GitHub repository the site is built from, so `GITHUB_REPO` can be left out. The branch is taken too, but only from a production build: deploy previews edit `main` unless `GITHUB_BRANCH` says otherwise. `bark build --content src/content` gives the content folder. A `GITHUB_REPO` you set turns all of this off; `GITHUB_BRANCH` and `GITHUB_CONTENT_DIR` each win on their own.
+
+## The first-run screen
+
+A deployed Bark that knows its repository but has none of `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET` and `SESSION_SECRET` shows **Bark isn't connected to GitHub yet** at its address, with one button, **Create the GitHub App**:
+
+1. GitHub opens with the app's form filled in for this site. Check it and click **Create GitHub App**.
+2. Back in Bark, the screen shows `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET` and a new `SESSION_SECRET`, each with a copy button, and a link to install the app on the repository.
+3. Set the three in the host's environment variables and deploy again. The screen is gone, and **Sign in with GitHub** is there instead.
+
+The values are shown once; Bark keeps nothing from this. If the tab is closed before they're copied, delete the app in your GitHub settings (Developer settings → GitHub Apps) and start again. Anyone who opens the screen first can create an app, but it's theirs and does nothing until its values are in your host. With only some of the three set, Bark answers with the 503 that names what's missing, as before.
 
 ## GitHub sign-in on any host
 
-The steps are the same on Netlify, Vercel, Amplify and your own server; only where you paste the variables changes.
+The first-run screen above does steps 1 and 2 for you. By hand, the steps are the same on Netlify, Vercel, Amplify and your own server; only where you paste the variables changes.
 
 1. **Create a GitHub App** (GitHub → Settings → Developer settings → GitHub Apps → New):
    - Callback URL: `https://YOUR-SITE/admin/auth/callback` (your site's address, your `--base`, then `/auth/callback`)
@@ -86,8 +98,8 @@ The steps are the same on Netlify, Vercel, Amplify and your own server; only whe
 
    | Variable | Value |
    |---|---|
-   | `GITHUB_REPO` | `owner/name` of the content repo |
-   | `GITHUB_BRANCH` | branch to edit, default `main` |
+   | `GITHUB_REPO` | `owner/name` of the content repo (not needed on Netlify, Vercel and Amplify, see above) |
+   | `GITHUB_BRANCH` | branch to edit, default `main` (or the host's production branch) |
    | `GITHUB_CONTENT_DIR` | folder with `bark.config.yml` inside that repo, e.g. `src/content` (default: repo root) |
    | `GITHUB_CLIENT_ID` | from step 1 |
    | `GITHUB_CLIENT_SECRET` | from step 1 (secret) |
@@ -98,7 +110,7 @@ The steps are the same on Netlify, Vercel, Amplify and your own server; only whe
 
 If the public site is built from the content repo, every save in Bark is a commit, so the host rebuilds the site automatically.
 
-**Updates.** Admins see which Bark the site runs next to their name. When a newer release is out, an **Update available** button says how to update: change `bark-cms` in the site's `package.json` to the new tag, for example `github:barkhalla/bark-cms#v0.4.7`, and deploy. Bark asks GitHub for its latest release at most every few hours; if GitHub can't be reached, nothing shows. To turn the check off, set `BARK_RELEASES_URL` to `off`.
+**Updates.** Admins see which Bark the site runs next to their name. When a newer release is out, an **Update available** button says how to update: change `bark-cms` in the site's `package.json` to the new tag, for example `github:barkhalla/bark-cms#v0.4.8`, and deploy. Bark asks GitHub for its latest release at most every few hours; if GitHub can't be reached, nothing shows. To turn the check off, set `BARK_RELEASES_URL` to `off`.
 
 **Who is editing.** When someone opens an entry, the others see their avatar on it and get it read-only, with "Edit anyway". It is a hint, not a lock: a refused save is still what stops two people from overwriting each other. Where Bark keeps it:
 
@@ -177,4 +189,4 @@ Bark follows semver for the file format: `bark.config.yml` plus the Markdown fil
 - `0.2.0`, `0.3.0` …: may change the file format. Read the release notes before updating a site.
 - `1.0.0`: the format is declared stable. From then on only a major release may break sites.
 
-Pin a version with a [release](https://github.com/barkhalla/bark-cms/releases) tag, e.g. `github:barkhalla/bark-cms#v0.4.7`. Releasing: the version in `package.json` goes up in the pull request (Bark compares it with the latest tag), and once that is merged, a GitHub release named after the tag (`v0.4.7`) is made on the merged commit.
+Pin a version with a [release](https://github.com/barkhalla/bark-cms/releases) tag, e.g. `github:barkhalla/bark-cms#v0.4.8`. Releasing: the version in `package.json` goes up in the pull request (Bark compares it with the latest tag), and once that is merged, a GitHub release named after the tag (`v0.4.8`) is made on the merged commit.
