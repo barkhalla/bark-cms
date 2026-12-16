@@ -31,11 +31,36 @@ export function measure(f: Limits, text: string) {
 }
 
 /** The first field of a form whose hard limit isn't met: Save waits for it (FR-5504). Browser only. */
-export function heldBy(form: HTMLFormElement): { id: string; field: string; short: boolean } | null {
+/** Feature 055: a field whose hard limit isn't met */
+export interface Problem {
+	id: string;
+	field: string;
+	short: boolean;
+	/** characters to remove, or to add */
+	n: number;
+	max?: number;
+	min?: number;
+}
+
+/** every field in the form whose hard limit isn't met, in the form's order */
+export function problemsIn(form: HTMLFormElement): Problem[] {
 	const num = (v: string | undefined) => (v ? Number(v) : undefined);
+	const found: Problem[] = [];
 	for (const el of form.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>('[data-hard-limit]')) {
-		const m = measure({ maxLength: num(el.dataset.max), minLength: num(el.dataset.min) }, el.value);
-		if (m.broken) return { id: el.id, field: el.dataset.label ?? el.name, short: !m.over };
+		const max = num(el.dataset.max);
+		const min = num(el.dataset.min);
+		const m = measure({ maxLength: max, minLength: min }, el.value);
+		if (!m.broken) continue;
+		found.push({ id: el.id, field: el.dataset.label ?? el.name, short: !m.over, n: m.over || m.missing, max, min });
 	}
-	return null;
+	return found;
+}
+
+/** a link to a field: put the cursor in it, not only scroll to it */
+export function goTo(e: MouseEvent, id: string) {
+	const el = document.getElementById(id);
+	if (!el) return;
+	e.preventDefault();
+	el.focus({ preventScroll: true });
+	el.scrollIntoView({ block: 'center' });
 }

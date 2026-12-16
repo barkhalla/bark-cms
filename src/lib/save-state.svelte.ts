@@ -4,6 +4,8 @@
  * (which shows it). Only used once JavaScript runs; without it the page works
  * as a plain form (Constitution V).
  */
+import type { Problem } from '#lib/limits.ts';
+
 export type SaveStep = 'clean' | 'dirty' | 'saving' | 'saved' | 'failed';
 
 const SAVED_FOR_MS = 2000;
@@ -12,8 +14,10 @@ export class SaveState {
 	step = $state<SaveStep>('clean');
 	/** false until the app runs in the browser */
 	ready = $state(false);
-	/** Feature 055: a field whose hard limit isn't met; Save waits for it */
-	held = $state<{ id: string; field: string; short: boolean } | null>(null);
+	/** Feature 055: the fields whose hard limit isn't met */
+	problems = $state<Problem[]>([]);
+	/** Feature 055: Save was pressed while there were problems, so nothing was saved */
+	stopped = $state(false);
 	#typedWhileSaving = false;
 	#timer: ReturnType<typeof setTimeout> | undefined;
 

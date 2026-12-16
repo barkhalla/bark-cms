@@ -123,6 +123,7 @@ Feature: Audio, uploads, section drawings and side groups in the browser
   @US4 @js
   Scenario: The counters follow the typing and say how much is over
     Given the editor opens "/posts/veganos" in the browser
+    And the save status says "No unsaved changes"
     When they fill in "Search title" with "Los veganos también matan animales: agricultura, soja y ganadería"
     Then the page shows "Title 65 / 60 · 5 over"
     And the search preview shows "Los veganos también matan animales: agricultura, soja y …"

@@ -702,10 +702,12 @@
 		color: var(--error);
 	}
 
+	/* Feature 055: in the error colour, like the field's message */
 	.invalid > input,
 	.invalid > textarea,
 	.invalid > select {
 		border-width: 2px;
+		border-color: var(--error);
 	}
 
 	input.number {
