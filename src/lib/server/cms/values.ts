@@ -1,4 +1,5 @@
 // Feature 022: forms with groups, repeating items and sections, read and checked on the server.
+import { measure } from '../../limits.ts';
 import { fieldsOfItem, KEY, readForm, type Item, type Value, type Values } from '../../structures.ts';
 import { translator, type T } from '../../ui/index.ts';
 
@@ -112,6 +113,16 @@ export function applyFields(
 		const v = f.type === 'markdown' && body !== undefined ? body : data[f.name];
 		const missing = v == null || (Array.isArray(v) ? v.length === 0 : !isObject(v) && String(v).trim() === '');
 		if (missing) errors[path] = (options.t ?? english)('error.required', { field: `${at.label}${f.label}` });
+	}
+	// Feature 055: a hard limit stops the save; a warning never does
+	for (const f of fields) {
+		const path = at.path + f.name;
+		if (!f.hardLimit || errors[path] || typeof data[f.name] !== 'string') continue;
+		const { over, missing } = measure(f, data[f.name] as string);
+		const field = `${at.label}${f.label}`;
+		const t = options.t ?? english;
+		if (over) errors[path] = t('error.tooLong', { field, max: f.maxLength!, n: over });
+		else if (missing) errors[path] = t('error.tooShort', { field, min: f.minLength!, n: missing });
 	}
 	return { data, body };
 }

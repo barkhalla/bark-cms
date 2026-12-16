@@ -12,6 +12,8 @@ export class SaveState {
 	step = $state<SaveStep>('clean');
 	/** false until the app runs in the browser */
 	ready = $state(false);
+	/** Feature 055: a field whose hard limit isn't met; Save waits for it */
+	held = $state<{ id: string; field: string; short: boolean } | null>(null);
 	#typedWhileSaving = false;
 	#timer: ReturnType<typeof setTimeout> | undefined;
 

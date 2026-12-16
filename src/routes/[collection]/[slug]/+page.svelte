@@ -85,7 +85,12 @@
 		{/snippet}
 		{#snippet status()}
 			{#if save.ready}
-				<span data-save-status role={save.step === 'failed' ? 'alert' : 'status'} class:failed={save.step === 'failed'}>{t(save.status)}</span>
+				{#if save.held && save.step !== 'saving'}
+					<!-- Feature 055: which field holds the save, and a way to it -->
+					<span data-save-status role="status"><a class="held" href="#{save.held.id}">{t(save.held.short ? 'limit.lengthen' : 'limit.shorten', { field: save.held.field })}</a></span>
+				{:else}
+					<span data-save-status role={save.step === 'failed' ? 'alert' : 'status'} class:failed={save.step === 'failed'}>{t(save.status)}</span>
+				{/if}
 			{:else if pending}
 				<span data-save-status role="status">{t('save.notYet')}</span>
 			{:else if data.saved && !errors}
@@ -283,5 +288,10 @@
 
 	.danger label {
 		margin-bottom: 0.75rem;
+	}
+
+	.held {
+		color: var(--error);
+		font-style: normal;
 	}
 </style>

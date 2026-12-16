@@ -25,7 +25,12 @@
 		{/snippet}
 		{#snippet status()}
 			{#if save.ready}
-				<span data-save-status role={save.step === 'failed' ? 'alert' : 'status'}>{save.step === 'clean' ? t('save.notYetShort') : t(save.status)}</span>
+				{#if save.held && save.step !== 'saving'}
+					<!-- Feature 055: which field holds the save, and a way to it -->
+					<span data-save-status role="status"><a class="held" href="#{save.held.id}">{t(save.held.short ? 'limit.lengthen' : 'limit.shorten', { field: save.held.field })}</a></span>
+				{:else}
+					<span data-save-status role={save.step === 'failed' ? 'alert' : 'status'}>{save.step === 'clean' ? t('save.notYetShort') : t(save.status)}</span>
+				{/if}
 			{/if}
 		{/snippet}
 		{#snippet actions()}
@@ -57,4 +62,9 @@
 		color: var(--ink);
 	}
 
+
+	.held {
+		color: var(--error);
+		font-style: normal;
+	}
 </style>

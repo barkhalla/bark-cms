@@ -47,6 +47,8 @@ const withOpen = (params: { collection: string }, field?: string, saved = true) 
 const type = (value: string | undefined) =>
 	FIELD_TYPES.includes(value as FieldType) ? (value as FieldType) : undefined;
 
+const length = (value: string | undefined) => (value?.trim() ? Number(value.trim()) : null);
+
 /**
  * The type-specific inputs of a field form (features 008, 009). A shared list
  * wins over typed options; options are one per line. Other types ignore them.
@@ -58,7 +60,9 @@ function typeOptions(get: (key: string) => string | undefined, form: FormData) {
 		multiple: form.has('multiple'),
 		collection: get('collection') ?? '',
 		preview: form.has('preview'),
-		badge: form.has('badge')
+		badge: form.has('badge'),
+		// Feature 055: an empty box is no limit; anything else is checked with the configuration
+		...(form.has('max_length') ? { minLength: length(get('min_length')), maxLength: length(get('max_length')), hardLimit: form.has('hard_limit') } : {})
 	};
 }
 

@@ -20,9 +20,10 @@
 
 	let { field, name, values, ctx, describedby, content = { dir: 'auto' } }: Props = $props();
 
-	/** what search engines show before cutting */
-	const MAX = { title: 60, description: 160 };
 	const has = (key: string) => !!field.fields?.some((f) => f.name === key);
+	/** what search engines show before cutting; feature 055: the field's own max_length when it has one */
+	const limitOf = (key: string, fallback: number) => field.fields?.find((f) => f.name === key)?.maxLength ?? fallback;
+	const MAX = $derived({ title: limitOf('title', 60), description: limitOf('description', 160) });
 	const text = (v: unknown) => (v == null ? '' : String(v));
 
 	let box: HTMLDetailsElement | undefined = $state();

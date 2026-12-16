@@ -71,6 +71,12 @@ Decided 2026-12-11 for eldestape, whose long articles are rewritten in a branch 
 
 Done 2026-12-11: eldestape's 18 files, saved from the editor with and without JavaScript, come back byte for byte, and every text shows fully formatted. A sweep of 4,567 Markdown files (Bark's specs, the brain, every app and game, Unity's package docs) reads back byte for byte; an edited block only ever changes how it's written, never what it says.
 
+## Next
+
+### 055 · Character limits
+
+`max_length`, `min_length` and `hard_limit` on string and text fields. The count on the label's line (C1); a warning by default, a limit with `hard_limit` (L3); an amber triangle for a warning and a red circle for a limit (I2) (Manuel, 2026-12-16; Figma: page Bark, section "Bark · character limits · proposals"). Settings has a Length group; the search preview uses the fields' limits; `bark check` reports them. Left for later: colouring the characters past the limit inside the box, and limits on Markdown fields. See `specs/055-character-limits/`.
+
 ## 0.4.8
 
 ### 054 · The first-run screen

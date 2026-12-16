@@ -14,6 +14,7 @@
 	import WritingBox from './WritingBox.svelte';
 	import type { ContentLang } from '#lib/direction.ts';
 	import { setWriting, WritingState, type WritingConfig } from '#lib/writing/state.svelte.ts';
+	import { heldBy } from '#lib/limits.ts';
 
 	const { t } = ui();
 
@@ -66,6 +67,16 @@
 		writing = null,
 		content = { dir: 'auto' }
 	}: Props = $props();
+
+	// Feature 055: Save waits while a hard limit isn't met (checked on load, on typing, and after each answer)
+	const checkLimits = () => {
+		if (save && formEl) save.held = heldBy(formEl);
+	};
+	$effect(() => {
+		void values;
+		void errors;
+		tick().then(checkLimits);
+	});
 
 	// Feature 045: one per page, shared with every markdown field
 	// svelte-ignore state_referenced_locally
@@ -216,7 +227,10 @@
 	method="POST"
 	{action}
 	use:enhance={submit}
-	oninput={(e) => ours(e) && save?.changed()}
+	oninput={(e) => {
+		if (ours(e)) save?.changed();
+		checkLimits();
+	}}
 	onchange={(e) => ours(e) && save?.changed()}
 	onclick={structure}
 	novalidate
