@@ -59,7 +59,7 @@ A `string` or `text` field can say how long it should be. The count sits on the 
 
 - `max_length` and `min_length` are a number of characters as a reader sees them: an emoji or an accented letter is one. Spaces at the start and end don't count. An empty field breaks no minimum; use `required` for that.
 - Without `hard_limit` they are a **warning**: past the limit the count says `76 / 60 · 16 over` in amber with a triangle, and saving still works. Right for SEO, where a longer title is cut, not wrong.
-- With `hard_limit: true` they are a **limit**: the count turns red with a circle, Save waits, the status says "Shorten Title to save" and leads to the field, and a line under it says how much to remove. The server checks the same, so it holds without JavaScript too.
+- With `hard_limit: true` they are a **limit**: the count turns red with a circle, the status says "Shorten Title to save" and leads to the field, and a line under it says how much to remove. Save stays on: pressing it saves nothing and shows a box above the form with a link to each field to fix ("There are 2 problems"). The server checks the same, so it holds without JavaScript too.
 - Under a minimum the count says `40 / 160 · 10 to go`.
 - In **Settings → a collection → a field**, *Length* has *At least*, *At most* and *Don't save until it fits*.
 - `bark check` reports a broken hard limit as an error and a broken warning as a note.

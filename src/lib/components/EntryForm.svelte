@@ -14,7 +14,8 @@
 	import WritingBox from './WritingBox.svelte';
 	import type { ContentLang } from '#lib/direction.ts';
 	import { setWriting, WritingState, type WritingConfig } from '#lib/writing/state.svelte.ts';
-	import { heldBy } from '#lib/limits.ts';
+	import { problemsIn } from '#lib/limits.ts';
+	import Problems from '#lib/components/Problems.svelte';
 
 	const { t } = ui();
 
@@ -68,9 +69,32 @@
 		content = { dir: 'auto' }
 	}: Props = $props();
 
-	// Feature 055: Save waits while a hard limit isn't met (checked on load, on typing, and after each answer)
+	// Feature 055: the hard limits that aren't met (checked on load, on typing, and after each answer)
 	const checkLimits = () => {
-		if (save && formEl) save.held = heldBy(formEl);
+		if (!save || !formEl) return;
+		save.problems = problemsIn(formEl);
+		if (!save.problems.length) save.stopped = false;
+	};
+
+	// Feature 055 (option D): after Save, a box above the form lists what keeps it
+	// from being saved: the limits found here, or what the server answered
+	let problemsBox: HTMLElement | undefined = $state();
+	const serverProblems = $derived(
+		Object.entries(errors)
+			.filter(([key]) => key !== '_')
+			.map(([key, text]) => ({ id: `field-${key.replaceAll('.', '-')}`, text }))
+	);
+	const problems = $derived(
+		save?.stopped && save.problems.length
+			? save.problems.map((p) => ({
+					id: p.id,
+					text: p.short ? t('error.tooShort', { field: p.field, min: p.min!, n: p.n }) : t('error.tooLong', { field: p.field, max: p.max!, n: p.n })
+				}))
+			: serverProblems
+	);
+	const showProblems = async () => {
+		await tick();
+		problemsBox?.focus();
 	};
 	$effect(() => {
 		void values;
@@ -137,7 +161,15 @@
 
 	// Feature 016: say "Saving…" before the server answers, and keep what was
 	// typed when it doesn't (FR-1602, FR-1603).
-	const submit: SubmitFunction = async () => {
+	const submit: SubmitFunction = async ({ cancel }) => {
+		// Feature 055: a hard limit that isn't met: save nothing, and say what to fix
+		checkLimits();
+		if (save?.problems.length) {
+			cancel();
+			save.stopped = true;
+			await showProblems();
+			return;
+		}
 		save?.start();
 		// Feature 022: a photo still being made smaller goes in its smaller form
 		if (pending.size) await Promise.all(pending);
@@ -149,6 +181,7 @@
 				return save?.done();
 			}
 			await update({ reset: false });
+			if (result.type === 'failure' && serverProblems.length) await showProblems();
 			if (result.type === 'failure') save?.failed();
 			else save?.done();
 		};
@@ -240,6 +273,7 @@
 	<fieldset class="lock" disabled={readOnly}>
 	<div class="editor-main" class:untitled={!titled} class:translated={!!translation}>
 		{#if errors._}<p class="notice" role="alert">{errors._}</p>{/if}
+		{#if problems.length}<Problems items={problems} bind:box={problemsBox} />{/if}
 		{#if sha !== undefined}<input type="hidden" name="sha" value={sha} />{/if}
 		{#if translation}
 			<Translations

@@ -12,7 +12,7 @@
 	}
 
 	let { state, form }: Props = $props();
-	const off = $derived(state.ready && (!!state.held || ['clean', 'saving', 'saved'].includes(state.step)));
+	const off = $derived(state.ready && (['clean', 'saving', 'saved'].includes(state.step)));
 </script>
 
 <button type="submit" {form} class="save" data-save-button disabled={off} aria-busy={state.step === 'saving'}>

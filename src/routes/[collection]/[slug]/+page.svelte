@@ -3,6 +3,7 @@
 	import Avatar from '#lib/components/Avatar.svelte';
 	import EntryForm from '#lib/components/EntryForm.svelte';
 	import PageBar from '#lib/components/PageBar.svelte';
+	import LimitStatus from '#lib/components/LimitStatus.svelte';
 	import SaveButton from '#lib/components/SaveButton.svelte';
 	import { SaveState } from '#lib/save-state.svelte.ts';
 	import { onMount } from 'svelte';
@@ -85,9 +86,8 @@
 		{/snippet}
 		{#snippet status()}
 			{#if save.ready}
-				{#if save.held && save.step !== 'saving'}
-					<!-- Feature 055: which field holds the save, and a way to it -->
-					<span data-save-status role="status"><a class="held" href="#{save.held.id}">{t(save.held.short ? 'limit.lengthen' : 'limit.shorten', { field: save.held.field })}</a></span>
+				{#if save.problems.length && save.step !== 'saving'}
+					<LimitStatus {save} />
 				{:else}
 					<span data-save-status role={save.step === 'failed' ? 'alert' : 'status'} class:failed={save.step === 'failed'}>{t(save.status)}</span>
 				{/if}
@@ -290,8 +290,4 @@
 		margin-bottom: 0.75rem;
 	}
 
-	.held {
-		color: var(--error);
-		font-style: normal;
-	}
 </style>
