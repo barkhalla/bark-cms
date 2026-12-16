@@ -71,6 +71,20 @@ Decided 2026-12-11 for eldestape, whose long articles are rewritten in a branch 
 
 Done 2026-12-11: eldestape's 18 files, saved from the editor with and without JavaScript, come back byte for byte, and every text shows fully formatted. A sweep of 4,567 Markdown files (Bark's specs, the brain, every app and game, Unity's package docs) reads back byte for byte; an edited block only ever changes how it's written, never what it says.
 
+## 0.4.8
+
+### 054 · The first-run screen
+
+Issue #72: a deployed Bark that knows its repository but has no GitHub App shows **Create the GitHub App** instead of a 503. GitHub's manifest flow runs from the browser (the same manifest as `bark init`), and Bark shows `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET` and a new `SESSION_SECRET` once, with copy buttons, the install link and the next steps. No setup password (Manuel, 2026-12-16): the app belongs to whoever creates it and does nothing until the values are in the host. See `specs/054-first-run/`.
+
+### 053 · The repository from the host
+
+Issue #71: on Netlify, Vercel and AWS Amplify, `bark build` reads which GitHub repository the site is built from, so `GITHUB_REPO` can be left out. The branch only from production builds; the content folder from `--content`. An explicit `GITHUB_REPO` turns it off. See `specs/053-host-repo/`.
+
+### The starter (#70) and deploy buttons (#73)
+
+`barkhalla/bark-starter`: a small site with no framework (posts, authors, a home page from sections, pictures), pinned to this release, with Netlify and Vercel buttons that need no settings. Its pin moves with each release, together with the example sites (Manuel, 2026-12-16).
+
 ## 0.4.7
 
 ### 052 · Front matter in TOML and JSON

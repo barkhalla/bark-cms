@@ -9,10 +9,10 @@
 // Bark builds and runs inside its OWN package folder (both SvelteKit adapters
 // delete their output folders relative to the working directory) and then
 // copies only its output into the project.
-import { spawn } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { cpSync, existsSync, mkdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
-import { dirname, join, resolve } from 'node:path';
+import { dirname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const PKG = resolve(dirname(realpathSync(fileURLToPath(import.meta.url))), '..');
@@ -135,10 +135,20 @@ const ADAPTERS = ['netlify', 'vercel', 'amplify', 'node'];
 /** Feature 039: the host this build runs on, from the variables each one sets. */
 const hostAdapter = (env = process.env) => (env.NETLIFY ? 'netlify' : env.VERCEL ? 'vercel' : env.AWS_APP_ID ? 'amplify' : 'node');
 
+/** The content folder relative to the repository's top, or to the project without a checkout. */
+function repoFolder(content) {
+	const top = spawnSync('git', ['rev-parse', '--show-toplevel'], { cwd: PROJECT, encoding: 'utf8' });
+	const from = top.status === 0 ? top.stdout.trim() : PROJECT;
+	const dir = resolve(PROJECT, content);
+	return relative(realpathSync(from), existsSync(dir) ? realpathSync(dir) : dir).split(sep).join('/');
+}
+
 async function build({ base, out, adapter, content, static: staticDir }) {
 	if (!base) throw new UsageError('--base is required, e.g. --base /admin');
 	base = normalizeBase(base);
 	adapter ??= hostAdapter();
+	// Feature 053: where the content sits in the repository, for a CMS without GITHUB_REPO
+	if (content && !process.env.BARK_CONTENT_DIR) process.env.BARK_CONTENT_DIR = repoFolder(content);
 	if (!ADAPTERS.includes(adapter)) throw new UsageError(`Unknown adapter: ${adapter} (${ADAPTERS.join(', ')})`);
 	if (adapter === 'vercel' || adapter === 'amplify') {
 		const liveReload = await liveReloadSetting(content);

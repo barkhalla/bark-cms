@@ -81,7 +81,7 @@ The example site, a set of guides to Bark written in Bark, has a demo anyone can
 You need Node.js 22 or newer and a site that can read Markdown files at build time.
 
 ```bash
-npm i -D github:barkhalla/bark-cms#v0.4.7
+npm i -D github:barkhalla/bark-cms#v0.4.8
 
 npx bark dev   --content src/content     # edit locally at http://localhost:5173, no sign-in
 npx bark check --content src/content     # validate the content, e.g. in CI
@@ -97,7 +97,7 @@ That line is for Netlify; on Vercel and Amplify it's `bark build --base /admin -
 
 [`examples/site`](examples/site) is a complete project: 30 lines read the content, and `bark build` adds the CMS.
 
-To put it online with GitHub sign-in, follow [Deploying](docs/deploying.md): one GitHub App, six environment variables, and the people who should edit added to the repo.
+To put it online with GitHub sign-in, deploy the site. On Netlify, Vercel and AWS Amplify, Bark finds its repository by itself, and its first screen creates the GitHub App and shows the three values to set. Then add the people who should edit to the repo. [Deploying](docs/deploying.md) has the details, and the manual way.
 
 Bark installs straight from this repository; there's no npm package yet. Pin a [release](https://github.com/barkhalla/bark-cms/releases) tag as above, and change the tag to update. Until 1.0, a minor release (0.4, 0.5) may change the file format, and its release notes will say how.
 

@@ -14,16 +14,16 @@ export const variables = defineEnvVars({
 		schema: optional
 	},
 	GITHUB_REPO: {
-		description: 'GitHub mode: "owner/name" of the content repository. Unset = local mode',
+		description: 'GitHub mode: "owner/name" of the content repository. Unset = the host\'s repository, else local mode',
 		schema: optional
 	},
 	GITHUB_BRANCH: {
-		description: 'Branch Bark reads and commits to',
-		schema: (value) => value || 'main'
+		description: 'Branch Bark reads and commits to (main when unset, or the host\'s production branch)',
+		schema: optional
 	},
 	GITHUB_CONTENT_DIR: {
 		description: 'Folder inside the repository that holds bark.config.yml ("" = root)',
-		schema: (value) => (value ?? '').replace(/^\/+|\/+$/g, '')
+		schema: (value: string | undefined) => value
 	},
 	GITHUB_CLIENT_ID: { description: 'GitHub App client ID', schema: optional },
 	GITHUB_CLIENT_SECRET: { description: 'GitHub App client secret', schema: optional },

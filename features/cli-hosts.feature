@@ -20,6 +20,13 @@ Feature: bark build for Vercel and AWS Amplify
     And Vercel serves the site's "/404.html" for missing pages
     And the project's Vercel function runs without any node_modules
 
+  @F053
+  Scenario: A Vercel build without GITHUB_REPO carries the repository into the CMS
+    Given Vercel builds the project from the GitHub repository "paper/lanterns"
+    When the developer runs "bark build --base /admin --content src/content" on Vercel
+    Then the command succeeds
+    And Bark's Vercel function knows "paper/lanterns" and "src/content"
+
   @US1
   Scenario: Bark joins a framework's Vercel output, before its catch-all
     Given the project file ".vercel/output/config.json" contains:

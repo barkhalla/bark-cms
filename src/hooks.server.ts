@@ -1,6 +1,7 @@
-import { isRedirect, redirect } from "@sveltejs/kit";
+import { isRedirect, redirect, type RequestEvent } from "@sveltejs/kit";
 import type { Handle, HandleServerError } from "@sveltejs/kit/hooks";
 import { resolve as resolvePath } from "$app/paths";
+import * as env from "$app/env/private";
 import {
   BASE,
   can,
@@ -101,6 +102,8 @@ const guard: Handle = async ({ event, resolve }) => {
       `Bark is not set up yet.\n\n- ${setup.problems.join("\n- ")}\n`,
     );
   }
+  // Feature 054: no GitHub App yet: every page leads to the screen that creates it
+  if (setup.firstRun) return firstRun(event, resolve);
 
   // FR-1104: refuse oversized requests before any handler reads them.
   // FR-908: forms with a file (images, feature 009) may be larger.
@@ -191,6 +194,18 @@ const guard: Handle = async ({ event, resolve }) => {
 
   return resolve(event);
 };
+
+async function firstRun(event: RequestEvent, resolve: Parameters<Handle>[0]["resolve"]) {
+  const screen = resolvePath("/auth/setup");
+  if (!event.url.pathname.startsWith(screen)) redirect(303, screen);
+  event.locals.user = null;
+  const response = await resolve(event);
+  // The button posts to GitHub; the values on the page are shown once
+  const csp = response.headers.get("content-security-policy");
+  if (csp) response.headers.set("content-security-policy", csp.replace(/form-action ([^;]*)/, `form-action $1 ${new URL(env.GITHUB_WEB_URL).origin}`));
+  response.headers.set("cache-control", "no-store");
+  return response;
+}
 
 // Constitution IV: configuration problems are shown as readable messages,
 // even when a page's load function hits them. Everything else keeps
