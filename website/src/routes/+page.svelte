@@ -13,7 +13,7 @@
 	const DEMO = 'https://bark-cms-vercel.vercel.app/admin/auth/demo';
 	const TITLE = 'Bark · the CMS that writes to your Git repository';
 	const DESCRIPTION =
-		'Bark is an open-source CMS for sites whose content lives in Git. Editors fill in forms; Bark saves every change as Markdown in your repository and lives on your site, under /admin.';
+		'Bark is an open-source CMS for sites whose content lives in Git. Editors fill in forms; Bark saves every change as Markdown and JSON files in your repository, and runs on your own site.';
 	const DOCS = `${REPO_URL}#readme`;
 	const CACHE = 'bark-latest-release';
 
@@ -138,8 +138,8 @@
 		<p class="eyebrow">Open source · MIT · for sites whose content lives in Git</p>
 		<h1>Edit the site.<br />Bark writes the commit.</h1>
 		<p class="lead">
-			Editors fill in forms. Bark saves every change as Markdown in your repository, and your site rebuilds from it. No
-			database, no separate dashboard: the CMS lives on your site, under /admin.
+			Editors fill in forms. Bark saves every change as Markdown and JSON files in your repository, and your site rebuilds from it. No
+			database, no separate dashboard: the CMS runs on your own site.
 		</p>
 		<div class="ctas">
 			<a class="b" href={DEMO}>Try the demo&nbsp; →</a>
@@ -218,7 +218,7 @@
 		<div>
 			<span class="n">02</span>
 			<h2>It lives on your site</h2>
-			<p>bark build adds the CMS to your site’s build under /admin, on Netlify, Vercel, AWS Amplify or your own Node server.</p>
+			<p>bark build adds the CMS to your site’s build, at /admin or any path you choose, on Netlify, Vercel, AWS Amplify or your own Node server.</p>
 		</div>
 		<div>
 			<span class="n">03</span>
@@ -318,7 +318,7 @@ countries, one van…</pre>
 				<li>AWS Amplify</li>
 				<li>Your own Node server</li>
 			</ul>
-			<p>bark build adds /admin to your site’s build. It answers only /admin, so the rest of the domain stays your site.</p>
+			<p>bark build adds the CMS to your site’s build. It answers only its own path, so the rest of the domain stays your site.</p>
 		</section>
 
 		<section class="call wrap">
