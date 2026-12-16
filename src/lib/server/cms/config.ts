@@ -102,6 +102,11 @@ export interface Field {
 	side?: boolean;
 	/** Feature 035: a group shown as a search result, from its title and description */
 	searchPreview?: boolean;
+	/** Feature 055: string and text, in characters as a reader sees them */
+	maxLength?: number;
+	minLength?: number;
+	/** Feature 055: the limits stop a save; without it they warn */
+	hardLimit?: boolean;
 }
 
 /** Feature 035: how a kind of section is drawn on its row */
@@ -607,6 +612,21 @@ function parseFields(raw: unknown, owner: string, ctx: Ctx): Field[] {
 			}
 			if (type === 'object') {
 				field.fields = parseFields(f.fields, `the group "${fieldName}"`, ctx);
+			}
+			// Feature 055
+			for (const [key, prop] of [['max_length', 'maxLength'], ['min_length', 'minLength']] as const) {
+				if (f[key] === undefined || f[key] === null) continue;
+				if (type !== 'string' && type !== 'text') throw new ConfigError(`${where}: max_length and min_length are for string and text fields`);
+				if (!Number.isInteger(f[key]) || (f[key] as number) < 1) throw new ConfigError(`${where}: ${key} must be a whole number above 0`);
+				field[prop] = f[key] as number;
+			}
+			if (field.minLength !== undefined && field.maxLength !== undefined && field.minLength > field.maxLength) {
+				throw new ConfigError(`${where}: min_length is more than max_length`);
+			}
+			if (f.hard_limit !== undefined && f.hard_limit !== false) {
+				if (f.hard_limit !== true) throw new ConfigError(`${where}: hard_limit is true or false`);
+				if (field.maxLength === undefined && field.minLength === undefined) throw new ConfigError(`${where}: hard_limit needs max_length or min_length`);
+				field.hardLimit = true;
 			}
 			// Feature 035
 			if (f.side !== undefined && f.side !== false) {

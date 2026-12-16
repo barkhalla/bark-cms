@@ -47,6 +47,23 @@ A `datetime` is stored as the editor picked it, with no time zone conversion: a 
 
 In Settings, renaming a field's key rewrites the existing entries, and changing a collection's folder moves its files.
 
+### Character limits
+
+A `string` or `text` field can say how long it should be. The count sits on the label's line, `39 / 60`, and follows the typing:
+
+```yaml
+- { name: title, label: Title, type: string, required: true, max_length: 70, hard_limit: true }
+- { name: seo_title, label: SEO title, type: string, max_length: 60 }
+- { name: description, label: Meta description, type: text, min_length: 50, max_length: 160 }
+```
+
+- `max_length` and `min_length` are a number of characters as a reader sees them: an emoji or an accented letter is one. Spaces at the start and end don't count. An empty field breaks no minimum; use `required` for that.
+- Without `hard_limit` they are a **warning**: past the limit the count says `76 / 60 · 16 over` in amber with a triangle, and saving still works. Right for SEO, where a longer title is cut, not wrong.
+- With `hard_limit: true` they are a **limit**: the count turns red with a circle, Save waits, the status says "Shorten Title to save" and leads to the field, and a line under it says how much to remove. The server checks the same, so it holds without JavaScript too.
+- Under a minimum the count says `40 / 160 · 10 to go`.
+- In **Settings → a collection → a field**, *Length* has *At least*, *At most* and *Don't save until it fits*.
+- `bark check` reports a broken hard limit as an error and a broken warning as a note.
+
 ### The list's order and the names of new files
 
 ```yaml
@@ -297,7 +314,7 @@ A **group** (`object`) keeps related fields together, stored as one object:
     - { name: description, label: Description, type: text }
 ```
 
-`side: true` puts a group at the right of the text, under the dates and other details. A group with a `title` or a `description` field can take `preview: search`, which shows how the entry may look in a search result, with counters: 60 characters for the title, 160 for the description, and how many over. Without its own title the preview uses the entry's. Where the details go under the text (a phone, a narrow window), the group starts folded with its counters showing.
+`side: true` puts a group at the right of the text, under the dates and other details. A group with a `title` or a `description` field can take `preview: search`, which shows how the entry may look in a search result, with counters: the title's and the description's own `max_length`, else 60 and 160, and how many over. Without its own title the preview uses the entry's. Where the details go under the text (a phone, a narrow window), the group starts folded with its counters showing.
 
 ```yaml
 - name: seo

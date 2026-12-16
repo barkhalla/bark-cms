@@ -1,3 +1,4 @@
+import { hasLimit, measure } from '../../limits.ts';
 import { allFields, ConfigError, DATETIME_VALUE, inLocale, loadConfig, type Field } from './config';
 import { joinPath, type Files } from './files';
 import { entrySlug, hasBody, parseEntry } from './entries';
@@ -44,6 +45,13 @@ export async function checkContent(files: Files) {
 			const empty = value == null || (typeof value === 'string' && value.trim() === '') || (Array.isArray(value) && !value.length);
 			if (field.required && empty) errors.push(`${where}: ${name} is required`);
 			else if (empty) continue;
+			// Feature 055: a hard limit is an error, a suggested one a note
+			if ((field.type === 'string' || field.type === 'text') && typeof value === 'string' && hasLimit(field)) {
+				const { n, over, missing } = measure(field, value);
+				const list = field.hardLimit ? errors : notes;
+				if (over) list.push(`${where}: ${name}: ${n} characters, ${field.hardLimit ? `at most ${field.maxLength}` : `${field.maxLength} suggested`}`);
+				else if (missing) list.push(`${where}: ${name}: ${n} characters, at least ${field.minLength}`);
+			}
 			// Feature 031: what the formatted editor can't show as formatting
 			if (field.type === 'markdown' && field.editor !== 'plain' && typeof value === 'string') {
 				if (roundTrip(value) !== value) errors.push(`${where}: ${name} would change when saved from the editor; set editor: plain on it`);

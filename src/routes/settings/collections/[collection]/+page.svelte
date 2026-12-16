@@ -307,6 +307,24 @@
 			<p class="muted hint small">{t('settings.field.referenceHint')}</p>
 		</div>
 	</div>
+	<!-- Feature 055: lengths, for text fields; empty means no limit -->
+	<fieldset class="only-text extras length">
+		<legend>{t('settings.field.length')}</legend>
+		<div class="limits">
+			<label class="limit" for="{prefix}-min">
+				{t('settings.field.atLeast')}
+				<input id="{prefix}-min" name="min_length" type="number" min="1" step="1" inputmode="numeric" value={field?.minLength ?? ''} />
+				<span class="muted">{t('settings.field.characters')}</span>
+			</label>
+			<label class="limit" for="{prefix}-max">
+				{t('settings.field.atMost')}
+				<input id="{prefix}-max" name="max_length" type="number" min="1" step="1" inputmode="numeric" value={field?.maxLength ?? ''} />
+				<span class="muted">{t('settings.field.characters')}</span>
+			</label>
+		</div>
+		<label class="check"><input type="checkbox" name="hard_limit" checked={!!field?.hardLimit} /> {t('settings.field.hardLimit')}</label>
+		<p class="muted hint small">{t('settings.field.hardLimitHint')}</p>
+	</fieldset>
 	{#if !data.hasMedia}
 		<p class="muted hint small only-image extras">
 			{t('settings.field.needsMedia')} <a href={resolve('/settings/media')}>{t('nav.settings')} → {t('nav.media')}</a>.
@@ -722,6 +740,73 @@
 
 	form:has(select[name='type'] option[value='image']:checked) p.only-image {
 		display: block;
+	}
+
+	/* Feature 055 */
+	.only-text {
+		display: none;
+	}
+
+	form:has(select[name='type'] option[value='string']:checked) .only-text,
+	form:has(select[name='type'] option[value='text']:checked) .only-text {
+		display: block;
+	}
+
+	.length {
+		margin-inline: 0;
+		padding: 1rem 0 0;
+		border: 0;
+		border-top: 1px solid var(--soft);
+	}
+
+	/* a caption like the boxes' labels above */
+	.length legend {
+		float: left;
+		width: 100%;
+		margin-bottom: 0.6rem;
+		padding: 0;
+		font-size: 0.72rem;
+		letter-spacing: 0.09em;
+		text-transform: uppercase;
+		color: var(--muted);
+	}
+
+	.limits {
+		clear: both;
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.75rem 2.5rem;
+		margin-bottom: 0.5rem;
+	}
+
+	.limit {
+		display: inline-flex;
+		align-items: baseline;
+		gap: 0.6rem;
+	}
+
+	/* boxed like the label, key and type boxes */
+	.limit input {
+		box-sizing: border-box;
+		width: 5rem;
+		height: 2.6rem;
+		padding: 0 0.7rem;
+		font: inherit;
+		font-size: 1rem;
+		color: var(--ink);
+		background-color: var(--paper);
+		border: 1px solid #9a9a9a;
+		border-radius: 0;
+	}
+
+	.limit input:focus {
+		border-color: var(--ink);
+		outline: 2px solid var(--ink);
+		outline-offset: -1px;
+	}
+
+	.limit {
+		align-items: center;
 	}
 
 	.extras {

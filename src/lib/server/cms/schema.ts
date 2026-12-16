@@ -30,6 +30,10 @@ export interface FieldInput {
 	preview?: boolean;
 	/** boolean, select (feature 032): a badge in the entry list */
 	badge?: boolean;
+	/** string, text (feature 055): null removes the limit */
+	minLength?: number | null;
+	maxLength?: number | null;
+	hardLimit?: boolean;
 }
 
 /** Thrown inside an operation to stop it with a message for the editor (feature 029: a key, translated when returned). */
@@ -566,6 +570,19 @@ function setTypeOptions(doc: Document, node: YAMLMap, type: FieldType, input: Fi
 		const before = node.get('badge');
 		if (!input.badge) node.delete('badge');
 		else if (before === undefined || before === false || (type === 'select' && isMap(before)) || (type === 'boolean' && isSeq(before))) node.set('badge', true);
+	}
+	// Feature 055: lengths only on text; an empty box removes one, validation names a wrong number
+	if (type !== 'string' && type !== 'text') for (const key of ['min_length', 'max_length', 'hard_limit']) node.delete(key);
+	else {
+		for (const [key, value] of [['min_length', input.minLength], ['max_length', input.maxLength]] as const) {
+			if (value === undefined) continue;
+			if (value === null) node.delete(key);
+			else node.set(key, value);
+		}
+		if (input.hardLimit !== undefined) {
+			if (input.hardLimit) node.set('hard_limit', true);
+			else node.delete('hard_limit');
+		}
 	}
 	// Feature 035: a group's `preview: search` is written by hand and stays
 	if (type === 'object') return;

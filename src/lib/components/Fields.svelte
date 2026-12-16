@@ -31,6 +31,7 @@
 	import { fieldsOfItem, KEY, summaryOf, type Item, type Values } from '#lib/structures.ts';
 	import { ui } from '#lib/ui/context.ts';
 	import type { ContentLang } from '#lib/direction.ts';
+	import { hasLimit, measure } from '#lib/limits.ts';
 
 	const { t } = ui();
 
@@ -66,6 +67,27 @@
 		if (e.key === 'Enter' && !e.isComposing) {
 			e.preventDefault();
 			(e.currentTarget as HTMLTextAreaElement).form?.requestSubmit();
+		}
+	}
+
+	/** Feature 055: what is typed in fields with a length, by input name, and the last change of state announced */
+	let typed = $state<Record<string, string>>({});
+	let said = $state<Record<string, string>>({});
+	const limited = (field: Field) => (field.type === 'string' || field.type === 'text') && hasLimit(field);
+	const stateOf = (field: Field, m: ReturnType<typeof measure>) => (!m.broken ? 'ok' : field.hardLimit ? 'limit' : 'warn');
+
+	function track(field: Field, name: string, stored: string, e: Event) {
+		const value = (e.currentTarget as HTMLInputElement | HTMLTextAreaElement).value;
+		const before = stateOf(field, measure(field, typed[name] ?? stored));
+		typed[name] = value;
+		const m = measure(field, value);
+		// Said once when it changes, not on every key (FR-5509)
+		if (stateOf(field, m) !== before) {
+			said[name] = m.over
+				? t('limit.saysOver', { field: field.label, max: field.maxLength! })
+				: m.missing
+					? t('limit.saysShort', { field: field.label, min: field.minLength! })
+					: t('limit.saysFits', { field: field.label });
 		}
 	}
 
@@ -109,8 +131,12 @@
 	{@const name = prefix + field.name}
 	{@const id = idOf(name)}
 	{@const error = ctx.errors[name]}
-	{@const describedby = [error && `${id}-error`, field.hint && `${id}-hint`].filter(Boolean).join(' ') || undefined}
-	<div class="field" class:invalid={error} class:structure={field.type === 'object' || field.type === 'list'}>
+	{@const limit = limited(field) ? measure(field, typed[name] ?? text(values[field.name])) : null}
+	{@const held = !!(field.hardLimit && limit?.broken)}
+	{@const describedby = [limit && `${id}-count`, error && `${id}-error`, held && !error && `${id}-limit`, field.hint && `${id}-hint`].filter(Boolean).join(' ') || undefined}
+	{@const invalid = !!error || held}
+	{@const onlimit = limit ? (e: Event) => track(field, name, text(values[field.name]), e) : undefined}
+	<div class="field" class:invalid class:structure={field.type === 'object' || field.type === 'list'}>
 		{#if field.type === 'boolean'}
 			<label>
 				<input type="checkbox" {name} checked={values[field.name] === true} aria-describedby={describedby} />
@@ -143,9 +169,19 @@
 		{:else if field.type === 'list'}
 			{@render list(field, name, id, describedby)}
 		{:else}
-			<label for={id}>
-				{field.label}{#if field.required}{@render required()}{/if}
-			</label>
+			{#if limit}
+				<div class="label-row">
+					<label for={id}>
+						{field.label}{#if field.required}{@render required()}{/if}
+					</label>
+					{@render count(field, id, limit)}
+					<span class="visually-hidden" aria-live="polite">{said[name] ?? ''}</span>
+				</div>
+			{:else}
+				<label for={id}>
+					{field.label}{#if field.required}{@render required()}{/if}
+				</label>
+			{/if}
 			{#if field.type === 'string' && name === ctx.titleField}
 				{@const title = text(values[field.name])}
 				<!-- a textarea so a long title wraps; rows is the fallback where field-sizing is not supported -->
@@ -157,8 +193,13 @@
 					dir={content.dir}
 					rows={Math.min(4, Math.max(1, Math.ceil(title.length / 38)))}
 					required={field.required}
-					aria-invalid={!!error}
+					aria-invalid={invalid}
 					aria-describedby={describedby}
+					data-hard-limit={field.hardLimit ? '' : undefined}
+					data-max={field.maxLength}
+					data-min={field.minLength}
+					data-label={field.label}
+					oninput={onlimit}
 					onkeydown={titleKey}>{title}</textarea
 				>
 			{:else if field.type === 'datetime'}
@@ -182,8 +223,13 @@
 					dir={field.type === 'date' ? undefined : content.dir}
 					value={text(values[field.name])}
 					required={field.required}
-					aria-invalid={!!error}
+					aria-invalid={invalid}
 					aria-describedby={describedby}
+					data-hard-limit={field.hardLimit ? '' : undefined}
+					data-max={field.maxLength}
+					data-min={field.minLength}
+					data-label={field.label}
+					oninput={onlimit}
 				/>
 			{:else if field.type === 'number'}
 				<input
@@ -236,14 +282,41 @@
 			{:else if field.type === 'markdown'}
 				<MarkdownField {id} {name} value={text(values[field.name])} label={field.label ?? field.name} required={field.required} invalid={!!error} {describedby} plain={field.editor === 'plain'} inline={field.inline} {content} />
 			{:else}
-				<textarea {id} {name} rows="4" lang={content.lang} dir={content.dir} required={field.required} aria-invalid={!!error} aria-describedby={describedby}
+				<textarea
+					{id}
+					{name}
+					rows="4"
+					lang={content.lang}
+					dir={content.dir}
+					required={field.required}
+					aria-invalid={invalid}
+					aria-describedby={describedby}
+					data-hard-limit={field.hardLimit ? '' : undefined}
+					data-max={field.maxLength}
+					data-min={field.minLength}
+					data-label={field.label}
+					oninput={onlimit}
 					>{text(values[field.name])}</textarea
 				>
 			{/if}
 			{@render hint(field, id)}
 		{/if}
-		{#if error}<p class="error" id="{id}-error">{error}</p>{/if}
+		{#if error}<p class="error" id="{id}-error">{error}</p>
+		{:else if held && limit}<p class="error" id="{id}-limit">{limit.over ? t('limit.tooLong', { max: field.maxLength!, n: limit.over }) : t('limit.tooShort', { min: field.minLength!, n: limit.missing })}</p>{/if}
 	</div>
+{/snippet}
+
+{#snippet count(field: Field, id: string, m: ReturnType<typeof measure>)}
+	<!-- Feature 055: the count on the label's line; an icon when it needs attention, so colour isn't the only sign -->
+	{@const state = stateOf(field, m)}
+	<span class="count" id="{id}-count" data-state={state}>
+		{#if state === 'warn'}
+			<svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M7 1.5 13 12.5H1Z" /><path d="M7 5.6v3" /><circle cx="7" cy="10.6" r=".75" /></svg>
+		{:else if state === 'limit'}
+			<svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><circle cx="7" cy="7" r="5.6" /><path d="M7 4.2v3.2" /><circle cx="7" cy="9.6" r=".75" /></svg>
+		{/if}
+		<span>{field.maxLength !== undefined ? `${m.n} / ${field.maxLength}` : m.n}{#if m.over}{' · '}{t('group.over', { n: m.over })}{:else if m.missing}{' · '}{t('limit.toGo', { n: m.missing })}{/if}</span>
+	</span>
 {/snippet}
 
 {#snippet pin(p: PinnedPage, at: 'first' | 'last', draw: boolean)}
@@ -499,6 +572,7 @@
 
 	/* Labels read as small captions, like the sidebar's */
 	.field > label:not(.choice):not(:has(input)),
+	.label-row > label,
 	legend {
 		font-family: var(--font-ui);
 		font-size: 0.7rem;
@@ -510,6 +584,61 @@
 
 	.req {
 		letter-spacing: 0.08em;
+	}
+
+	/* Feature 055: the label and its count on one line; a long label wraps, the count keeps its place */
+	.label-row {
+		display: flex;
+		align-items: baseline;
+		justify-content: space-between;
+		gap: 1rem;
+		margin-bottom: 0.4rem;
+	}
+
+	.label-row > label {
+		margin-bottom: 0;
+	}
+
+	.count {
+		flex: none;
+		display: inline-flex;
+		align-items: center;
+		gap: 0.35rem;
+		font-family: var(--font-mono, ui-monospace, Menlo, monospace);
+		font-size: 0.72rem;
+		color: var(--muted);
+		white-space: nowrap;
+	}
+
+	:global(html[data-theme='soft']) .count {
+		font-family: var(--font-ui);
+		font-size: 0.75rem;
+	}
+
+	.count svg {
+		flex: none;
+		fill: none;
+		stroke: currentColor;
+		stroke-width: 1.3;
+		stroke-linecap: round;
+		stroke-linejoin: round;
+	}
+
+	.count svg circle[r='.75'] {
+		fill: currentColor;
+		stroke: none;
+	}
+
+	.count[data-state='warn'] {
+		color: var(--pattern);
+	}
+
+	.count[data-state='limit'] {
+		color: var(--error);
+	}
+
+	:global(html[data-theme='soft']) .count:not([data-state='ok']) {
+		font-weight: 600;
 	}
 
 	/* Soft sets every legend in its UI size; these are captions like the labels */
@@ -567,8 +696,10 @@
 		margin: 0;
 	}
 
+	/* Feature 055: a field's message in the error colour, like its line (the I2 design) */
 	.error {
 		margin: 0.35rem 0 0;
+		color: var(--error);
 	}
 
 	.invalid > input,
