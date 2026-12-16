@@ -3,7 +3,7 @@
 ## Core Principles
 
 ### I. Files Are the Database
-All content lives as plain Markdown files with YAML frontmatter inside a folder the user owns, either on disk or in a GitHub repository. Bark never introduces a database, a cache that can drift, or a proprietary format. A file written by Bark must be readable and editable by hand, and a file edited by hand must still open in Bark.
+All content lives as plain Markdown files with frontmatter (YAML, TOML or JSON) inside a folder the user owns, either on disk or in a GitHub repository. Bark never introduces a database, a cache that can drift, or a proprietary format. A file written by Bark must be readable and editable by hand, and a file edited by hand must still open in Bark.
 
 ### II. Never Lose the User's Data
 Bark only changes what the user changed. Frontmatter keys that are not described in the configuration MUST survive an edit untouched. Destructive actions (delete, overwrite) require an explicit confirmation step. Bark never writes outside the configured content root.
@@ -39,8 +39,9 @@ Bark has no user database. When connected to GitHub, people sign in with GitHub 
 
 This constitution supersedes ad-hoc decisions. Plans MUST include a Constitution Check that names each principle and states how the design satisfies it; any violation is justified in the plan's Complexity Tracking table or the design is changed. Amendments bump the version (MAJOR: principle removed or redefined, MINOR: principle added, PATCH: wording) and are recorded below.
 
-**Version**: 1.1.1 | **Ratified**: 2026-12-07 | **Last Amended**: 2026-12-07
+**Version**: 1.2.0 | **Ratified**: 2026-12-07 | **Last Amended**: 2026-12-16
 
 ### Amendments
+- 1.2.0 (feature 052, issue #77): principle I adjusted: frontmatter may be YAML, TOML or JSON, and a file keeps the format it has.
 - 1.1.1: project renamed from Hugin to Bark CMS (config file `bark.config.yml`, command `bark`, env vars `BARK_*`). Wording only.
 - 1.1.0 (feature 003): added principle VI (identity from the repository); principle I and V adjusted (GitHub storage; auth no longer excluded); Netlify adapter and `Files` interface added to the technology constraints.
