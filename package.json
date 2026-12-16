@@ -46,7 +46,7 @@
 		"test:cli": "NODE_OPTIONS='--import tsx' cucumber-js --profile cli"
 	},
 	"dependencies": {
-		"@decimalturn/toml-patch": "^3.3.6",
+		"@decimalturn/toml-patch": "3.3.6",
 		"@fontsource/lora": "^5.3.1",
 		"@netlify/blobs": "^10.7.13",
 		"@sveltejs/adapter-netlify": "^7.1.1",
