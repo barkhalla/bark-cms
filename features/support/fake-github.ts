@@ -37,6 +37,8 @@ export class FakeGitHub {
 	browserUser?: string;
 	/** Answer the next code exchange like GitHub does for a wrong client secret. */
 	refuseNextCode = false;
+	/** Feature 060: Bark's GitHub App is installed on the repository */
+	appInstalled = true;
 	/** Feature 028: the tag of Bark's latest release, or null for "no release" (404) */
 	latestBark: string | null = null;
 	/** Feature 023: the last GitHub App manifest `bark init` sent */
@@ -70,6 +72,7 @@ export class FakeGitHub {
 		this.blobs.clear();
 		this.browserUser = undefined;
 		this.refuseNextCode = false;
+		this.appInstalled = true;
 		this.latestBark = null;
 		this.head = this.addCommit(null, new Map(), 'Initial commit', 'GitHub');
 	}
@@ -195,6 +198,8 @@ export class FakeGitHub {
 				html_url: `${this.url}/apps/bark-site`
 			});
 		}
+		// Feature 060: a public app's page, found by the name Bark gave it
+		if (p === '/apps/bark-barkhalla-site' && req.method === 'GET') return send(res, 200, { slug: 'bark-barkhalla-site', client_id: 'test-client' });
 		if (p.startsWith('/users/') && req.method === 'GET') return send(res, 200, { login: p.slice(7), type: 'User' });
 
 		// --- API (api.github.com) ---
@@ -205,6 +210,18 @@ export class FakeGitHub {
 		const canWrite = ['admin', 'maintain', 'write'].includes(user.role);
 
 		if (p === '/user') return send(res, 200, { login: user.login, name: user.name });
+
+		// Feature 060: where the app is installed, as far as this person can see
+		const seesApp = this.appInstalled && canRead;
+		if (p === '/user/installations') {
+			const installations = seesApp ? [{ id: 1, app_slug: 'bark-barkhalla-site', account: { login: this.owner }, repository_selection: 'selected' }] : [];
+			return send(res, 200, { total_count: installations.length, installations });
+		}
+		if (p === '/user/installations/1/repositories' && seesApp) {
+			return send(res, 200, { total_count: 1, repositories: [{ full_name: this.repo }] });
+		}
+		// A token of an app that isn't installed sees no repository
+		if (!this.appInstalled) return send(res, 404, { message: 'Not Found' });
 
 		if (p === repoBase && req.method === 'GET') {
 			if (!canRead) return send(res, 404, { message: 'Not Found' });

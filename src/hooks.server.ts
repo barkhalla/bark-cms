@@ -17,6 +17,7 @@ import {
   ConfigError,
   fetchRole,
   GitHubAuthError,
+  whyNoAccess,
 } from "#lib/server/cms/index.ts";
 import {
   checkSetup,
@@ -176,7 +177,7 @@ const guard: Handle = async ({ event, resolve }) => {
   }
   if (!role) {
     clearSession(event.cookies);
-    redirect(303, `${signin}?error=no-access`);
+    redirect(303, `${signin}?error=${await whyNoAccess(repo, session.token)}`);
   }
 
   event.locals.user = {

@@ -79,6 +79,19 @@ Then('the page links to installing the app on the fake repository', async functi
 	assert.equal(href, `http://localhost:${FAKE_GITHUB_PORT}/apps/bark-site/installations/new`);
 });
 
+// Feature 060
+Then('{word} is marked {string}', async function (this: BarkWorld, field: string, mark: string) {
+	const id = await this.page!.getByLabel(field, { exact: true }).getAttribute('aria-describedby');
+	assert.equal((await this.page!.locator(`#${id}`).innerText()).trim(), mark);
+});
+
+Then('the values come before the link {string}, which opens in a new tab', async function (this: BarkWorld, name: string) {
+	const link = this.page!.getByRole('link', { name });
+	assert.equal(await link.getAttribute('target'), '_blank');
+	const after = await link.evaluate((a) => !!(document.querySelector('#SESSION_SECRET')!.compareDocumentPosition(a) & Node.DOCUMENT_POSITION_FOLLOWING));
+	assert.ok(after, 'the install link comes before the values');
+});
+
 Then('the last page was not to be cached', async function (this: BarkWorld) {
 	const res = await this.page!.reload();
 	assert.match(res?.headers()['cache-control'] ?? '', /no-store/);

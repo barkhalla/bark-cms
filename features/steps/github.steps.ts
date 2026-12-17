@@ -11,6 +11,10 @@ Given(
 	}
 );
 
+Given("Bark's GitHub App is not installed on the repository", function () {
+	fakeGitHub.appInstalled = false;
+});
+
 Given('GitHub refuses the next sign-in', function () {
 	fakeGitHub.refuseNextCode = true; // like a wrong client secret or an expired code
 });

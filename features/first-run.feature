@@ -20,6 +20,11 @@ Feature: The first-run screen
     And GITHUB_CLIENT_SECRET says "fake-client-secret"
     And the page shows a new SESSION_SECRET
     And the page links to installing the app on the fake repository
+    And GITHUB_CLIENT_ID is marked "Not secret"
+    And GITHUB_CLIENT_SECRET is marked "Secret"
+    And SESSION_SECRET is marked "Secret"
+    And the values come before the link "Install the app on GitHub", which opens in a new tab
+    And the page shows "nobody can sign in, not even you"
     And the page's HTML has no "PRIVATE KEY"
 
   Scenario: The values are never cached

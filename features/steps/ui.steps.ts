@@ -196,3 +196,9 @@ Then('the account button says a Bark update is out', async function (this: BarkW
 	assert.ok(await button.isVisible(), 'the avatar should announce the update');
 	assert.equal(await this.page!.locator('[data-update-dot]').count(), 1);
 });
+
+// Feature 060
+Then('the page links to installing the app {string}', async function (this: BarkWorld, slug: string) {
+	const href = await this.page!.getByRole('link', { name: 'Install the app on GitHub' }).getAttribute('href');
+	assert.equal(href, `${fakeGitHub.url}/apps/${slug}/installations/new`);
+});

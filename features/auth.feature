@@ -142,3 +142,28 @@ Feature: Sign-in and roles on the hosted CMS
     Then there is no "Try the demo" link
     When they ask for "/auth/demo" without the UI
     Then the request is refused with 404
+
+  # Spec: specs/060-install-step/spec.md
+  @F060
+  Scenario: The repository's owner is told that the app isn't installed
+    Given the GitHub user "barkhalla" named "Barkhalla" has the "admin" role
+    And Bark's GitHub App is not installed on the repository
+    When "barkhalla" signs in with GitHub
+    Then they are on the sign-in page
+    And the page shows "Bark's GitHub App isn't installed on barkhalla/site yet, so nobody can sign in."
+    And the page links to installing the app "bark-barkhalla-site"
+    And the page does not show "You don't have access to this CMS"
+
+  @F060
+  Scenario: Someone else is told that the app may not be installed
+    Given Bark's GitHub App is not installed on the repository
+    When "ana" signs in with GitHub
+    Then they are on the sign-in page
+    And the page shows "GitHub doesn't show barkhalla/site to Bark for your account."
+    And the page links to installing the app "bark-barkhalla-site"
+
+  @F060
+  Scenario: With the app installed, too little access is still "no access"
+    When "rita" signs in with GitHub
+    Then the page shows "You don't have access to this CMS"
+    And the page does not show "Install the app on GitHub"

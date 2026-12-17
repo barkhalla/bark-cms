@@ -3,7 +3,7 @@ import { GITHUB_CLIENT_ID, GITHUB_CLIENT_SECRET, GITHUB_WEB_URL } from '$app/env
 import { resolve } from '$app/paths';
 import { githubRepo, writeSession } from '#lib/server/auth.ts';
 import { endDemo } from '#lib/server/demo.ts';
-import { exchangeCode, fetchRole, fetchUser } from '#lib/server/cms/index.ts';
+import { exchangeCode, fetchRole, fetchUser, whyNoAccess } from '#lib/server/cms/index.ts';
 import type { RequestHandler } from './$types';
 
 /** Step 2: GitHub sends the person back with a code; swap it for their token. */
@@ -33,7 +33,7 @@ export const GET: RequestHandler = async ({ url, cookies }) => {
 		redirect(303, `${resolve('/auth/signin')}?error=github`);
 	}
 
-	if (!(await fetchRole(repo, token))) redirect(303, `${resolve('/auth/signin')}?error=no-access`);
+	if (!(await fetchRole(repo, token))) redirect(303, `${resolve('/auth/signin')}?error=${await whyNoAccess(repo, token)}`);
 
 	const user = await fetchUser(repo.api, token);
 	writeSession(cookies, { ...user, token }, url.protocol === 'https:');

@@ -27,17 +27,18 @@
 			<p>{t('setup.next')}</p>
 			<ol class="steps">
 				<li>
-					<a href={data.app.install}>{t('setup.install', { repo: data.repo })}</a>
-					<span class="hint">{t('setup.installHint')}</span>
-				</li>
-				<li>
 					{t('setup.variables')}
-					<span class="hint">{t('setup.variablesHint')}</span>
+					<span class="hint">{t('setup.netlify')}</span>
+					<span class="hint">{t('setup.vercel')}</span>
+					<span class="hint">{t('setup.once')}</span>
 					<div class="values">
 						{#each Object.entries(data.app.values) as [name, value] (name)}
-							<label for={name}>{name}</label>
+							<div class="name">
+								<label for={name}>{name}</label>
+								<span class="kind" id="{name}-kind">{t(name === 'GITHUB_CLIENT_ID' ? 'setup.notSecret' : 'setup.secret')}</span>
+							</div>
 							<div class="value" class:copyable={js}>
-								<input id={name} type="text" readonly {value} spellcheck="false" autocomplete="off" />
+								<input id={name} type="text" readonly {value} spellcheck="false" autocomplete="off" aria-describedby="{name}-kind" />
 								{#if js}
 									<button type="button" class="button quiet" onclick={() => copy(name, value)}>
 										{copied === name ? t('setup.copied') : t('setup.copy')}
@@ -47,9 +48,14 @@
 						{/each}
 					</div>
 				</li>
+				<li>
+					{t('setup.access', { repo: data.repo })}
+					<span class="hint">{t('setup.installHint')}</span>
+					<!-- A new tab: this page can't be opened a second time -->
+					<a class="button install" href={data.app.install} target="_blank" rel="noopener">{t('setup.install')}</a>
+				</li>
 				<li>{t('setup.redeploy')}</li>
 			</ol>
-			<p class="notice" role="note">{t('setup.once')}</p>
 		{:else}
 			<h1>{t('setup.title')}</h1>
 			{#if data.step === 'wrong-state'}
@@ -127,12 +133,30 @@
 		flex-direction: column;
 	}
 
-	.values label {
+	.name {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: baseline;
+		justify-content: space-between;
+		gap: 0 1rem;
 		margin-top: 0.85rem;
 	}
 
-	.values label:first-child {
+	.name:first-child {
 		margin-top: 0;
+	}
+
+	.kind {
+		font-size: 0.875rem;
+		color: var(--muted);
+	}
+
+	.install {
+		display: inline-flex;
+		align-items: center;
+		min-height: 3.25rem;
+		padding-inline: 1.5rem;
+		margin-top: 0.85rem;
 	}
 
 	.value {

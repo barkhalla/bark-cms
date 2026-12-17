@@ -77,10 +77,13 @@ A built server never falls back to local mode on its own. Without a repository (
 A deployed Bark that knows its repository but has none of `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET` and `SESSION_SECRET` shows **Bark isn't connected to GitHub yet** at its address, with one button, **Create the GitHub App**:
 
 1. GitHub opens with the app's form filled in for this site. Check it and click **Create GitHub App**.
-2. Back in Bark, the screen shows `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET` and a new `SESSION_SECRET`, each with a copy button, and a link to install the app on the repository.
-3. Set the three in the host's environment variables and deploy again. The screen is gone, and **Sign in with GitHub** is there instead.
+2. Back in Bark, the screen shows `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET` and a new `SESSION_SECRET`, each with a copy button and marked as secret or not. Set the three in the host's environment variables.
+3. Press **Install the app on GitHub** on the same screen, choose **Only select repositories** and pick the site's repository. Without this nobody can sign in, not even the owner.
+4. Deploy again. The screen is gone, and **Sign in with GitHub** is there instead.
 
 The values are shown once; Bark keeps nothing from this. If the tab is closed before they're copied, delete the app in your GitHub settings (Developer settings → GitHub Apps) and start again. Anyone who opens the screen first can create an app, but it's theirs and does nothing until its values are in your host. With only some of the three set, Bark answers with the 503 that names what's missing, as before.
+
+If the app was never installed on the repository, the sign-in page says so and links to installing it, instead of "You don't have access". The repository's owner is told for certain; anyone else is told it's one of two reasons, the missing app or missing Write access, because GitHub shows them the same in both cases.
 
 ## GitHub sign-in on any host
 
