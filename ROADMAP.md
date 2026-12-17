@@ -71,13 +71,11 @@ Decided 2026-12-11 for eldestape, whose long articles are rewritten in a branch 
 
 Done 2026-12-11: eldestape's 18 files, saved from the editor with and without JavaScript, come back byte for byte, and every text shows fully formatted. A sweep of 4,567 Markdown files (Bark's specs, the brain, every app and game, Unity's package docs) reads back byte for byte; an edited block only ever changes how it's written, never what it says.
 
-## Next (0.5.0)
+## 0.5.0
 
 ### 059 · Entries in several languages (#66)
 
 A folder per language (`folder: posts/{locale}`) or the language in the file's name (`slug: "{{slug}}.{locale}"`), the same slug in every language, with the site's `i18n` block (Manuel, 2026-12-17). The list shows each entry once with a `DE missing` badge and the sidebar counts them (L1); an entry opens with tabs per language, every field missing named, and Copy from English (E2, as 024); Delete asks for one language or all of them (D1). Saving writes only the files that changed, and never an empty language. `bark check`, the media scan, renaming a field and moving the folder read every language. Released as 0.5.0 (Manuel, 2026-12-17). Left for later: one file with every language, a slug of its own per language, creating a new entry in another language first. See `specs/059-multilingual-entries/`.
-
-## Next (0.4.10)
 
 ### 057 · Alternative text and accessibility notes (#75, #76)
 
