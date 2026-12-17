@@ -29,7 +29,18 @@
 		<div class="inner">
 			<h1>{t('signin.title')}</h1>
 
-			{#if data.noAccess}
+			{#if data.missing && data.app}
+				<div class="notice missing" role="alert">
+					<p>{t(data.missing === 'not-installed' ? 'signin.notInstalled' : 'signin.notVisible', { repo: data.app.repo })}</p>
+					<p class="plain">{t(data.missing === 'not-installed' ? 'signin.installHow' : 'signin.maybeInstallHow')}</p>
+					{#if data.app.install}
+						<a class="button quiet" href={data.app.install}>{t('signin.install')}</a>
+					{:else}
+						<a class="button quiet" href={data.app.apps}>{t('setup.apps')}</a>
+					{/if}
+					<p class="plain small">{t(data.missing === 'not-installed' ? 'signin.installElse' : 'signin.maybeInstallElse')}</p>
+				</div>
+			{:else if data.noAccess}
 				<p class="notice" role="alert">{t('signin.noAccess')}</p>
 			{:else if data.refused}
 				<p class="notice" role="alert">
@@ -144,6 +155,31 @@
 
 	.notice {
 		margin: 0;
+	}
+
+	.missing {
+		display: flex;
+		flex-direction: column;
+		align-items: flex-start;
+		gap: 0.75rem;
+	}
+
+	.missing p {
+		margin: 0;
+	}
+
+	.missing .plain,
+	.missing .button {
+		font-style: normal;
+	}
+
+	.missing .plain {
+		font-size: 0.9375rem;
+	}
+
+	.missing .small {
+		font-size: 0.875rem;
+		color: var(--muted);
 	}
 
 	.github,

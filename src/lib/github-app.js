@@ -58,3 +58,23 @@ export async function convertCode(api, code) {
 	});
 	return res.ok ? res.json() : null;
 }
+
+/**
+ * Where the site's app is installed from, found by the name Bark gave it and checked against
+ * its client ID. Null when the app was renamed or GitHub can't be asked.
+ * @param {{ api: string, web: string, repo: string, clientId: string }} where
+ * @returns {Promise<string | null>}
+ */
+export async function installPage({ api, web, repo, clientId }) {
+	const slug = appManifest({ repo, site: '', base: '', redirect: '' })
+		.name.toLowerCase()
+		.replace(/[^a-z0-9]+/g, '-')
+		.replace(/^-|-$/g, '');
+	try {
+		const res = await fetch(`${api}/apps/${slug}`, { headers: { accept: 'application/vnd.github+json' } });
+		if (res.ok && (await res.json()).client_id === clientId) return `${web}/apps/${slug}/installations/new`;
+	} catch {
+		// offline or rate-limited
+	}
+	return null;
+}

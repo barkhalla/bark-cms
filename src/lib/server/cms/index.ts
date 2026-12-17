@@ -38,6 +38,7 @@ export {
 	fetchHistory,
 	fetchRole,
 	fetchUser,
+	whyNoAccess,
 	GitHubAuthError,
 	GitHubFiles,
 	roleFrom,

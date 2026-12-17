@@ -210,6 +210,46 @@ export async function fetchRole(repo: GitHubRepo, token: string): Promise<Role |
 	return status === 200 ? roleFrom(data.permissions) : null;
 }
 
+/**
+ * Feature 060: whether Bark's GitHub App is installed on the repository, as far as the
+ * signed-in person can see. Null when GitHub doesn't say.
+ */
+export async function appInstalled(repo: GitHubRepo, token: string): Promise<boolean | null> {
+	type Installations = { installations?: { id: number; account?: { login?: string }; repository_selection?: string }[] };
+	type Repositories = { total_count?: number; repositories?: { full_name: string }[] };
+	const same = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
+	const owner = repo.repo.split('/')[0];
+	const list = await call<Installations>(repo.api, token, 'GET', '/user/installations?per_page=100');
+	if (list.status !== 200) return null;
+	for (const { id, account, repository_selection } of list.data.installations ?? []) {
+		if (!same(account?.login ?? '', owner)) continue;
+		if (repository_selection === 'all') return true;
+		for (let page = 1; page <= 10; page++) {
+			const { status, data } = await call<Repositories>(repo.api, token, 'GET', `/user/installations/${id}/repositories?per_page=100&page=${page}`);
+			if (status !== 200) return null;
+			if (data.repositories?.some((r) => same(r.full_name, repo.repo))) return true;
+			if (page * 100 >= (data.total_count ?? 0)) break;
+		}
+	}
+	return false;
+}
+
+export type NoAccess = 'no-access' | 'not-installed' | 'maybe-not-installed';
+
+/**
+ * Feature 060: what to tell someone GitHub gave no role. The repository's owner always has
+ * access, so for them a missing app is certain; for anyone else it's one of two reasons.
+ */
+export async function whyNoAccess(repo: GitHubRepo, token: string): Promise<NoAccess> {
+	try {
+		if ((await appInstalled(repo, token)) !== false) return 'no-access';
+		const { login } = await fetchUser(repo.api, token);
+		return login.toLowerCase() === repo.repo.split('/')[0].toLowerCase() ? 'not-installed' : 'maybe-not-installed';
+	} catch {
+		return 'no-access';
+	}
+}
+
 export async function fetchUser(api: string, token: string) {
 	const { data } = await call<{ login: string; name: string | null; avatar_url?: string | null }>(api, token, 'GET', '/user');
 	return { login: data.login, name: data.name || data.login, avatar: data.avatar_url ?? null };
