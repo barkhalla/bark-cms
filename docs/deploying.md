@@ -18,13 +18,13 @@ Your site reads Markdown files at build time and never imports Bark. Bark writes
 In the root of your site:
 
 ```bash
-npx github:barkhalla/bark-cms#v0.5.0 init
+npx github:barkhalla/bark-cms#v0.5.1 init
 ```
 
 It asks a few questions (the answers it found are in brackets), then:
 
 1. writes a starter `bark.config.yml` from your content: a collection per folder of Markdown files, and single pages for JSON or YAML files in folders like `content`, `data` or `i18n`. An existing config is kept.
-2. adds Bark to `package.json`: the dependency, pinned to the release init ran from (`github:barkhalla/bark-cms#v0.5.0` above), `npm run cms` to edit locally, and `bark build` after your site's build. A Bark dependency that is already there is kept as it is; if it has no release tag, init says how to pin one.
+2. adds Bark to `package.json`: the dependency, pinned to the release init ran from (`github:barkhalla/bark-cms#v0.5.1` above), `npm run cms` to edit locally, and `bark build` after your site's build. A Bark dependency that is already there is kept as it is; if it has no release tag, init says how to pin one.
 3. creates the GitHub App: your browser opens GitHub with the form filled in, you click **Create GitHub App**, then install it on the repository.
 4. hands over the environment variables: set in Netlify if the Netlify CLI is linked to the site, otherwise printed once for you to paste into your host. Secrets are never written to a file.
 
@@ -35,7 +35,7 @@ Then commit, push, and give editors access to the repository. The rest of this p
 ## The `bark` command
 
 ```bash
-npm i -D github:barkhalla/bark-cms#v0.5.0
+npm i -D github:barkhalla/bark-cms#v0.5.1
 
 npx bark dev   --content src/content [--port 5173]                    # edit locally, no sign-in
 npx bark check --content src/content                                  # validate content (CI)
@@ -113,7 +113,7 @@ The first-run screen above does steps 1 and 2 for you. By hand, the steps are th
 
 If the public site is built from the content repo, every save in Bark is a commit, so the host rebuilds the site automatically.
 
-**Updates.** Admins see which Bark the site runs next to their name. When a newer release is out, an **Update available** button says how to update: change `bark-cms` in the site's `package.json` to the new tag, for example `github:barkhalla/bark-cms#v0.5.0`, and deploy. Bark asks GitHub for its latest release at most every few hours; if GitHub can't be reached, nothing shows. To turn the check off, set `BARK_RELEASES_URL` to `off`.
+**Updates.** Admins see which Bark the site runs next to their name. When a newer release is out, an **Update available** button says how to update: change `bark-cms` in the site's `package.json` to the new tag, for example `github:barkhalla/bark-cms#v0.5.1`, and deploy. Bark asks GitHub for its latest release at most every few hours; if GitHub can't be reached, nothing shows. To turn the check off, set `BARK_RELEASES_URL` to `off`.
 
 **Who is editing.** When someone opens an entry, the others see their avatar on it and get it read-only, with "Edit anyway". It is a hint, not a lock: a refused save is still what stops two people from overwriting each other. Where Bark keeps it:
 
@@ -192,4 +192,4 @@ Bark follows semver for the file format: `bark.config.yml` plus the Markdown fil
 - `0.2.0`, `0.3.0` …: may change the file format. Read the release notes before updating a site.
 - `1.0.0`: the format is declared stable. From then on only a major release may break sites.
 
-Pin a version with a [release](https://github.com/barkhalla/bark-cms/releases) tag, e.g. `github:barkhalla/bark-cms#v0.5.0`. Releasing: the version in `package.json` goes up in the pull request (Bark compares it with the latest tag), and once that is merged, a GitHub release named after the tag (`v0.5.0`) is made on the merged commit.
+Pin a version with a [release](https://github.com/barkhalla/bark-cms/releases) tag, e.g. `github:barkhalla/bark-cms#v0.5.1`. Releasing: the version in `package.json` goes up in the pull request (Bark compares it with the latest tag), and once that is merged, a GitHub release named after the tag (`v0.5.1`) is made on the merged commit.
