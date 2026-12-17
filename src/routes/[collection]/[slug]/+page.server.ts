@@ -80,6 +80,41 @@ export const load: PageServerLoad = async ({ params, url, locals }) => {
 		};
 	}
 
+	// Feature 059: an entry in several languages, edited like a translated page
+	if (collection.localized) {
+		let t;
+		try {
+			t = await store.getTranslatedEntry(collection.name, params.slug);
+		} catch (e) {
+			error(422, `This file can't be read: ${(e as Error).message}`);
+		}
+		if (!t) error(404, 'Entry not found');
+		const withChoices = await store.withChoices(collection);
+		const locales = localesOf(t.i18n);
+		const lang = url.searchParams.get('lang');
+		return {
+			collection: { name: collection.name, label: collection.label, folder: collection.folder },
+			fields: localizedFields(withChoices.fields, t.i18n),
+			page: null,
+			translation: {
+				fields: withChoices.fields,
+				locales,
+				default: t.i18n.default,
+				// the default language opens first; the one in the address after a save or a switch
+				active: locales.some((l) => l.code === lang) ? lang! : t.i18n.default,
+				onlyMissing: url.searchParams.has('missing'),
+				files: locales.map((l) => ({ ...l, path: t.files[l.code].path, exists: t.files[l.code].sha !== null }))
+			},
+			presence: await presence(locals, collection.name, t.slug, url.searchParams.has('edit')),
+			media: await mediaInfo(store),
+			entry: { slug: t.slug, title: t.title, sha: t.sha },
+			writing: writingFor(await store.config(), `${collection.name}/${t.slug}`),
+			content: contentLang(contentLanguageOf((await store.config()).site)),
+			values: ContentStore.translatedEntryValues(t),
+			saved: url.searchParams.has('saved')
+		};
+	}
+
 	let entry;
 	try {
 		entry = await store.get(collection.name, params.slug); // null for unsafe slugs too (FR-011)
@@ -117,7 +152,7 @@ export const actions: Actions = {
 		const i18n = (await store.config()).i18n;
 		const pageFields = found ? (await store.pageWithChoices(found.page)).fields : collection.fields;
 		// Feature 024: a translated page has a group per language
-		const fields = found?.page.localized && i18n ? localizedFields(pageFields, i18n) : pageFields;
+		const fields = (found?.page.localized || collection.localized) && i18n ? localizedFields(pageFields, i18n) : pageFields;
 
 		const form = await request.formData();
 		// Feature 022 (FR-2205): an add, move or remove button, without JavaScript
@@ -150,12 +185,17 @@ export const actions: Actions = {
 	delete: async ({ params, request, locals }) => {
 		// Feature 022: a single page can't be deleted from the editor
 		if ((await getStore(locals).collection(params.collection))?.kind === 'files') error(405, 'A single page can’t be deleted');
-		if (!isDeleteConfirmed(await request.formData())) {
+		const form = await request.formData();
+		if (!isDeleteConfirmed(form)) {
 			return fail(400, { deleteError: (await getStore(locals).ui())('entry.tickToDelete') });
 		}
-		if (!(await getStore(locals).remove(params.collection, params.slug))) {
+		// Feature 059: "only" one language of an entry in several, else every language
+		const only = String(form.get('only') ?? '');
+		const one = /^[A-Za-z0-9-]+$/.test(only) ? only : undefined;
+		if (!(await getStore(locals).remove(params.collection, params.slug, one))) {
 			error(404, 'Entry not found');
 		}
+		if (one) redirect(303, `${resolve('/[collection]/[slug]', { collection: params.collection, slug: encodeURIComponent(params.slug) })}?deleted=${encodeURIComponent(one)}`);
 		if (locals.user?.token) await leave(params.collection, params.slug, locals.user.login, presenceBucket(locals));
 		redirect(303, `${resolve('/[collection]', { collection: params.collection })}?deleted=${encodeURIComponent(params.slug)}`);
 	}

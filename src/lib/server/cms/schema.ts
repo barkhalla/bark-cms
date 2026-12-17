@@ -1,9 +1,9 @@
 import { stringifyLike } from './yaml-style.ts';
 import { isLang, LANG_NAMES, translate, translator, type Key, type Lang, type Params, type T } from '../../ui/index.ts';
 import { isMap, isSeq, parseDocument, type Document, type YAMLMap, type YAMLSeq } from 'yaml';
-import { CONFIG_FILE, ConfigError, DEFAULT_CONTENT_LANGUAGE, DEFAULT_LOOK, RESERVED, validateConfig, type Collection, type Config, type FieldType, type Look, type Writing } from './config';
+import { CONFIG_FILE, ConfigError, DEFAULT_CONTENT_LANGUAGE, DEFAULT_LOOK, RESERVED, LOCALE, inLocale, validateConfig, type Collection, type Config, type FieldType, type Look, type Writing } from './config';
 import { ConflictError, joinPath, type Change, type Expect, type Files } from './files';
-import { entrySlug, hasBody, parseEntry, serializeEntry } from './entries';
+import { entryFiles, entrySlug, hasBody, parseEntry, serializeEntry } from './entries';
 import { slugify } from './slug';
 
 export type SchemaResult = { ok: true; name?: string } | { ok: false; error: string };
@@ -134,7 +134,7 @@ export class SchemaEditor {
 		input: { label?: string; folder?: string; sort?: { field: string; order: string } | null; slug?: string },
 		opts: SchemaOptions = {}
 	): Promise<SchemaResult> {
-		let move: { from: string; to: string } | undefined;
+		let move: { from: string; to: string; locales: string[] } | undefined;
 		return this.apply(
 			opts,
 			`Update collection "${name}"`,
@@ -156,21 +156,26 @@ export class SchemaEditor {
 				const folder = input.folder?.trim().replace(/^\.?\/+|\/+$/g, '');
 				if (folder !== undefined && folder !== current.folder) {
 					node.set('folder', folder);
-					move = { from: current.folder, to: folder };
+					move = { from: current.folder, to: folder, locales: current.localized?.locales ?? [] };
 				}
 			},
 			async () => {
 				// FR-108: move the files, but never into a folder that has files
 				if (!move) return { changes: [], expect: {} };
-				if ((await this.files.readDir(move.to)).length > 0) {
-					throw new Refused('settings.folderHasFiles', { folder: move.to });
+				// Feature 059: a folder per language moves language by language
+				const { locales } = move;
+				const pairs = move.from.includes(LOCALE) || move.to.includes(LOCALE) ? locales.map((l) => ({ from: inLocale(move!.from, l), to: inLocale(move!.to, l) })) : [move];
+				for (const pair of pairs) {
+					if ((await this.files.readDir(pair.to)).length > 0) throw new Refused('settings.folderHasFiles', { folder: pair.to });
 				}
 				const changes: Change[] = [];
 				const expect: Expect = {};
-				for (const file of await this.files.readDir(move.from)) {
-					const target = joinPath(move.to, file.path.split('/').pop()!);
-					changes.push({ path: target, text: file.text }, { path: file.path, delete: true });
-					expect[file.path] = file.sha;
+				for (const pair of pairs) {
+					for (const file of await this.files.readDir(pair.from)) {
+						const target = joinPath(pair.to, file.path.split('/').pop()!);
+						changes.push({ path: target, text: file.text }, { path: file.path, delete: true });
+						expect[file.path] = file.sha;
+					}
 				}
 				return { changes, expect };
 			}
@@ -494,8 +499,8 @@ export class SchemaEditor {
 
 	/** FR-107: rename a frontmatter key in every entry, keeping value and position. */
 	private async renameKeyInEntries({ collection, from, to }: { collection: Collection; from: string; to: string }) {
-		const files = (await this.files.readDir(collection.folder))
-			.filter((f) => entrySlug(collection, f.path) !== null)
+		// Feature 059: in every language's files
+		const files = (await entryFiles(this.files, collection))
 			.flatMap((f) => {
 				try {
 					return [{ ...f, ...parseEntry(collection, f.text) }];
@@ -504,7 +509,7 @@ export class SchemaEditor {
 				}
 			});
 
-		const clashes = files.filter((f) => to in f.data).map((f) => entrySlug(collection, f.path)!);
+		const clashes = files.filter((f) => to in f.data).map((f) => f.slug);
 		if (clashes.length) {
 			const n = clashes.length;
 			throw new Refused('settings.renameClash', { n, key: to, entries: clashes.join(', ') });
