@@ -37,12 +37,17 @@ export const load: LayoutServerLoad = async ({ locals }) => {
 		if (storage && !user.demo) locals.bucket = { endpoint: storage.endpoint, publicUrl: storage.private ? '' : new URL(storage.publicUrl).origin };
 		// Feature 024: what is missing in each translated page, by language
 		const gaps = await Promise.all(collections.map((c) => (c.pages?.some((p) => p.localized) ? store.missingIn(c) : {})));
+		// Feature 059: entries with no file yet in a language, counted per language
+		const without = await Promise.all(
+			collections.map(async (c) => (c.localized ? (await store.list(c.name).catch(() => [])).flatMap((e) => (e.missing ?? []).map((l) => `${l}.${e.slug}`)) : []))
+		);
 		return {
 			user,
 			// Feature 022: single pages show under their collection in the sidebar
 			collections: collections.map(({ name, label, pages }, i) => ({
 				name,
 				label,
+				missing: Object.entries(missingCount(without[i])).map(([code, n]) => ({ code, n, label: languageName(code) })),
 				pages:
 					pages?.map((p) => ({
 						name: p.name,

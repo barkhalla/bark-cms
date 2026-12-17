@@ -11,7 +11,7 @@ import { Bucket, bucketKeys, NO_KEYS } from './bucket';
 import { DemoFiles } from './demo';
 import { parseMarkdown, serializeMarkdown, type Frontmatter, type FrontmatterFormat } from './frontmatter';
 import { compareValues, isSafeSlug, slugFromPattern, slugify } from './slug';
-import { dateKeys, entryPath, entrySlug, hasBody, newEntryFormat, parseEntry, serializeEntry } from './entries';
+import { dateKeys, entryFiles, entryPath, entrySlug, hasBody, newEntryFormat, parseEntry, serializeEntry } from './entries';
 
 export interface EntrySummary {
 	slug: string;
@@ -22,6 +22,8 @@ export interface EntrySummary {
 	/** Feature 032: the badges it shows, in field and option order */
 	badges?: ListBadge[];
 	error?: string;
+	/** Feature 059: the languages it has no file in yet */
+	missing?: string[];
 }
 
 /** Feature 032: one badge on a row; `key` is what the list's filter uses. */
@@ -87,6 +89,19 @@ export interface TranslatedPage {
 	/** by language; a file that doesn't exist yet is empty, with sha null */
 	files: Record<string, { path: string; data: Frontmatter; body: string; sha: string | null }>;
 	/** the versions of all the files, for FR-206: "en:abc,de:" */
+	sha: string;
+}
+
+/** Feature 059: an entry in every language, as read from its files */
+export interface TranslatedEntry {
+	collection: Collection;
+	slug: string;
+	/** the title in the default language, else in the first language it has */
+	title: string;
+	i18n: I18n;
+	/** by language; a file that doesn't exist yet is empty, with sha null */
+	files: Record<string, { path: string; data: Frontmatter; body: string; sha: string | null }>;
+	/** "en:abc,de:" */
 	sha: string;
 }
 
@@ -185,25 +200,40 @@ export class ContentStore {
 		const previewField = collection.fields.find((f) => f.type === 'image' && f.preview);
 
 		const sortKey = new Map<string, unknown>();
-		const entries = (await this.files.readDir(collection.folder))
-			.filter((file) => entrySlug(collection, file.path) !== null)
+		// Feature 059: an entry in several languages is one row, read from its default
+		// language's file (else the first language it has), with the languages it lacks
+		const all = await entryFiles(this.files, collection);
+		const loc = collection.localized;
+		const t = loc ? await this.ui() : null;
+		const bySlug = new Map<string, typeof all>();
+		for (const f of all) bySlug.set(f.slug, [...(bySlug.get(f.slug) ?? []), f]);
+		const rows = loc
+			? [...bySlug.values()].map((fs) => {
+					const shown = [loc.default, ...loc.locales].map((l) => fs.find((f) => f.locale === l)).find(Boolean)!;
+					return { ...shown, missing: loc.locales.filter((l) => !fs.some((f) => f.locale === l)) };
+				})
+			: all.map((f) => ({ ...f, missing: [] as string[] }));
+		const entries = rows
 			.map((file): EntrySummary => {
-				const slug = entrySlug(collection, file.path)!;
+				const slug = file.slug;
+				const missing = file.missing.length ? { missing: file.missing } : {};
+				const gaps = file.missing.map((l) => ({ key: `missing:${l}`, text: t!('list.missingIn', { code: l.toUpperCase() }) }));
 				try {
 					const { data } = parseEntry(collection, file.text);
 					if (collection.sort) sortKey.set(slug, data[collection.sort.field]);
 					const date = dateField ? data[dateField.name] : undefined;
 					const thumbnail = previewField ? srcOf(data[previewField.name]) : undefined; // feature 057: { src, alt } too
-					const badges = badgesOf(collection.fields, data);
+					const badges = [...badgesOf(collection.fields, data), ...gaps];
 					return {
 						slug,
 						title: titleOf(collection, data, slug),
 						date: typeof date === 'string' ? date : undefined,
 						...(typeof thumbnail === 'string' && thumbnail ? { thumbnail } : {}),
-						...(badges.length ? { badges } : {})
+						...(badges.length ? { badges } : {}),
+						...missing
 					};
 				} catch (e) {
-					return { slug, title: slug, error: (e as Error).message };
+					return { slug, title: slug, error: (e as Error).message, ...missing };
 				}
 			});
 
@@ -222,7 +252,12 @@ export class ContentStore {
 	async get(collectionName: string, slug: string): Promise<Entry | null> {
 		const collection = await this.require(collectionName);
 		if (!isSafeSlug(slug)) return null;
-		const file = await this.files.read(entryPath(collection, slug));
+		// Feature 059: the default language's file, else the first language it has
+		let file = null;
+		for (const l of collection.localized ? [collection.localized.default, ...collection.localized.locales] : [undefined]) {
+			file = await this.files.read(entryPath(collection, slug, l));
+			if (file) break;
+		}
 		if (!file) return null;
 		const { data, body } = parseEntry(collection, file.text);
 		const entry = { slug, title: titleOf(collection, data, slug), data, body, sha: file.sha };
@@ -239,12 +274,14 @@ export class ContentStore {
 		if (!result.ok) return result;
 
 		// FR-006: never overwrite, append -2, -3, …
-		const inFolder = await this.files.readDir(collection.folder);
+		const inFolder = collection.localized ? await entryFiles(this.files, collection) : await this.files.readDir(collection.folder);
 		const taken = new Set(inFolder.map((f) => f.path.split('/').pop()));
+		// Feature 059: a slug any language uses is taken; a new entry starts in the default language
+		const slugs = new Set(inFolder.map((f) => ('slug' in f ? (f.slug as string) : '')).filter(Boolean));
 		const base = collection.slug ? slugFromPattern(collection, result.data, titleOf(collection, result.data, '')) : slugify(titleOf(collection, result.data, ''));
 		let slug = base;
 		const nameOf = (s: string) => entryPath(collection, s).split('/').pop();
-		for (let n = 2; taken.has(nameOf(slug)); n++) slug = `${base}-${n}`;
+		for (let n = 2; taken.has(nameOf(slug)) || slugs.has(slug); n++) slug = `${base}-${n}`;
 
 		const path = entryPath(collection, slug);
 		try {
@@ -272,6 +309,7 @@ export class ContentStore {
 		uploads: Uploads = {}
 	): Promise<SaveResult> {
 		const collection = await this.withChoices(await this.require(collectionName));
+		if (collection.localized) return this.saveTranslatedEntry(collection, slug, values, sha, uploads);
 		const existing = await this.get(collectionName, slug);
 		if (!existing) return { ok: false, errors: { _: 'Entry not found' } };
 		if (sha && sha !== existing.sha) return { ok: false, errors: { _: ENTRY_CONFLICT } };
@@ -298,9 +336,24 @@ export class ContentStore {
 		return { ok: true, slug };
 	}
 
-	async remove(collectionName: string, slug: string): Promise<boolean> {
+	/**
+	 * Feature 059: an entry in several languages loses every file, or only the
+	 * one of `only`, in one commit.
+	 */
+	async remove(collectionName: string, slug: string, only?: string): Promise<boolean> {
 		const collection = await this.require(collectionName);
 		if (!isSafeSlug(slug)) return false;
+		if (collection.localized) {
+			const langs = only ? collection.localized.locales.filter((l) => l === only) : collection.localized.locales;
+			const found = (await Promise.all(langs.map((l) => this.files.read(entryPath(collection, slug, l))))).filter((f) => f !== null);
+			if (!found.length) return false;
+			await this.files.commit(
+				found.map((f) => ({ path: f.path, delete: true as const })),
+				`Delete ${found.map((f) => f.path).join(', ')}`,
+				Object.fromEntries(found.map((f) => [f.path, f.sha]))
+			);
+			return true;
+		}
 		const path = entryPath(collection, slug);
 		const file = await this.files.read(path);
 		if (!file) return false;
@@ -439,28 +492,49 @@ export class ContentStore {
 		return out;
 	}
 
-	/**
-	 * Feature 024: save every language of a page in one commit. The shared
-	 * fields (translate: false) are written to every file; a language whose
-	 * file doesn't exist and has nothing written stays without a file.
-	 */
+	/** Feature 024: save every language of a page in one commit. */
 	private async saveTranslatedPage(collectionName: string, pageName: string, values: FieldValues, sha?: string | null, uploads: Uploads = {}): Promise<SaveResult> {
 		const found = (await this.getTranslatedPage(collectionName, pageName))!;
 		if (sha !== undefined && sha !== null && sha !== found.sha) return { ok: false, errors: { _: ENTRY_CONFLICT } };
-		const { i18n } = found;
 		const page = await this.pageWithChoices(found.page);
-		const fields = localizedFields(page.fields, i18n);
-		const format = formatOf(page.file);
+		return this.saveTranslations(page.fields, found, values, uploads, page.name, {
+			body: formatOf(page.file) === 'md',
+			serialize: (path, data, body, source, format) => serializePage({ ...page, file: path }, data, body, source, format)
+		});
+	}
+
+	/**
+	 * Feature 024 (pages), 059 (entries): every language in one commit. The shared
+	 * fields (translate: false) are written to every file; a language whose file
+	 * doesn't exist and has nothing written stays without a file.
+	 */
+	private async saveTranslations(
+		pageFields: Field[],
+		found: { i18n: I18n; files: TranslatedPage['files'] },
+		values: FieldValues,
+		uploads: Uploads,
+		slug: string,
+		how: { body: boolean; serialize: (path: string, data: Frontmatter, body: string, source?: string, format?: FrontmatterFormat) => string }
+	): Promise<SaveResult> {
+		const { i18n } = found;
+		const fields = localizedFields(pageFields, i18n);
 		const existing = Object.fromEntries(i18n.locales.map((l) => [l, found.files[l].data]));
 		const media = await this.images(fields, values, uploads, existing);
 		const errors = { ...media.errors };
 		const t = await this.ui();
+		const translatable = pageFields.filter((f) => f.translate !== false);
 		const results = Object.fromEntries(
 			i18n.locales.map((l) => {
 				const file = found.files[l];
 				const own = (media.values[l] as Values) ?? {};
 				const at = { path: `${l}.`, label: '' };
-				return [l, applyFields(fieldsFor(page.fields, l, i18n), file.data, own, errors, { keepEmpty: format !== 'md', t }, at, format === 'md' ? file.body : undefined)];
+				const mine: Record<string, string> = {};
+				const result = applyFields(fieldsFor(pageFields, l, i18n), file.data, own, mine, { keepEmpty: !how.body, t }, at, how.body ? file.body : undefined);
+				if (how.body && file.sha) keepUnchanged(pageFields, file, result); // feature 031
+				// Feature 059: a language not written yet, and still empty, isn't checked: it gets no file
+				if (!file.sha && l !== i18n.default && !hasText(translatable, result.data, result.body)) return [l, result];
+				Object.assign(errors, mine);
+				return [l, result];
 			})
 		);
 		if (Object.keys(errors).length) return { ok: false, errors };
@@ -470,16 +544,18 @@ export class ContentStore {
 		for (const l of i18n.locales) {
 			const file = found.files[l];
 			const result = results[l];
-			if (l !== i18n.default) copyShared(page.fields, results[i18n.default].data, result.data);
+			if (l !== i18n.default) copyShared(pageFields, results[i18n.default].data, result.data);
 			// Feature 052: a missing language's file takes the front matter of the default language's
 			const frontmatter = (file as { format?: FrontmatterFormat }).format ?? (found.files[i18n.default] as { format?: FrontmatterFormat }).format;
-			const text = serializePage({ ...page, file: file.path }, result.data, result.body ?? '', sourceOf(file), frontmatter);
-			if (file.sha && (text === sourceOf(file) || text === serializePage({ ...page, file: file.path }, file.data, file.body, undefined, frontmatter))) continue;
-			if (!file.sha && l !== i18n.default && !hasText(page.fields.filter((f) => f.translate !== false), result.data, result.body)) continue;
+			const text = how.serialize(file.path, result.data, result.body ?? '', sourceOf(file), frontmatter);
+			if (file.sha && (text === sourceOf(file) || text === how.serialize(file.path, file.data, file.body, undefined, frontmatter))) continue;
+			if (!file.sha && l !== i18n.default && !hasText(translatable, result.data, result.body)) continue;
+			// Feature 059: an entry written only in another language gets no empty default file
+			if (!file.sha && l === i18n.default && !hasText(pageFields, result.data, result.body) && Object.values(found.files).some((f) => f.sha)) continue;
 			changes.push({ path: file.path, text });
 			expect[file.path] = file.sha;
 		}
-		if (changes.length === media.changes.length) return { ok: true, slug: page.name };
+		if (changes.length === media.changes.length) return { ok: true, slug };
 		try {
 			const paths = changes.slice(media.changes.length).map((c) => c.path);
 			await this.files.commit(changes, `Update ${paths.join(', ')}`, expect);
@@ -487,7 +563,52 @@ export class ContentStore {
 			if (e instanceof ConflictError) return { ok: false, errors: { _: ENTRY_CONFLICT } };
 			throw e;
 		}
-		return { ok: true, slug: page.name };
+		return { ok: true, slug };
+	}
+
+	/** Feature 059: an entry with a file per language, read in every language; null when it has none. */
+	async getTranslatedEntry(collectionName: string, slug: string): Promise<TranslatedEntry | null> {
+		const collection = await this.require(collectionName);
+		const loc = collection.localized;
+		if (!loc || !isSafeSlug(slug)) return null;
+		const i18n = { locales: loc.locales, default: loc.default };
+		const read = await Promise.all(
+			loc.locales.map(async (l) => {
+				const path = entryPath(collection, slug, l);
+				const file = await this.files.read(path);
+				if (!file) return [l, { path, data: {}, body: '', sha: null }] as const;
+				const read = { path, ...parseEntry(collection, file.text), sha: file.sha };
+				Object.defineProperty(read, 'source', { value: file.text, enumerable: false }); // feature 031
+				return [l, read] as const;
+			})
+		);
+		const files = Object.fromEntries(read) as TranslatedEntry['files'];
+		const first = [loc.default, ...loc.locales].find((l) => files[l].sha);
+		if (!first) return null;
+		return {
+			collection,
+			slug,
+			title: titleOf(collection, files[first].data, slug),
+			i18n,
+			files,
+			sha: loc.locales.map((l) => `${l}:${files[l].sha ?? ''}`).join(',')
+		};
+	}
+
+	/** Feature 059: the form values of an entry in several languages, one group per language. */
+	static translatedEntryValues(t: TranslatedEntry): Values {
+		return Object.fromEntries(t.i18n.locales.map((l) => [l, toValues(fieldsFor(t.collection.fields, l, t.i18n), t.files[l].data, hasBody(t.collection) ? t.files[l].body : undefined)]));
+	}
+
+	/** Feature 059 */
+	private async saveTranslatedEntry(collection: Collection, slug: string, values: FieldValues, sha?: string, uploads: Uploads = {}): Promise<SaveResult> {
+		const found = await this.getTranslatedEntry(collection.name, slug);
+		if (!found) return { ok: false, errors: { _: 'Entry not found' } };
+		if (sha && sha !== found.sha) return { ok: false, errors: { _: ENTRY_CONFLICT } };
+		return this.saveTranslations(collection.fields, found, values, uploads, slug, {
+			body: hasBody(collection),
+			serialize: (_path, data, body, source, format) => serializeEntry(collection, data, body, source, format)
+		});
 	}
 
 	async savePage(collectionName: string, pageName: string, values: FieldValues, sha?: string | null, uploads: Uploads = {}): Promise<SaveResult> {

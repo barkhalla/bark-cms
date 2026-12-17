@@ -3,7 +3,7 @@ import { hasLimit, measure } from '../../limits.ts';
 import { markdownNotes } from './accessibility';
 import { allFields, ConfigError, DATETIME_VALUE, inLocale, loadConfig, type Field } from './config';
 import { joinPath, type Files } from './files';
-import { entrySlug, hasBody, parseEntry } from './entries';
+import { entryFiles, hasBody, parseEntry } from './entries';
 import { parse as parseText, roundTrip } from '../../richtext/markdown';
 import { MediaLibrary } from './media';
 import { parsePage } from './store';
@@ -38,8 +38,7 @@ export async function checkContent(files: Files, options: { strict?: boolean } =
 	const slugs = new Map<string, Set<string>>();
 	for (const target of new Set(everyField.map((f) => f.collection).filter(Boolean))) {
 		const collection = config.collections.find((c) => c.name === target)!;
-		const listed = await files.list(collection.folder);
-		slugs.set(target!, new Set(listed.map((f) => entrySlug(collection, f.path)).filter((s): s is string => s !== null)));
+		slugs.set(target!, new Set((await entryFiles(files, collection)).map((f) => f.slug)));
 	}
 
 	function checkFields(fields: Field[], data: Record<string, unknown>, body: string | undefined, where: string, label = '') {
@@ -154,8 +153,16 @@ export async function checkContent(files: Files, options: { strict?: boolean } =
 			checkFields(page.fields, parsed.data, page.file.endsWith('.md') ? parsed.body : undefined, where);
 		}
 		if (collection.kind === 'files') continue;
-		for (const file of await files.readDir(collection.folder)) {
-			if (entrySlug(collection, file.path) === null) continue;
+		const all = await entryFiles(files, collection);
+		// Feature 059: an entry not written yet in a language is a note, never an error
+		const loc = collection.localized;
+		if (loc) {
+			for (const slug of new Set(all.map((f) => f.slug))) {
+				const lacking = loc.locales.filter((l) => !all.some((f) => f.slug === slug && f.locale === l));
+				if (lacking.length) notes.push(`${collection.name}/${slug}: not written in ${lacking.join(', ')} yet`);
+			}
+		}
+		for (const file of all) {
 			entries++;
 			const where = joinPath(file.path);
 			let data, body;

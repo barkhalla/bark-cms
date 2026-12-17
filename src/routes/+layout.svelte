@@ -249,7 +249,9 @@
 								<li>
 									<a
 										href={resolve('/[collection]', { collection: collection.name })}
-										aria-current={collection.name === current ? 'page' : undefined}>{collection.label}</a
+										aria-current={collection.name === current ? 'page' : undefined}
+										>{collection.label}{#each collection.missing ?? [] as m (m.code)}<span class="gaps" aria-hidden="true">{m.code} {m.n}</span
+											><span class="visually-hidden">{t('nav.missingIn', { n: m.n, language: m.label })}</span>{/each}</a
 									>
 								</li>
 							{/if}

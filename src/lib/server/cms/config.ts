@@ -209,6 +209,12 @@ export interface Collection {
 	slug?: string;
 	/** Feature 052: the front matter of new Markdown entries; when missing, that of the existing ones */
 	frontmatter?: 'yaml' | 'toml' | 'json';
+	/**
+	 * Feature 059: entries in several languages, a file per language with the same
+	 * slug: a folder per language (`folder: posts/{locale}`) or the language in the
+	 * file's name (`slug: "{{slug}}.{locale}"`). The languages are the site's i18n.
+	 */
+	localized?: { layout: 'folder' | 'name'; locales: string[]; default: string };
 }
 
 /** Feature 043 */
@@ -378,7 +384,16 @@ export function validateConfig(raw: unknown, lang: Lang | null = null): Config {
 
 		const folder = cleanFolder(c.folder);
 		if (!folder) throw new ConfigError(`Collection "${name}" needs a folder`);
-		if (folder.includes(LOCALE)) throw new ConfigError(`Collection "${name}": a folder per language isn't supported yet, only single pages with {locale} in their file`);
+		// Feature 059: {locale} in the folder, or at the end of the file's name
+		const rawSlug = typeof c.slug === 'string' ? c.slug.trim() : c.slug;
+		const nameHasLocale = typeof rawSlug === 'string' && rawSlug.includes(LOCALE);
+		const layout: 'folder' | 'name' | null = folder.includes(LOCALE) ? 'folder' : nameHasLocale ? 'name' : null;
+		if (layout && !i18n) throw new ConfigError(`Collection "${name}" has {locale}, so set the languages first (i18n: locales)`);
+		if (folder.includes(LOCALE) && nameHasLocale) throw new ConfigError(`Collection "${name}": put {locale} in the folder or in the slug, not both`);
+		if (nameHasLocale && (!rawSlug.endsWith(`.${LOCALE}`) || rawSlug.indexOf(LOCALE) !== rawSlug.length - LOCALE.length)) {
+			throw new ConfigError(`Collection "${name}": slug: {locale} goes once, at the end, after a dot, e.g. '{{slug}}.{locale}'`);
+		}
+		const ownSlug = nameHasLocale ? rawSlug.slice(0, -(LOCALE.length + 1)) : rawSlug;
 		if (escapesRoot(folder)) {
 			throw new ConfigError(`Collection "${name}" folder must stay inside the content root`);
 		}
@@ -393,9 +408,10 @@ export function validateConfig(raw: unknown, lang: Lang | null = null): Config {
 		}
 
 		const sort = entrySort(c, name, fields);
-		const slug = slugPattern(c.slug, name, fields);
+		const slug = slugPattern(ownSlug === '{{slug}}' && nameHasLocale ? undefined : ownSlug, name, fields);
 		const frontmatter = entryFrontmatter(c, name, extension);
-		return { name, label, ...(labelIn ? { labelIn } : {}), kind: 'folder', folder, fields, ...(extension ? { extension } : {}), ...(sort ? { sort } : {}), ...(slug ? { slug } : {}), ...(frontmatter ? { frontmatter } : {}) };
+		const localized = layout && i18n ? { layout, locales: i18n.locales, default: i18n.default } : undefined;
+		return { name, label, ...(labelIn ? { labelIn } : {}), kind: 'folder', folder, fields, ...(extension ? { extension } : {}), ...(sort ? { sort } : {}), ...(slug ? { slug } : {}), ...(frontmatter ? { frontmatter } : {}), ...(localized ? { localized } : {}) };
 	});
 
 	// Feature 019: a reference points to a collection that exists (anywhere, nested too)

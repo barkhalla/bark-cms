@@ -10,6 +10,7 @@
 	import { ui } from '#lib/ui/context.ts';
 	import { remember } from '#lib/recent.ts';
 	import type { PageProps } from './$types';
+	import { page } from '$app/state';
 
 	let { data, form }: PageProps = $props();
 
@@ -64,6 +65,12 @@
 		});
 	});
 
+	// Feature 059: the languages an entry is written in; any but the default can go alone
+	const written = $derived(data.translation && !data.page ? data.translation.files.filter((f) => f.exists) : []);
+	const deletable = $derived(written.length > 1 ? written.filter((f) => f.code !== data.translation?.default) : []);
+	const and = (labels: string[]) => new Intl.ListFormat(i.lang, { type: 'conjunction' }).format(labels);
+	const deletedLanguage = $derived(data.translation && !data.page ? data.translation.locales.find((l) => l.code === page.url.searchParams.get('deleted')) : undefined);
+
 	// Feature 016
 	const save = new SaveState();
 	onMount(() => {
@@ -96,6 +103,8 @@
 			{#if !readOnly}<SaveButton state={save} form="entry-form" />{/if}
 		{/snippet}
 	</PageBar>
+
+	{#if deletedLanguage}<p class="deleted" role="status">{t('entry.languageDeleted', { language: deletedLanguage.label })}</p>{/if}
 
 	{#if others.length}
 		<div class="presence" class:locked={readOnly} data-presence role="status">
@@ -165,6 +174,16 @@
 				{/if}
 
 				{#if !readOnly && !data.page}<div class="danger">
+					<!-- Feature 059: one language of an entry in several, or every language -->
+					{#if deletable.length}
+						<fieldset class="which">
+							<legend class="visually-hidden">{t('entry.deleteWhich')}</legend>
+							{#each deletable as f (f.code)}
+								<label><input type="radio" name="only" value={f.code} form="delete-entry" checked={f.code === data.translation?.active} /> {t('entry.deleteOnly', { language: f.label })}</label>
+							{/each}
+							<label><input type="radio" name="only" value="" form="delete-entry" checked={!deletable.some((f) => f.code === data.translation?.active)} /> {and(written.map((f) => f.label))}</label>
+						</fieldset>
+					{/if}
 					<label>
 						<input type="checkbox" name="confirm" value="yes" form="delete-entry" />
 						{t('entry.confirmDelete', { title: data.entry.title })}
@@ -283,6 +302,35 @@
 
 	.danger label {
 		margin-bottom: 0.75rem;
+	}
+
+	/* Feature 059 */
+	.which {
+		display: grid;
+		gap: 0.6rem;
+		margin: 0 0 1rem;
+		padding: 0;
+		border: 0;
+	}
+
+	.which label {
+		margin: 0;
+	}
+
+	/* the same box and gap as the checkbox under it, so the labels start on one line */
+	.which input {
+		accent-color: var(--ink);
+		width: 1rem;
+		height: 1rem;
+		margin: 0 0.5rem 0 0;
+		vertical-align: -0.1rem;
+	}
+
+	.deleted {
+		margin: 1.5rem 0 0;
+		font-family: var(--font-ui);
+		font-size: var(--ui-size);
+		color: var(--muted);
 	}
 
 </style>

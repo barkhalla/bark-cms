@@ -297,9 +297,41 @@ collections:
 - Saving writes every language that changed in one commit. A language whose file doesn't exist yet gets one once something is written in it.
 - Where there is room, the default language and one other sit side by side; in a narrow window, on a phone, or beside a list of entries, one language shows at a time, with the default language's text under each field.
 - In the short `{ … }` form of YAML, quote the file: `{ name: site, file: "src/i18n/{locale}.json", … }`.
-- Folders with one Markdown file per language (`posts/{locale}/`) aren't supported yet.
 
 `bark init` writes this for you when it finds files named after languages next to each other.
+
+### Entries in several languages
+
+A blog in two languages keeps one file per post and language, with the same name in each. Bark reads both ways of laying them out; put `{locale}` where the language goes:
+
+```yaml
+i18n: { locales: [en, de], default: en }
+collections:
+  # a folder per language: posts/en/hello.md, posts/de/hello.md
+  - name: posts
+    label: Journal
+    folder: posts/{locale}
+    fields:
+      - { name: title, label: Title, type: string }
+      - { name: date, label: Date, type: date, translate: false }
+      - { name: body, label: Text, type: markdown }
+
+  # the language in the file's name: notes/hello.en.md, notes/hello.de.md
+  - name: notes
+    label: Notes
+    folder: notes
+    slug: "{{slug}}.{locale}"
+    fields:
+      - { name: title, label: Title, type: string }
+```
+
+- The files with the same name are one entry. The list shows each entry once, in the default language, with a badge where a language is missing (`DE missing`); the filter can show only those, and the sidebar counts them (`DE 3`).
+- An entry opens like a page in several languages: **Missing in Deutsch**, **Copy from English**, **Only what's missing** and `translate: false` work the same.
+- A new entry is written in the default language. To add German, open it, write, and save: the German file is created then, and not before.
+- When an entry is in more than one language, **Delete** asks first: only the language you're in, or every language.
+- `{locale}` goes once in `slug`, at the end, after a dot. The rest of the slug works as usual (`"{{year}}-{{slug}}.{locale}"`).
+- `bark check` notes the entries not written in a language yet. It's a note, never an error.
+- One file holding every language, and a different name per language (`/en/hello`, `/de/hallo`), aren't supported yet.
 
 ## Groups, repeating items and sections
 

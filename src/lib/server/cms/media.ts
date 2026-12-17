@@ -2,7 +2,7 @@ import { inLocale, type Config, type Media } from './config';
 import { translator, type T } from '../../ui/index.ts';
 import { ConflictError, gitBlobSha, joinPath, type Change, type Files, type ListedFile } from './files';
 import { parseMarkdown } from './frontmatter';
-import { entrySlug, parseEntry } from './entries';
+import { entryFiles, parseEntry } from './entries';
 import { parse as parseYaml } from 'yaml';
 import { slugify } from './slug';
 
@@ -261,9 +261,8 @@ export class MediaLibrary {
 				}
 				continue;
 			}
-			for (const file of await this.files.readDir(collection.folder)) {
-				const slug = entrySlug(collection, file.path);
-				if (slug === null) continue;
+			for (const file of await entryFiles(this.files, collection)) {
+				const slug = file.slug;
 				let data;
 				try {
 					({ data } = parseEntry(collection, file.text));

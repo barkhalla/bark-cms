@@ -47,6 +47,13 @@ export const load: PageServerLoad = async ({ params, url, cookies, locals, paren
 	// Feature 017: in Panes the layout has listed them already
 	const all = (await parent()).pane?.entries ?? (await store.list(collection.name));
 	const filters = filtersOf(collection.fields, all);
+	// Feature 059: the entries not written in a language yet
+	for (const code of collection.localized?.locales ?? []) {
+		const key = `missing:${code}`;
+		const count = all.filter((e) => e.missing?.includes(code)).length;
+		const text = all.find((e) => e.missing?.includes(code))?.badges?.find((b) => b.key === key)?.text;
+		if (count && text) filters.push({ key, text, count });
+	}
 	const show = url.searchParams.get('show');
 	const current = filters.find((f) => f.key === show) ?? null;
 
