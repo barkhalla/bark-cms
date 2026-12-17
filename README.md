@@ -93,7 +93,7 @@ Each is the same small site: posts with authors and pictures, and a home page bu
 You need Node.js 22 or newer and a site that can read Markdown files at build time.
 
 ```bash
-npm i -D github:barkhalla/bark-cms#v0.5.0
+npm i -D github:barkhalla/bark-cms#v0.5.1
 
 npx bark dev   --content src/content     # edit locally at http://localhost:5173, no sign-in
 npx bark check --content src/content     # validate the content, e.g. in CI

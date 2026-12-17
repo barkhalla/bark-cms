@@ -71,6 +71,12 @@ Decided 2026-12-11 for eldestape, whose long articles are rewritten in a branch 
 
 Done 2026-12-11: eldestape's 18 files, saved from the editor with and without JavaScript, come back byte for byte, and every text shows fully formatted. A sweep of 4,567 Markdown files (Bark's specs, the brain, every app and game, Unity's package docs) reads back byte for byte; an edited block only ever changes how it's written, never what it says.
 
+## 0.5.1
+
+### 060 · The install step can't be missed
+
+From a real first setup (Manuel, 2026-12-17): the app was created and its values set, but it was never installed on the repository, and sign-in then said "You don't have access" to the person who runs the site. After the app is created, the three values now come first and installing the app is the one button, in a new tab; each value says whether it is secret, and Netlify's and Vercel's paths have a line each. When GitHub gives someone no role and the app isn't on the repository, the sign-in page says so and links to installing it: for certain to the repository's owner, as one of two reasons to anyone else. Released as 0.5.1 (Manuel, 2026-12-17). See `specs/060-install-step/`.
+
 ## 0.5.0
 
 ### 059 · Entries in several languages (#66)
