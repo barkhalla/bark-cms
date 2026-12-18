@@ -9,7 +9,7 @@
 
 	const errorFor = (action: string) => (form?.action === action ? form.error : undefined);
 	const NAMES: Record<WritingLang, string> = { es: 'Español', en: 'English', de: 'Deutsch' };
-	const MEASURED = ['same-length', 'nothing-concrete', 'ending-repeats'];
+	const MEASURED = ['same-length', 'nothing-concrete', 'ending-repeats', 'punchline', 'even-paragraphs'];
 	// the patterns' names in Bark's own language
 	const names = $derived(TEXTS[(WRITING_LANGS as readonly string[]).includes(lang) ? (lang as WritingLang) : 'en']);
 </script>
@@ -56,7 +56,11 @@
 			{#each RULE_IDS.filter((r) => r !== 'own') as rule (rule)}
 				<label class="check-line rule">
 					<input type="checkbox" name="rule" value={rule} checked={!data.off.includes(rule)} />
-					<span>{names[rule].name}{#if MEASURED.includes(rule)}<span class="muted">&nbsp;· {t('settings.wp.measured')}</span>{/if}</span>
+					<span
+						>{names[rule].name}{#if MEASURED.includes(rule)}<span class="muted">&nbsp;· {t('settings.wp.measured')}</span>{/if}
+						<!-- Feature 062: why one sentence shows nothing -->
+						{#if names[rule].when}<span class="when muted small">{names[rule].when}</span>{/if}</span
+					>
 				</label>
 			{/each}
 		</fieldset>
@@ -71,6 +75,10 @@
 </form>
 
 <style>
+	.when {
+		display: block;
+	}
+
 	.title {
 		display: flex;
 		align-items: center;

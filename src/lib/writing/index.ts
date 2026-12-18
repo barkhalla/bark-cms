@@ -130,6 +130,8 @@ export function analyze(blocks: Block[], lang: WritingLang | null, options: Opti
 		if (on('ending-repeats')) ending(paragraphs, lang, marks);
 	}
 	if (on('same-length')) sameLength(paragraphs, marks);
+	if (on('punchline')) punchlines(paragraphs, marks);
+	if (on('even-paragraphs')) evenParagraphs(paragraphs, marks);
 
 	return { marks: dedupe(marks), words };
 }
@@ -175,34 +177,69 @@ function connectors(paragraphs: Para[], lang: WritingLang, marks: Mark[]) {
 }
 
 /**
- * Lists of three single words ("única, auténtica y memorable."), marked only when
- * they keep coming back: three or more, and at least 3 per 1,000 words. Left alone,
- * because they're facts, not rhythm: lists of examples ("such as…"), lists that run
- * on into a longer phrase ("insects and small mammals"), lists with a short or
- * function word, and lists whose words the text keeps using ("iron, zinc and
- * selenium" in a text about iron and zinc).
+ * Lists of three built the same way, marked from two in a text (Feature 062):
+ * items that start alike ("every rope, every sail and every bolt"; articles count
+ * as alike), a question word each ("what…, where… or which…"), or single words
+ * ("cold, wet and wonderful"). Left alone, because they're facts, not rhythm:
+ * lists of examples ("such as…"), single-word lists with a short or function word,
+ * and lists whose words the text keeps using ("iron, zinc and selenium" in a text
+ * about iron and zinc).
  */
 function triads(blocks: Block[], lang: WritingLang, marks: Mark[], words: number) {
-	const item = `(\\p{Ll}[${L}'-]*)`;
-	const re = new RegExp(`(?<![${L}])(?<!(?:${EXAMPLES[lang]}) )${item}, ${item},? ${AND[lang]} ${item}(?=\\s*(?:[.,;:!?)…»"”—–]|$))`, 'gu');
+	const piece = `[^,.;:!?()\\n]{1,60}?`;
+	const re = new RegExp(`(${piece}), (${piece}),? ${AND[lang]} (${piece})(?=\\s*(?:[.,;:!?)…»"”—–]|$))`, 'gu');
 	const all = blocks.map((b) => norm(b.text).toLowerCase()).join('\n');
 	const uses = (w: string) => all.match(new RegExp(`(?<![${L}])${w}(?![${L}])`, 'gu'))?.length ?? 0;
+	const wordsOf = (t: string) => t.trim().split(/\s+/).filter(Boolean);
 	const found: Mark[] = [];
 	blocks.forEach((b, i) => {
-		for (const m of norm(b.text).matchAll(re)) {
-			const items = [m[1], m[2], m[3]];
-			if (items.some((w) => [...w].length < 3 || STOP[lang].includes(w) || SHORT[lang].includes(w) || VERB[lang]?.test(w))) continue;
-			if (items.filter((w) => uses(w) > 1).length >= 2) continue;
-			found.push({
-				block: i,
-				from: m.index!,
-				to: m.index! + m[0].length,
-				rule: 'triad'
-			});
+		const text = norm(b.text);
+		for (const m of text.matchAll(re)) {
+			const second = wordsOf(m[2]);
+			const third = wordsOf(m[3]);
+			if (second.length > 8 || third.length > 8) continue;
+			const before = wordsOf(m[1]);
+			const at = m.index! + m[0].indexOf(m[1]);
+			// the first item starts where its head word does, else it's the last word before the comma
+			const head = kind(lang, second[0]);
+			const k = head && kind(lang, third[0]) === head ? before.map((w) => kind(lang, w)).lastIndexOf(head) : -1;
+			let from: number;
+			if (k >= 0 && before.length - k <= 8) {
+				const skip = before.slice(0, k).join(' ');
+				from = at + (skip ? m[1].indexOf(before[k], m[1].indexOf(skip) + skip.length) : m[1].indexOf(before[k]));
+			} else {
+				const items = [before.at(-1) ?? '', second.join(' '), third.join(' ')];
+				if (second.length > 1 || third.length > 1 || before.length === 0) continue;
+				if (items.some((w) => !/^\p{Ll}/u.test(w) || [...w].length < 3 || STOP[lang].includes(w) || SHORT[lang].includes(w) || VERB[lang]?.test(w))) continue;
+				if (items.filter((w) => uses(w.toLowerCase()) > 1).length >= 2) continue;
+				from = at + m[1].lastIndexOf(items[0]);
+			}
+			if (new RegExp(`(?:${EXAMPLES[lang]})\\s*$`, 'iu').test(text.slice(0, from))) continue;
+			found.push({ block: i, from, to: m.index! + m[0].length, rule: 'triad' });
 		}
 	});
-	if (found.length >= 3 && (found.length * 1000) / Math.max(1, words) >= TRIAD_RATE) marks.push(...found);
+	if (found.length >= TRIAD_MIN && words > 0) marks.push(...found);
 }
+/** How a list item starts, when that makes items alike: an article, a question word, or its first four letters */
+function kind(lang: WritingLang, word: string | undefined): string | null {
+	if (!word) return null;
+	const w = word.toLowerCase().replace(/^[¿¡"“„«(]+/, '');
+	if (ARTICLES[lang].includes(w)) return 'article';
+	if (QUESTION[lang].includes(w)) return 'question';
+	if (!/^\p{L}/u.test(w)) return null;
+	return [...w].slice(0, 4).join('');
+}
+const ARTICLES: Record<WritingLang, string[]> = {
+	es: 'el la los las un una unos unas'.split(' '),
+	en: 'a an the'.split(' '),
+	de: 'der die das den dem des ein eine einen einem einer'.split(' ')
+};
+const QUESTION: Record<WritingLang, string[]> = {
+	es: 'qué que dónde cuál cuáles cómo cuándo quién quiénes por'.split(' '),
+	en: 'what where which who when why how'.split(' '),
+	de: 'was wo welche welcher welches wie wann wer warum'.split(' ')
+};
+export let TRIAD_MIN = 2;
 /** Words too small to make a list of three, besides the `STOP` words */
 const SHORT: Record<WritingLang, string[]> = {
 	es: 'sí no más menos otro otra otros otras algo nada mucho poco bien mal'.split(' '),
@@ -213,7 +250,6 @@ const SHORT: Record<WritingLang, string[]> = {
 const VERB: Partial<Record<WritingLang, RegExp>> = {
 	es: /^(?:\p{L}*[áéíó]\p{L}*(?:lo|la|los|las|le|les|me|te|se|nos)|(?:pon|haz|di|ten|sal|ven|ve)(?:lo|la|los|las|le|les|me|te|se|nos))$/u
 };
-export let TRIAD_RATE = 3;
 const EXAMPLES: Record<WritingLang, string> = {
 	es: 'como|incluidos?|entre ellos',
 	en: 'such as|like|including|e\\.g\\.',
@@ -257,6 +293,39 @@ function sameLength(paragraphs: Para[], marks: Mark[]) {
 	}
 }
 export let SAME_LENGTH_CV = 0.25;
+
+/**
+ * Feature 062: most paragraphs end on a short line ("We know."). Marked from three
+ * such paragraphs that are at least half of those with two or more sentences.
+ * Web addresses split into "sentences" and lines repeated word for word don't count.
+ */
+function punchlines(paragraphs: Para[], marks: Mark[]) {
+	const endings = paragraphs.map((p) => ({ p, list: sentences(p.text) })).filter((e) => e.list.length >= 2);
+	const short = endings.filter(({ list }) => {
+		const last = list[list.length - 1];
+		return last.words >= 2 && last.words <= 6 && !/[/@]/.test(last.text);
+	});
+	const lines = short.map(({ list }) => list[list.length - 1].text);
+	if (new Set(lines).size < 3 || short.length * 2 < endings.length) return;
+	for (const { p, list } of short) {
+		const last = list[list.length - 1];
+		if (lines.filter((l) => l === last.text).length > 1) continue;
+		marks.push({ block: p.i, from: last.from, to: last.to, rule: 'punchline' });
+	}
+}
+
+/** Feature 062: six or more paragraphs, all of two to four sentences and of about the same length */
+function evenParagraphs(paragraphs: Para[], marks: Mark[]) {
+	if (paragraphs.length < 6) return;
+	const shapes = paragraphs.map((p) => ({ n: sentences(p.text).length, words: countWords(p.text) }));
+	if (shapes.some((s) => s.n < 2 || s.n > 4)) return;
+	const mean = shapes.reduce((a, s) => a + s.words, 0) / shapes.length;
+	const sd = Math.sqrt(shapes.reduce((a, s) => a + (s.words - mean) ** 2, 0) / shapes.length);
+	if (sd / mean >= EVEN_CV) return;
+	const first = sentences(paragraphs[0].text)[0];
+	marks.push({ block: paragraphs[0].i, from: first.from, to: first.to, rule: 'even-paragraphs' });
+}
+export let EVEN_CV = 0.45;
 
 /** A long paragraph without a number, a name, a date, a quotation or a link */
 function concrete(paragraphs: Para[], lang: WritingLang, marks: Mark[]) {
@@ -307,7 +376,7 @@ export let ENDING_SHARE = 0.6;
 
 /** Tuning, for the calibration script only */
 export function tune(t: { sameLengthCv?: number; concreteWords?: number; endingShare?: number; triadRate?: number }) {
-	if (t.triadRate !== undefined) TRIAD_RATE = t.triadRate;
+	if (t.triadRate !== undefined) TRIAD_MIN = t.triadRate;
 	if (t.sameLengthCv !== undefined) SAME_LENGTH_CV = t.sameLengthCv;
 	if (t.concreteWords !== undefined) CONCRETE_WORDS = t.concreteWords;
 	if (t.endingShare !== undefined) ENDING_SHARE = t.endingShare;

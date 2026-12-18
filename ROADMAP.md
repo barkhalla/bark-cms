@@ -77,6 +77,10 @@ Done 2026-12-11: eldestape's 18 files, saved from the editor with and without Ja
 
 A list whose items say when they apply ("when it rains, go inside"; opening hours with holiday exceptions) takes `look: rules` and `when: [fields]`: every row shows its conditions, a row the ones above always come before says it never applies, and a table shows which item applies in each case. `falls_through` names items the site may pass over. It changes what the editor sees, never the file; Bark doesn't run the rules. `bark check` notes rules that never apply, and Settings → Experimental → Rules lists names the lists that use it. Tried first on The Runic Edda's villager routines (2026-12-18). Later: "every item that applies", conditions that aren't choices, setting it in Settings. See `specs/061-rules-look/`.
 
+### 062 · More writing patterns, and lists of three that show up
+
+Manuel showed writing patterns to people (2026-12-18) and couldn't make "Three in a row" mark anything: it only took lists of single words, from three of them, and marked nothing in the 99 test texts. Lists of three now mean lists built the same way ("every page, every link and every image", "what…, where… or which…", single words), from two in a text. Sentences that announce the next one ("What happened is simple", "Here's how…") join Signpost. Two new patterns: **Punchline endings** (most paragraphs end on a short line) and **Even paragraphs** (six or more of the same shape). Settings says when a pattern needs more than one place. From a reviewer's list; left out: very short sentences, mirrored pairs and missing contractions (they marked careful posts), a personified joke and a closing callback (they need judgement, not counting). No AI service. See `specs/062-writing-rhythm/`.
+
 ## 0.5.1
 
 ### 060 · The install step can't be missed

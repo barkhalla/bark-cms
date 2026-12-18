@@ -15,7 +15,9 @@ export const RULE_IDS = [
 	'closer',
 	'triad',
 	'question-answer',
+	'punchline',
 	'same-length',
+	'even-paragraphs',
 	'nothing-concrete',
 	'ending-repeats',
 	'own'
@@ -23,7 +25,7 @@ export const RULE_IDS = [
 export type RuleId = (typeof RULE_IDS)[number];
 
 /** What the writer reads: a short name and one tip, in the content's language */
-export const TEXTS: Record<WritingLang, Record<RuleId, { name: string; tip: string }>> = {
+export const TEXTS: Record<WritingLang, Record<RuleId, { name: string; tip: string; when?: string }>> = {
 	es: {
 		'not-x-but-y': {
 			name: '«No es X, sino Y»',
@@ -49,11 +51,13 @@ export const TEXTS: Record<WritingLang, Record<RuleId, { name: string; tip: stri
 			name: 'Cierre de resumen',
 			tip: 'Termina con el dato más fuerte, no con un resumen.'
 		},
-		triad: { name: 'Tres seguidos', tip: 'Quédate con el que importa.' },
+		triad: { name: 'Listas de tres', tip: 'Deja alguna en dos, o en un solo ejemplo concreto.', when: 'Desde dos listas en un texto' },
 		'question-answer': {
 			name: 'Pregunta y respuesta',
 			tip: 'Di la respuesta.'
 		},
+		punchline: { name: 'Remate al final', tip: 'Quédate con uno o dos; deja que los otros párrafos terminen sin más.', when: 'Desde tres párrafos' },
+		'even-paragraphs': { name: 'Párrafos iguales', tip: 'Deja que uno se alargue y que otro sea una sola línea.', when: 'Desde seis párrafos' },
 		'same-length': {
 			name: 'Frases del mismo largo',
 			tip: 'Varía el ritmo: una corta, luego una larga.'
@@ -93,11 +97,13 @@ export const TEXTS: Record<WritingLang, Record<RuleId, { name: string; tip: stri
 			name: 'Summary closer',
 			tip: 'End on the strongest fact, not a recap.'
 		},
-		triad: { name: 'Three in a row', tip: 'Keep the one that matters.' },
+		triad: { name: 'Lists of three', tip: 'Make some of them two, or one specific example.', when: 'From two lists in one text' },
 		'question-answer': {
 			name: 'Question, then its answer',
 			tip: 'State the answer.'
 		},
+		punchline: { name: 'Punchline endings', tip: 'Keep the best one or two; let the other paragraphs just end.', when: 'From three paragraphs' },
+		'even-paragraphs': { name: 'Even paragraphs', tip: 'Let one run long and make another a single line.', when: 'From six paragraphs' },
 		'same-length': {
 			name: 'Same-length sentences',
 			tip: 'Vary the rhythm: a short one, then a long one.'
@@ -137,14 +143,13 @@ export const TEXTS: Record<WritingLang, Record<RuleId, { name: string; tip: stri
 			name: 'Zusammenfassung am Ende',
 			tip: 'Ende mit der stärksten Tatsache, nicht mit einer Wiederholung.'
 		},
-		triad: {
-			name: 'Drei in einer Reihe',
-			tip: 'Behalte das, worauf es ankommt.'
-		},
+		triad: { name: 'Dreierlisten', tip: 'Mach manche zu zweien, oder zu einem einzigen Beispiel.', when: 'Ab zwei Listen in einem Text' },
 		'question-answer': {
 			name: 'Frage, dann die Antwort',
 			tip: 'Sag die Antwort.'
 		},
+		punchline: { name: 'Pointe am Absatzende', tip: 'Behalte die besten ein, zwei; lass die anderen Absätze einfach enden.', when: 'Ab drei Absätzen' },
+		'even-paragraphs': { name: 'Gleich lange Absätze', tip: 'Lass einen lang werden und einen anderen nur eine Zeile.', when: 'Ab sechs Absätzen' },
 		'same-length': {
 			name: 'Sätze gleicher Länge',
 			tip: 'Wechsle den Rhythmus: ein kurzer, dann ein langer.'
@@ -182,7 +187,14 @@ export const PHRASES: Record<WritingLang, PhraseRules> = {
 			'es importante (?:señalar|destacar|recordar|tener en cuenta|mencionar|subrayar|entender)',
 			'vale la pena (?:mencionar|destacar|señalar|recordar)',
 			'es fundamental (?:entender|comprender|recordar)',
-			'no hay que olvidar que'
+			'no hay que olvidar que',
+			// Feature 062: sentences that announce the next one
+			'lo que (?:pasó|ocurrió|sucedió) es (?:sencillo|simple|esto)',
+			'esto es lo que (?:pasó|ocurrió)',
+			'la respuesta corta es',
+			'(?:te lo|os lo|se lo) explico',
+			'déjame (?:explicar|contar)(?:te|lo|telo)?',
+			'he aquí'
 		],
 		inflated: [
 			'juegan? un papel (?:crucial|clave|fundamental|esencial|vital|determinante)',
@@ -217,7 +229,13 @@ export const PHRASES: Record<WritingLang, PhraseRules> = {
 			'notably,',
 			'importantly,',
 			"let's dive in",
-			"let's explore"
+			"let's explore",
+			// Feature 062: sentences that announce the next one
+			"here(?:'s| is) (?:how|what|why|the thing)",
+			'what happened is (?:simple|this)',
+			'the (?:short|simple) (?:answer|version) is',
+			'let me explain',
+			"if this is the first (?:you(?:'ve| have)? heard|you hear) of (?:it|this)"
 		],
 		inflated: [
 			'play(?:s|ed|ing)? an? (?:crucial|pivotal|key|vital|significant|central) role',
@@ -242,7 +260,12 @@ export const PHRASES: Record<WritingLang, PhraseRules> = {
 			'es (?:sei|ist) darauf hin(?:zuweisen|gewiesen)',
 			'grundsätzlich gilt',
 			'es lohnt sich,? (?:zu erwähnen|einen blick)',
-			'nicht zu vergessen'
+			'nicht zu vergessen',
+			// Feature 062: sentences that announce the next one
+			'was (?:passiert|geschehen) ist, ist (?:schnell erzählt|einfach|simpel)',
+			'die kurze antwort (?:lautet|ist)',
+			'lass(?:t)? mich erklären',
+			'hier ist (?:der punkt|warum|wie|was)'
 		],
 		inflated: [
 			'spiel(?:t|en) eine (?:entscheidende|zentrale|wichtige|maßgebliche) rolle',

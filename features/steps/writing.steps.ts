@@ -22,6 +22,11 @@ const marked = () =>
 	}));
 
 When('the text {string} is checked in {string}', (text: string, lang: string) => check(text, lang as WritingLang));
+// Feature 062: several paragraphs
+When('this text is checked in {string}:', (lang: string, text: string) => {
+	blocks = blocksOf(text);
+	result = analyze(blocks, lang as WritingLang);
+});
 When('the text {string} is checked without a language', (text: string) => check(text, null));
 When('the text {string} is checked in {string} with the phrase {string} and the tip {string} and {string} off', (text: string, lang: string, phrase: string, tip: string, off: string) =>
 	check(text, lang as WritingLang, {
