@@ -109,7 +109,20 @@ export interface Field {
 	hardLimit?: boolean;
 	/** image (feature 057): ask for alternative text, or require it; stored as `{ src, alt }` */
 	alt?: true | 'required';
+	/** list (feature 061): `look: rules`, the items say when they apply and the first that does wins */
+	rules?: RulesLook;
 }
+
+/** Feature 061: a list shown as rules */
+export interface RulesLook {
+	/** the items' select fields that are their conditions, in the order they are shown */
+	when: string[];
+	/** field → options: an item with one of them may be passed over, so the next one that applies is named too */
+	fallsThrough?: Record<string, string[]>;
+}
+
+/** Feature 061: more cases than this can't be listed */
+export const MAX_RULE_CASES = 1000;
 
 /** Feature 035: how a kind of section is drawn on its row */
 export const LOOKS = ['hero', 'list', 'text-media', 'grid', 'footer'] as const;
@@ -727,6 +740,11 @@ function parseFields(raw: unknown, owner: string, ctx: Ctx): Field[] {
 				}
 				if (field.min !== undefined && field.max !== undefined && field.min > field.max) throw new ConfigError(`${where}: min is more than max`);
 			}
+			// Feature 061
+			if (type === 'list') {
+				const rules = readRules(f, field, where);
+				if (rules) field.rules = rules;
+			}
 			if (f.hint !== undefined && f.hint !== null) field.hint = ctx.text(f.hint, where, 'hint');
 			if (f.translate !== undefined) {
 				if (typeof f.translate !== 'boolean') throw new ConfigError(`${where}: translate must be true or false`);
@@ -735,6 +753,45 @@ function parseFields(raw: unknown, owner: string, ctx: Ctx): Field[] {
 			if (f.default !== undefined) field.default = checkDefault(field, f.default, where);
 			return field;
 		});
+}
+
+/** Feature 061: `look: rules` with `when` and `falls_through`, checked against the list's own fields */
+function readRules(f: Record<string, unknown>, field: Field, where: string): RulesLook | undefined {
+	if (f.look === undefined || f.look === null) {
+		if (f.when !== undefined || f.falls_through !== undefined) throw new ConfigError(`${where}: when and falls_through are for look: rules`);
+		return undefined;
+	}
+	if (f.look !== 'rules') throw new ConfigError(`${where}: the only look for a list is rules`);
+	if (!field.fields || field.single) throw new ConfigError(`${where}: look: rules is for a list with fields`);
+	const names = Array.isArray(f.when) ? f.when.map(String) : [];
+	if (!names.length) throw new ConfigError(`${where}: look: rules needs when, e.g. when: [season, weather]`);
+	if (names.length > 4) throw new ConfigError(`${where}: when takes at most 4 fields`);
+	let cases = 1;
+	for (const [i, name] of names.entries()) {
+		const condition = field.fields.find((x) => x.name === name);
+		if (!condition) throw new ConfigError(`${where}: when names "${name}", which isn't a field of its items`);
+		if (condition.type !== 'select') throw new ConfigError(`${where}: when names "${name}", which isn't a choice (type: select)`);
+		if (names.indexOf(name) !== i) throw new ConfigError(`${where}: when names "${name}" twice`);
+		cases *= condition.options!.length;
+	}
+	if (cases > MAX_RULE_CASES) throw new ConfigError(`${where}: when makes ${cases} cases; the most is ${MAX_RULE_CASES}`);
+	const rules: RulesLook = { when: names };
+	if (f.falls_through !== undefined && f.falls_through !== null) {
+		const map = typeof f.falls_through === 'object' && !Array.isArray(f.falls_through) ? Object.entries(f.falls_through as Record<string, unknown>) : [];
+		if (!map.length) throw new ConfigError(`${where}: falls_through takes a field and its options, e.g. falls_through: { state: [maybe] }`);
+		rules.fallsThrough = {};
+		for (const [name, raw] of map) {
+			const choice = field.fields.find((x) => x.name === name);
+			if (!choice || choice.type !== 'select' || choice.multiple) {
+				throw new ConfigError(`${where}: falls_through names "${name}", which isn't a choice of one (type: select, without multiple)`);
+			}
+			const values = (Array.isArray(raw) ? raw : [raw]).map(String);
+			const unknown = values.find((v) => !choice.options!.includes(v));
+			if (!values.length || unknown !== undefined) throw new ConfigError(`${where}: falls_through: "${unknown ?? ''}" isn't an option of "${name}"`);
+			rules.fallsThrough[name] = values;
+		}
+	}
+	return rules;
 }
 
 const DATE_VALUE = /^\d{4}-\d{2}-\d{2}$/;

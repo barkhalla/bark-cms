@@ -7,6 +7,8 @@ import { entryFiles, hasBody, parseEntry } from './entries';
 import { parse as parseText, roundTrip } from '../../richtext/markdown';
 import { MediaLibrary } from './media';
 import { parsePage } from './store';
+import { rulesView } from '../../rules.ts';
+import { toValues, type Item } from '../../structures.ts';
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const isObject = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
@@ -101,6 +103,13 @@ export async function checkContent(files: Files, options: { strict?: boolean } =
 					const child = field.fields![0];
 					value.forEach((v, i) => checkFields([{ ...child, label: `${name} ${i + 1}` }], { [child.name]: v }, undefined, where));
 					continue;
+				}
+				// Feature 061: a rule the ones above always come before
+				if (field.rules) {
+					const items = toValues([field], { [field.name]: value })[field.name] as Item[];
+					for (const row of rulesView(field, items).rows) {
+						if (row.never) notes.push(`${where}: ${name} ${row.n} never applies: the ones above always come first`);
+					}
 				}
 				value.forEach((item, i) => {
 					const at = `${name} ${i + 1}`;
