@@ -45,6 +45,7 @@
 - **A list you can scan.** Miniatures, badges such as "Draft", and filters that stay chosen while you work.
 - **More than one language.** Pages and posts can hold their text in several languages, side by side, with what isn't translated yet marked. Arabic, Hebrew and Persian are typed right to left, Bark's own interface speaks English, German and Spanish, and the labels in `bark.config.yml` can be written in each language.
 - **Writing patterns (experimental).** Bark can underline the phrases readers skim past ("In today's world…", «no es X, sino Y») in English, Spanish and German, with a tip for each. It runs in the browser, with no AI service, and never changes what's saved.
+- **Rules lists (experimental).** A list whose items say when they apply, such as opening hours with exceptions, shows its conditions on every row, warns about a row that can never apply, and draws a table of what applies in each case. The file stays the same.
 - **Made for teams.** Bark shows who else is editing an entry, and a save that would overwrite someone else's says who saved in between.
 - **Works without JavaScript, and on a phone.** Every form is a plain HTML form; JavaScript only adds comfort. Light and dark themes follow the computer.
 - **Live reload for your site.** Tick one box in Settings, and open pages reload once the deploy with an editor's change is live.
