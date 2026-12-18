@@ -7,14 +7,21 @@ import type { Actions, PageServerLoad } from './$types';
 export const load: PageServerLoad = async ({ url, locals }) => {
 	const store = getStore(locals);
 	const { media } = await store.config();
-	if (!media) return { media: null, files: [], canRemove: false, removing: null };
+	if (!media) return { media: null, files: [], canRemove: false, removing: null, preview: null };
 
 	const files = await (await store.media()).list();
 	const canRemove = !!locals.user && can(locals.user.role, 'settings');
 	// The confirm dialog's open state lives in the URL (feature 007)
 	const remove = url.searchParams.get('remove');
 	const removing = canRemove ? (files.find((f) => f.name === remove) ?? null) : null;
+	// Feature 063: the file whose preview is open, and its neighbours in the list
+	const at = files.findIndex((f) => f.name === url.searchParams.get('file'));
+	const preview =
+		at < 0
+			? null
+			: { file: files[at], position: at + 1, previous: files[at - 1]?.name ?? null, next: files[at + 1]?.name ?? null };
 	return {
+		preview,
 		media,
 		files,
 		canRemove,
