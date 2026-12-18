@@ -2,7 +2,7 @@
 // Settings overview show them in. Feature 029: names are keys of the interface texts.
 import type { Key } from './ui/index.ts';
 
-export type SettingsPage = 'collections' | 'lists' | 'media' | 'appearance' | 'writing' | 'publishing' | 'raw';
+export type SettingsPage = 'collections' | 'lists' | 'media' | 'appearance' | 'writing' | 'rules' | 'publishing' | 'raw';
 
 export const SETTINGS_MENU: { group: Key; pages: { page: SettingsPage; label: Key }[] }[] = [
 	{
@@ -22,5 +22,10 @@ export const SETTINGS_MENU: { group: Key; pages: { page: SettingsPage; label: Ke
 	},
 	{ group: 'settings.group.advanced', pages: [{ page: 'raw', label: 'settings.raw' }] },
 	// Feature 045: features whose behaviour may still change between patch releases
-	{ group: 'settings.group.experimental', pages: [{ page: 'writing', label: 'settings.writing' }] }
+	{ group: 'settings.group.experimental', pages: [
+			{ page: 'writing', label: 'settings.writing' },
+			// Feature 061
+			{ page: 'rules', label: 'settings.rules' }
+		]
+	}
 ];

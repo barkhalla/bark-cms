@@ -2,7 +2,7 @@
 // applies; the first that applies wins. Shared by the server (the entry page
 // without JavaScript, `bark check`) and the browser (following the form).
 // Bark never runs the rules for the site: this only shows what the list says.
-import type { Field } from './server/cms/config.ts';
+import type { Collection, Field } from './server/cms/config.ts';
 import { fieldsOfItem, summaryOf, type Item, type Value } from './structures.ts';
 
 export interface Choice {
@@ -119,4 +119,13 @@ export function rulesView(field: Field, items: Item[]): RulesView {
 		};
 	}
 	return { rows, table };
+}
+
+/** FR-6113: every list with `look: rules`, top-level or inside a group, an item or a page. */
+export function rulesLists(collections: Collection[]): { collection: Collection; page?: string; field: Field; when: Field[] }[] {
+	const inFields = (fields: Field[]): Field[] => fields.flatMap((f) => [...(f.rules ? [f] : []), ...inFields(f.fields ?? []), ...(f.types ?? []).flatMap((t) => inFields(t.fields))]);
+	return collections.flatMap((collection) => [
+		...inFields(collection.fields).map((field) => ({ collection, field, when: conditionFields(field) })),
+		...(collection.pages ?? []).flatMap((p) => inFields(p.fields).map((field) => ({ collection, page: p.label, field, when: conditionFields(field) })))
+	]);
 }
