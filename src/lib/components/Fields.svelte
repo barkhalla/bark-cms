@@ -26,6 +26,8 @@
 	import MediaField from './MediaField.svelte';
 	import BlockLook from './BlockLook.svelte';
 	import SearchGroup from './SearchGroup.svelte';
+	import RulesTable from './RulesTable.svelte';
+	import { rulesView, type RulesView } from '#lib/rules.ts';
 	import type { Field } from '#lib/server/cms/config.ts';
 	import { resolve } from '$app/paths';
 	import type { PinnedPage } from '#lib/server/cms/config.ts';
@@ -90,6 +92,29 @@
 					? t('limit.saysShort', { field: field.label, min: field.minLength! })
 					: t('limit.saysFits', { field: field.label });
 		}
+	}
+
+	// Feature 061: a rules list follows the form. The inputs of a list aren't bound,
+	// so once something changed the view is read from them (by name, as the server would).
+	let rulesTick = $state(0);
+	/** the rule the pointer or the focus is in: its cells in the table are marked */
+	let hot = $state<{ path: string; n: number } | null>(null);
+
+	function typedItem(field: Field, name: string, item: Item): Item {
+		const out = { ...item } as Item;
+		for (const f of fieldsOfItem(field)) {
+			const inputs = [...document.getElementsByName(`${name}.${item[KEY]}.${f.name}`)] as (HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement)[];
+			if (!inputs.length) continue; // an item added a moment ago: its values are the ones it started with
+			if (f.type === 'select' && f.multiple) out[f.name] = inputs.filter((i) => (i as HTMLInputElement).checked).map((i) => i.value);
+			else if (f.type === 'select' || f.type === 'string' || f.type === 'text' || f.type === 'number') out[f.name] = inputs[0].value;
+		}
+		return out;
+	}
+
+	function rulesOf(field: Field, name: string, items: Item[]): RulesView | null {
+		if (!field.rules) return null;
+		// rulesTick is read so a change in the form draws the view again
+		return rulesView(field, rulesTick > 0 ? items.map((item) => typedItem(field, name, item)) : items);
 	}
 
 	/** Feature 026: a color picked, shown as its code */
@@ -335,7 +360,8 @@
 {#snippet list(field: Field, name: string, id: string, describedby: string | undefined)}
 	{@const items = (values[field.name] as Item[]) ?? []}
 	{@const one = field.labelSingular ?? t('list.item')}
-	<fieldset class="items" aria-describedby={describedby}>
+	{@const rules = rulesOf(field, name, items)}
+	<fieldset class="items" class:rules={rules} aria-describedby={describedby} onchange={field.rules ? () => rulesTick++ : undefined} oninput={field.rules ? () => rulesTick++ : undefined}>
 		<legend>
 			{field.label}{#if field.required}{@render required()}{/if}
 			<span class="count">{items.length}</span>
@@ -349,7 +375,8 @@
 					{@const type = field.types?.find((t) => t.name === item.type)}
 					{@const itemFields = fieldsOfItem(field, item.type)}
 					{@const eye = itemFields.find((f) => isEye(field, f))}
-					{@const summary = summaryOf(field, item, i)}
+					{@const rule = rules?.rows[i]}
+					{@const summary = rule?.summary ?? summaryOf(field, item, i)}
 					<li
 						class="item"
 						class:over={over === item[KEY] && dragging?.key !== item[KEY]}
@@ -358,6 +385,11 @@
 						ondragover={(e) => dragOver(e, name, item[KEY])}
 						ondragleave={() => (over = null)}
 						ondrop={(e) => drop(e, name, item[KEY])}
+						onmouseenter={rule ? () => (hot = { path: name, n: rule.n }) : undefined}
+						onmouseleave={rule ? () => (hot = null) : undefined}
+						onfocusin={rule ? () => (hot = { path: name, n: rule.n }) : undefined}
+						onfocusout={rule ? () => (hot = null) : undefined}
+						data-rule={rule?.n}
 					>
 						<input type="hidden" {name} value={item[KEY]} />
 						{#if field.types}<input type="hidden" name="{at}.type" value={item.type ?? ''} />{/if}
@@ -381,7 +413,16 @@
 								{#if drawn(field)}<BlockLook look={type?.look ?? null} />{/if}
 								<span class="summary-text">
 									{#if type}<span class="kind">{type.label}</span>{/if}
+									{#if rule}
+										<!-- Feature 061: the rule's number and its conditions, before what it does -->
+										<span class="rule-n">{rule.n}</span>
+										<span class="when">
+											{#each rule.conditions as c (c.name)}{#each c.values as v (v.value)}<span class="cond">{v.label}</span>{/each}{:else}<span class="cond any">{t('rules.always')}</span>{/each}
+										</span>
+										<span class="arrow" aria-hidden="true">→</span>
+									{/if}
 									<span class="line">{summary}</span>
+									{#if rule?.never}<span class="never" data-never>{t('rules.never')}</span>{/if}
 								</span>
 							</summary>
 							<div class="item-body">
@@ -442,6 +483,7 @@
 				<button class="button quiet" type="submit" name="__op" value="add|{name}" formnovalidate>+ {t('list.add', { one })}<span class="visually-hidden"> ({field.label})</span></button>
 			{/if}
 		</div>{/if}
+		{#if rules?.table}<RulesTable view={rules} {id} hot={hot?.path === name ? hot.n : null} />{/if}
 	</fieldset>
 {/snippet}
 
@@ -939,6 +981,66 @@
 		min-width: 0;
 	}
 
+	/* Feature 061: a rule's number and conditions on its row; what it does wraps under them when there's no room */
+	.rules .summary-text {
+		flex: 1 1 auto;
+		flex-flow: row wrap;
+		gap: 0.15rem 0.5rem;
+	}
+
+	.rules .line {
+		flex: 1 1 9rem;
+		min-width: 0;
+	}
+
+	.rule-n {
+		flex: none;
+		min-width: 1ch;
+		font-size: 0.8rem;
+		font-variant-numeric: tabular-nums;
+		color: var(--muted);
+	}
+
+	.when {
+		display: flex;
+		flex: 0 1 auto;
+		flex-wrap: wrap;
+		gap: 0.3rem;
+		min-width: 0;
+	}
+
+	.cond {
+		padding: 0 0.45rem;
+		border: 1px solid currentColor;
+		font-size: 0.8rem;
+		line-height: 1.5;
+		white-space: nowrap;
+	}
+
+	.cond.any {
+		border-style: dashed;
+		font-style: italic;
+		color: var(--muted);
+	}
+
+	.arrow {
+		flex: none;
+		color: var(--muted);
+	}
+
+	.never {
+		flex: 1 0 100%;
+		font-size: 0.85rem;
+		color: var(--error);
+	}
+
+	.never::before {
+		content: '▲';
+		margin-inline-end: 0.4rem;
+		font-size: 0.6rem;
+		vertical-align: 0.1em;
+	}
+
 	.kind {
 		flex: none;
 		font-size: 0.7rem;
@@ -1074,6 +1176,17 @@
 			top: 2.95rem;
 			left: 1.6rem;
 			right: auto;
+		}
+
+		/* Feature 061: a rule can take two lines, so its buttons go above it, not under */
+		.rules summary {
+			height: auto;
+			min-height: 5.2rem;
+			padding: 2.5rem 0.75rem 0.4rem;
+		}
+
+		.rules .item-actions {
+			top: 0.25rem;
 		}
 
 		.pin {
