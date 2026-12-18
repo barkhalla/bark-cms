@@ -92,3 +92,23 @@ Feature: Writing patterns, in the browser
   Scenario: Without JavaScript there are no marks
     When the editor opens "/posts/hello" in the browser
     Then the text has 0 marks
+
+  @F062 @js
+  Scenario: Two lists of three are marked in the editor, with the new tip
+    Given the file "posts/lists.md" contains:
+      """
+      ---
+      title: Lists
+      ---
+      We check every page, every link and every image. Then we fix the title, the summary and the date.
+      """
+    When the editor opens "/posts/lists" in the browser
+    Then the text has 2 marks
+    When they click the mark "every page, every link and every image"
+    Then the tip shows "Lists of three", "Make some of them two, or one specific example." and "1 of 2"
+
+  @F062
+  Scenario: Settings says when a pattern needs more than one place
+    When the editor opens "/settings/writing" in the browser
+    Then the page shows "From two lists in one text"
+    And the page shows "From three paragraphs"

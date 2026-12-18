@@ -82,7 +82,7 @@ Feature: Writing patterns
         - { name: posts, label: Posts, folder: posts, fields: [{ name: title, type: string }] }
       """
     When the editor opens the CMS
-    Then they see the configuration error "writing.off: "same-lenght" is not a pattern. Use not-x-but-y, stock-opener, signpost, inflated, connectors, closer, triad, question-answer, same-length, nothing-concrete, ending-repeats"
+    Then they see the configuration error "writing.off: "same-lenght" is not a pattern. Use not-x-but-y, stock-opener, signpost, inflated, connectors, closer, triad, question-answer, punchline, same-length, even-paragraphs, nothing-concrete, ending-repeats"
 
   Scenario: Settings → Writing patterns writes one block
     Given the configuration file contains:

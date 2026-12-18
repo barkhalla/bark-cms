@@ -140,7 +140,7 @@ Without JavaScript, every `markdown` field is a plain text box.
 
 > **Experimental.** The patterns, their tips and when they fire may change between patch releases while we learn from real texts. The `writing:` settings themselves will keep working.
 
-Bark can underline the phrases readers skim past, such as "It's not X, it's Y", "In today's world…", "Moreover" at the start of every sentence, or lists of three adjectives or ideas that keep coming back, and give a one-line tip for each. Turn it on in Settings → Experimental → Writing patterns, or in the configuration:
+Bark can underline the phrases readers skim past, such as "It's not X, it's Y", "In today's world…", "Moreover" at the start of every sentence, or lists of three built the same way, and give a one-line tip for each. Turn it on in Settings → Experimental → Writing patterns, or in the configuration:
 
 ```yaml
 writing:
@@ -151,6 +151,13 @@ writing:
     - best-in-class
     - { text: easy as pie, tip: Say what makes it easy. }
 ```
+
+Some patterns look at a phrase, and one is enough. Others look at the whole text, so they need more than one place before anything is marked; Settings says which:
+
+- **Lists of three**: lists whose items start alike ("every page, every link and every image"), are each a question ("what you liked, where you got stuck, or which part broke"), or are single words ("cold, wet and wonderful"). From two lists in one text.
+- **Punchline endings**: paragraphs ending on a line of two to six words ("We know."). From three paragraphs, when they are at least half of those with two or more sentences.
+- **Even paragraphs**: six or more paragraphs, every one two to four sentences long and of about the same length.
+- **Same-length sentences**, **Nothing concrete** and **Ending that repeats** measure a paragraph or the whole text too.
 
 Click a mark, or put the cursor in it and press Alt+Enter, to read its tip. **Next ›** goes to the next mark, **Ignore here** hides one, and Esc or typing closes the tip. The **Writing patterns** box beside the text counts the marks per pattern and jumps to each one, and its switch turns the marks off for that writer alone. A page in several languages uses each file's language.
 
