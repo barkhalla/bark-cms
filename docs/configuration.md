@@ -429,6 +429,39 @@ A list whose items are one value each (tags, two colors) takes `field:` instead 
 
 An emptied value is dropped when saving. `min` and `max` work on any list.
 
+### Rules lists
+
+*Experimental: what the editor sees, and its words, may change between releases. `look`, `when` and `falls_through` stay.*
+
+Some lists are rules: each item says when it applies, and your site takes the first one that does. Opening hours with exceptions, which banner a page shows, what a character in a game does at each time of day. `look: rules` shows such a list as rules, and `when` names the items' fields that are their conditions:
+
+```yaml
+- name: hours
+  label: Opening hours
+  label_singular: rule
+  type: list
+  look: rules
+  when: [day, season]
+  summary: "{{fields.hours}}"
+  fields:
+    - { name: day, label: Day, type: select, options: [weekday, saturday, sunday], multiple: true }
+    - { name: season, label: Season, type: select, options: [summer, winter], multiple: true }
+    - { name: hours, label: Hours, type: string, required: true }
+```
+
+- **Every row shows its conditions** before its summary: `2  saturday  summer → 10–14`. An item with nothing chosen in any condition says "always".
+- **A row that can never apply says so**: "Never applies: the ones above always come first." `bark check` notes it too.
+- **A table, What applies when**, names the item that applies in each case, by its number. It is drawn with one or two conditions; with three or four, the rows and warnings are still shown.
+- With JavaScript the rows, warnings and table follow the form as it changes, and pointing at a row marks its cells. Without it they are drawn again after every add, move, duplicate and remove.
+
+What it takes:
+
+- `when`: one to four fields of the items, each a `select` (with its own options or a shared list). In a condition, nothing chosen means "any". Together they can make at most 1,000 cases.
+- `falls_through: { state: [maybe] }`, optional: an item whose `state` is `maybe` may be passed over by your site even when its conditions hold. The table then names the next item after it (`2 → 3`), and such an item never hides the ones below. The field is a `select` with one choice.
+- The list has `fields`, not `types` or `field`.
+
+The look changes what the editor sees, never the file: take `look` and `when` away and it is a plain list again. Bark doesn't run the rules; "the first that applies wins" is how your site has to read them. Settings → Experimental → Rules lists names the lists that use it.
+
 ## Images
 
 ```yaml

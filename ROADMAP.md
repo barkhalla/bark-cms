@@ -71,6 +71,12 @@ Decided 2026-12-11 for eldestape, whose long articles are rewritten in a branch 
 
 Done 2026-12-11: eldestape's 18 files, saved from the editor with and without JavaScript, come back byte for byte, and every text shows fully formatted. A sweep of 4,567 Markdown files (Bark's specs, the brain, every app and game, Unity's package docs) reads back byte for byte; an edited block only ever changes how it's written, never what it says.
 
+## Next
+
+### 061 · Rules lists (experimental)
+
+A list whose items say when they apply ("when it rains, go inside"; opening hours with holiday exceptions) takes `look: rules` and `when: [fields]`: every row shows its conditions, a row the ones above always come before says it never applies, and a table shows which item applies in each case. `falls_through` names items the site may pass over. It changes what the editor sees, never the file; Bark doesn't run the rules. `bark check` notes rules that never apply, and Settings → Experimental → Rules lists names the lists that use it. Tried first on The Runic Edda's villager routines (2026-12-18). Later: "every item that applies", conditions that aren't choices, setting it in Settings. See `specs/061-rules-look/`.
+
 ## 0.5.1
 
 ### 060 · The install step can't be missed
