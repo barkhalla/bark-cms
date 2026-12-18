@@ -71,6 +71,12 @@ Decided 2026-12-11 for eldestape, whose long articles are rewritten in a branch 
 
 Done 2026-12-11: eldestape's 18 files, saved from the editor with and without JavaScript, come back byte for byte, and every text shows fully formatted. A sweep of 4,567 Markdown files (Bark's specs, the brain, every app and game, Unity's package docs) reads back byte for byte; an edited block only ever changes how it's written, never what it says.
 
+## 0.5.3
+
+### 063 · A preview for files in Media
+
+Manuel (2026-12-18): the pictures on the Media page were small thumbnails, and clicking one did nothing. Of three options mocked up on the real page (a dialog, the row opening in place, a details pane), he chose the dialog. Clicking a file's thumbnail or path opens it large, with its path (Copy path), its size in pixels and bytes, the entries that use it, Open full size, and Remove… when nothing uses it. ‹ › and the arrow keys step through the files; Esc, × and Back close it, and the focus goes back to the file. The open file is in the address (`/media?file=…`), as Remove… is, so it works without JavaScript. On a phone it fills the screen. See `specs/063-media-preview/`.
+
 ## 0.5.2
 
 ### 061 · Rules lists (experimental)
