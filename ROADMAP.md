@@ -71,6 +71,12 @@ Decided 2026-12-11 for eldestape, whose long articles are rewritten in a branch 
 
 Done 2026-12-11: eldestape's 18 files, saved from the editor with and without JavaScript, come back byte for byte, and every text shows fully formatted. A sweep of 4,567 Markdown files (Bark's specs, the brain, every app and game, Unity's package docs) reads back byte for byte; an edited block only ever changes how it's written, never what it says.
 
+## Next
+
+### 064 · The details column always stays
+
+Manuel (2026-12-21), editing eldestape's long articles: with writing patterns the right column was taller than the window, so under 036's rule it scrolled away with the text. Now it always stays under the top bar, capped to the window, and a taller one scrolls on its own without moving the page. One column (narrow editors) is unchanged. See `specs/064-details-scroll/`.
+
 ## 0.5.3
 
 ### 063 · A preview for files in Media

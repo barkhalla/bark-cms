@@ -8,13 +8,21 @@ When('they scroll to the end of the page', async function (this: BarkWorld) {
 	await this.page!.waitForTimeout(150);
 });
 
-/** whole and not under the top bar */
+/** whole, not under the top bar, and (feature 064) not scrolled out of the details column */
 const inView = (target: Locator) =>
 	target.evaluate((el) => {
 		const r = el.getBoundingClientRect();
 		const bar = document.querySelector('[data-bar]')?.getBoundingClientRect().bottom ?? 0;
-		return r.top >= bar && r.bottom <= window.innerHeight;
+		const box = el.closest('[data-side]')?.getBoundingClientRect();
+		const top = Math.max(bar, box?.top ?? 0);
+		const bottom = Math.min(window.innerHeight, box?.bottom ?? Infinity);
+		return r.top >= top - 1 && r.bottom <= bottom + 1;
 	});
+
+When('they scroll the details column to its end', async function (this: BarkWorld) {
+	await this.page!.locator('[data-side]').evaluate((el) => el.scrollTo(0, el.scrollHeight));
+	await this.page!.waitForTimeout(150);
+});
 
 const field = (w: BarkWorld, label: string) => w.page!.getByLabel(label, { exact: true });
 const button = (w: BarkWorld, name: string) => w.page!.getByRole('button', { name, exact: true });
