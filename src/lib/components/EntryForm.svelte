@@ -107,8 +107,7 @@
 	const writingState = writing ? new WritingState(writing.config, writing.file, translation?.locales.map((l) => l.code) ?? []) : null;
 	setWriting(writingState);
 
-	// The column stays in view while the fields scroll, but only when all of it fits
-	// under the top bar: a taller one would hide its end until the end of the form.
+	// The column stays in view while the fields scroll; a taller one scrolls on its own (feature 064)
 	let sideEl: HTMLElement | undefined = $state();
 	let stuck = $state(false);
 	$effect(() => {
@@ -118,10 +117,9 @@
 		const measure = () => {
 			const bar = document.querySelector<HTMLElement>('[data-bar]')?.offsetHeight ?? 0;
 			const top = bar + 24;
-			// at the end of the page the column can go no lower than the grid's end
-			const below = document.documentElement.scrollHeight - (grid.getBoundingClientRect().bottom + window.scrollY);
 			el.style.setProperty('--side-top', `${top}px`);
-			stuck = top + el.offsetHeight + Math.max(below, 24) <= window.innerHeight;
+			el.style.setProperty('--side-max', `${window.innerHeight - top - 24}px`);
+			stuck = true;
 		};
 		const watch = new ResizeObserver(measure);
 		watch.observe(el);

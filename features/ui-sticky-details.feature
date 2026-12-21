@@ -61,14 +61,17 @@ Feature: The details column stays in view while the fields scroll
     And the "Date" field is in view
     And the "Delete entry" button is in view
 
-  @US1 @js
-  Scenario: A column taller than the window scrolls with the page
+  @US1 @js @F064
+  Scenario: A column taller than the window stays too, and scrolls on its own
     Given the browser is 1280 by 600 px
     And the editor opens "/notes/moin" in the browser
     When they scroll to the end of the page
-    Then the details column does not stay
+    Then the details column stays
+    And the "Date" field is in view
+    And the "Delete entry" button is not in view
+    When they scroll the details column to its end
+    Then the "Delete entry" button is in view
     And the "Date" field is not in view
-    And the "Delete entry" button is in view
 
   @US1 @js
   Scenario: Below the editor's two columns nothing stays
