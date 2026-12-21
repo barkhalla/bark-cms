@@ -192,12 +192,14 @@ export const actions: Actions = {
 		// Feature 059: "only" one language of an entry in several, else every language
 		const only = String(form.get('only') ?? '');
 		const one = /^[A-Za-z0-9-]+$/.test(only) ? only : undefined;
+		// Feature 065: the notice on the list names the entry by its title
+		const title = (await getStore(locals).get(params.collection, params.slug))?.title ?? params.slug;
 		if (!(await getStore(locals).remove(params.collection, params.slug, one))) {
 			error(404, 'Entry not found');
 		}
 		if (one) redirect(303, `${resolve('/[collection]/[slug]', { collection: params.collection, slug: encodeURIComponent(params.slug) })}?deleted=${encodeURIComponent(one)}`);
 		if (locals.user?.token) await leave(params.collection, params.slug, locals.user.login, presenceBucket(locals));
-		redirect(303, `${resolve('/[collection]', { collection: params.collection })}?deleted=${encodeURIComponent(params.slug)}`);
+		redirect(303, `${resolve('/[collection]', { collection: params.collection })}?deleted=${encodeURIComponent(title)}`);
 	}
 };
 

@@ -83,6 +83,9 @@ export const load: PageServerLoad = async ({ params, url, cookies, locals, paren
 		show: current?.key ?? null,
 		// Feature 018 (FR-1805): who else has which entry open
 		editing: locals.user?.token ? await editingIn(collection.name, locals.user.login, presenceBucket(locals)) : {},
-		deleted: url.searchParams.get('deleted')
+		deleted: url.searchParams.get('deleted'),
+		// Feature 065: Delete… from a row's menu asks first, in a dialog
+		deleting: all.find((e) => !e.error && e.slug === url.searchParams.get('delete')) ?? null,
+		localized: !!collection.localized
 	};
 };
