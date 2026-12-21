@@ -436,6 +436,29 @@
 		padding-inline-start: 1.4rem;
 	}
 
+	/* Feature 066: a picture fits the text box, on its own line; the italic line
+	   right after it is its caption, under it, as sites usually show it */
+	.prose-host :global(.bark-prose img:not(.ProseMirror-separator)) {
+		display: block;
+		max-width: 100%;
+		height: auto;
+	}
+
+	/* the editor puts its own helper image and the line break between them; the break shows no space */
+	.prose-host :global(.bark-prose .ProseMirror-separator:has(+ img[src])),
+	.prose-host :global(.bark-prose img[src] + .ProseMirror-separator),
+	.prose-host :global(.bark-prose img[src] + .ProseMirror-separator + .bark-soft) {
+		display: none;
+	}
+
+	.prose-host :global(.bark-prose img[src] + em),
+	.prose-host :global(.bark-prose img[src] + .ProseMirror-separator + .bark-soft + em) {
+		display: block;
+		margin-top: 0.5rem;
+		font-size: 0.9em;
+		color: var(--muted);
+	}
+
 	.prose-host :global(.bark-footnote) {
 		display: inline-block;
 		margin-inline-start: 0.1em;

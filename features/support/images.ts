@@ -38,6 +38,22 @@ export function png(shade = 0): Buffer {
 	]);
 }
 
+/** Feature 066: a valid PNG of any size, grey, for pictures wider than the editor */
+export function sizedPng(width: number, height: number): Buffer {
+	const header = Buffer.alloc(13);
+	header.writeUInt32BE(width, 0);
+	header.writeUInt32BE(height, 4);
+	header[8] = 8;
+	header[9] = 2;
+	const row = Buffer.concat([Buffer.from([0]), Buffer.alloc(width * 3, 160)]);
+	return Buffer.concat([
+		Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+		chunk('IHDR', header),
+		chunk('IDAT', deflateSync(Buffer.concat(Array.from({ length: height }, () => row)))),
+		chunk('IEND', Buffer.alloc(0))
+	]);
+}
+
 export const isPng = (bytes: Buffer | undefined) =>
 	!!bytes && bytes.subarray(0, 8).equals(png().subarray(0, 8));
 
