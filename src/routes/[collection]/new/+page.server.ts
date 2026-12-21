@@ -30,7 +30,7 @@ export const load: PageServerLoad = async ({ params, url, locals }) => {
 		if (own && typeof values.slug === 'string' && values.slug) values.slug = `${values.slug}-${slugify(suffix)}`;
 		if (withChoices.fields.some((f) => f.name === 'draft' && f.type === 'boolean')) values.draft = true;
 	}
-	return { collection: withChoices, media: await mediaInfo(store), values, writing: writingFor(await store.config(), `${collection.name}/new`),
+	return { collection: withChoices, media: await mediaInfo(store), values, copy: !!original, writing: writingFor(await store.config(), `${collection.name}/new`),
 		content: contentLang(contentLanguageOf((await store.config()).site))
 	};
 };

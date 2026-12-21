@@ -62,6 +62,15 @@ Feature: Duplicate and delete from the list
     And the file "posts/moin-copy.md" has the line "Hello from the north."
     And the file "posts/moin.md" has the line "draft: false"
 
+  @US2 @js @F067
+  Scenario: With JavaScript, the copy can be saved straight away
+    Given the editor opens "/posts" in the browser
+    When they open the actions for "Moin"
+    And they click "Duplicate"
+    Then the "Title" field says "Moin (copy)"
+    When they press "Save"
+    Then the file "posts/moin-copy.md" has the line "title: Moin (copy)"
+
   @US3
   Scenario: Single pages have no actions
     Given the editor opens "/site" in the browser

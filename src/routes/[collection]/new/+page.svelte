@@ -14,7 +14,11 @@
 
 	// Feature 016
 	const save = new SaveState();
-	onMount(() => (save.ready = true));
+	onMount(() => {
+		save.ready = true;
+		// Feature 067: a copy isn't saved yet, so Save is on before anything is typed
+		if (data.copy && !form) save.changed();
+	});
 </script>
 
 <div data-editor>
