@@ -73,6 +73,10 @@ Done 2026-12-11: eldestape's 18 files, saved from the editor with and without Ja
 
 ## Next
 
+### 065 · Duplicate and delete from the list
+
+Manuel (2026-12-21), with eldestape's 18 articles: duplicating one wasn't possible and deleting meant opening it first. Of three options mocked up on the real list (a ⋯ menu, actions always on the row, ticking rows) he chose the menu. Each row ends with ⋯: **Duplicate** opens the new-entry form with a copy, a draft, titled "… (copy)", its `slug` field with "-copy", saved only with Save; **Delete…** asks in the same dialog as Media's Remove…, deletes in every language, and the list then names the entry by its title. It works without JavaScript. See `specs/065-list-actions/`.
+
 ### 064 · The details column always stays
 
 Manuel (2026-12-21), editing eldestape's long articles: with writing patterns the right column was taller than the window, so under 036's rule it scrolled away with the text. Now it always stays under the top bar, capped to the window, and a taller one scrolls on its own without moving the page. One column (narrow editors) is unchanged. See `specs/064-details-scroll/`.

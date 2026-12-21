@@ -1,9 +1,10 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
-	import { onNavigate } from '$app/navigation';
+	import { afterNavigate, onNavigate } from '$app/navigation';
 	import { tick } from 'svelte';
 	import { previewSrc } from '#lib/media.ts';
 	import Avatar from '#lib/components/Avatar.svelte';
+	import ConfirmDialog from '#lib/components/ConfirmDialog.svelte';
 	import { ui } from '#lib/ui/context.ts';
 	import type { PageProps } from './$types';
 
@@ -38,7 +39,25 @@
 	});
 	// Feature 032: past three badges a row shows "+n"
 	const SHOWN = 3;
+
+	// Feature 065: a row's menu (a <details>); one open at a time, Escape or a click elsewhere closes it
+	const entryHref = (slug: string) => resolve('/[collection]/[slug]', { collection: data.collection.name, slug });
+	const closeMenus = (except?: Element | null) =>
+		document.querySelectorAll<HTMLDetailsElement>('details.row-actions[open]').forEach((d) => d !== except && (d.open = false));
+	function outside(event: MouseEvent) {
+		closeMenus((event.target as Element).closest('details.row-actions'));
+	}
+	// a chosen action (Delete… opens a dialog) leaves no menu open behind it
+	afterNavigate(() => closeMenus());
+	function escape(event: KeyboardEvent) {
+		const open = document.querySelector<HTMLDetailsElement>('details.row-actions[open]');
+		if (event.key !== 'Escape' || !open) return;
+		open.open = false;
+		open.querySelector('summary')?.focus();
+	}
 </script>
+
+<svelte:window onclick={outside} onkeydown={escape} />
 
 <div class="head">
 	<h1>{data.collection.label}</h1>
@@ -85,10 +104,29 @@
 					{#if entry.badges}{@render badges(entry.badges, !!src)}{/if}
 					{#if data.editing[entry.slug]}{@render faces(data.editing[entry.slug])}{/if}
 					{#if entry.date}<time class="muted" datetime={entry.date}>{entry.date.replace("T", " ").slice(0, 16)}</time>{/if}
+					<details class="row-actions" ontoggle={(e) => (e.currentTarget as HTMLDetailsElement).open && closeMenus(e.currentTarget)}>
+						<summary aria-label={t('list.actions', { title: entry.title })}><span aria-hidden="true">⋯</span></summary>
+						<div class="menu">
+							<a href="{resolve('/[collection]/new', { collection: data.collection.name })}?from={encodeURIComponent(entry.slug)}">{t('list.duplicateEntry')}</a>
+							<a class="danger" href="{listHref}?delete={encodeURIComponent(entry.slug)}" data-sveltekit-reset="false">{t('list.deleteDots')}</a>
+						</div>
+					</details>
 				{/if}
 			</li>
 		{/each}
 	</ol>
+{/if}
+
+{#if data.deleting}
+	{@const e = data.deleting}
+	<ConfirmDialog title={t('list.deleteTitle', { title: e.title })} cancelHref={listHref}>
+		<p>{t(data.localized ? 'list.deleteBodyAll' : 'list.deleteBody')}</p>
+		<form method="POST" action="{entryHref(e.slug)}?/delete" class="actions">
+			<input type="hidden" name="confirm" value="yes" />
+			<a href={listHref} class="button quiet">{t('common.cancel')}</a>
+			<button type="submit">{t('entry.delete')}</button>
+		</form>
+	</ConfirmDialog>
 {/if}
 
 {#snippet badges(list: { key: string; text: string }[], thumbed: boolean)}
@@ -131,6 +169,81 @@
 		animation-delay: 300ms;
 		animation-duration: 160ms;
 		animation-fill-mode: both;
+	}
+
+	/* Feature 065: a row's menu, at the end of the row */
+	.row-actions {
+		position: relative;
+		flex: none;
+		margin-left: 0.75rem;
+	}
+
+	.row-actions summary {
+		list-style: none;
+		display: grid;
+		place-items: center;
+		width: 2.5rem;
+		height: 2.5rem;
+		border: 1px solid transparent;
+		font-size: 1.3rem;
+		line-height: 1;
+		cursor: pointer;
+	}
+
+	.row-actions summary::-webkit-details-marker {
+		display: none;
+	}
+
+	.row-actions summary:hover,
+	.row-actions[open] summary {
+		border-color: var(--ink);
+	}
+
+	.row-actions .menu {
+		position: absolute;
+		right: 0;
+		top: calc(100% + 0.35rem);
+		z-index: 5;
+		display: flex;
+		flex-direction: column;
+		min-width: 11rem;
+		padding: 0.35rem 0;
+		background: var(--paper);
+		border: 1px solid var(--ink);
+		box-shadow: 4px 4px 0 var(--ink);
+	}
+
+	.row-actions .menu a {
+		padding: 0.6rem 1rem;
+		color: var(--ink);
+		text-decoration: none;
+		white-space: nowrap;
+	}
+
+	.row-actions .menu a:hover,
+	.row-actions .menu a:focus-visible {
+		background: var(--hover);
+	}
+
+	.row-actions .menu .danger {
+		margin-top: 0.35rem;
+		padding-top: 0.85rem;
+		border-top: 1px solid var(--rule);
+	}
+
+	.actions {
+		display: flex;
+		justify-content: flex-end;
+		gap: 0.75rem;
+		margin-top: 1.25rem;
+	}
+
+	/* a label that wraps on a phone keeps both buttons' text centred */
+	.actions > * {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		text-align: center;
 	}
 
 	/* right before the date; the space goes between it and the title */
