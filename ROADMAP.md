@@ -73,6 +73,10 @@ Done 2026-12-11: eldestape's 18 files, saved from the editor with and without Ja
 
 ## Next
 
+### 066 · Pictures in the text editor fit, with their caption under them
+
+Manuel (2026-12-21), with eldestape's referendum article: a picture ran past the editor's edge on a narrow window, and its caption (the italic line right after it) sat beside it on a wide one. Pictures now fit the text box on their own line, and that italic line shows under them, smaller and muted, as the site shows it. The file doesn't change. See `specs/066-editor-images/`.
+
 ### 065 · Duplicate and delete from the list
 
 Manuel (2026-12-21), with eldestape's 18 articles: duplicating one wasn't possible and deleting meant opening it first. Of three options mocked up on the real list (a ⋯ menu, actions always on the row, ticking rows) he chose the menu. Each row ends with ⋯: **Duplicate** opens the new-entry form with a copy, a draft, titled "… (copy)", its `slug` field with "-copy", saved only with Save; **Delete…** asks in the same dialog as Media's Remove…, deletes in every language, and the list then names the entry by its title. It works without JavaScript. See `specs/065-list-actions/`.
