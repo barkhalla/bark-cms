@@ -29,3 +29,7 @@
 - **FR-6504** No menu for `files` collections.
 
 Tests: `features/ui-list-actions.feature`.
+
+## Fix (067, 2026-12-21)
+
+With JavaScript, Save stayed disabled on a copy until something was typed, because the form compares itself with what it opened with. A copy now opens as "unsaved changes". Scenario: "With JavaScript, the copy can be saved straight away" (@F067).
