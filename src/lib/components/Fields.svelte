@@ -16,6 +16,8 @@
 		slug?: string;
 		/** Feature 018: someone else is editing; nothing can be changed (dropping a file included) */
 		readOnly?: boolean;
+		/** Feature 068: goes up after each save, so fields drop what was picked before it */
+		saves?: number;
 	}
 </script>
 

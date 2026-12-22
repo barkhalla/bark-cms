@@ -71,6 +71,12 @@ Decided 2026-12-11 for eldestape, whose long articles are rewritten in a branch 
 
 Done 2026-12-11: eldestape's 18 files, saved from the editor with and without JavaScript, come back byte for byte, and every text shows fully formatted. A sweep of 4,567 Markdown files (Bark's specs, the brain, every app and game, Unity's package docs) reads back byte for byte; an edited block only ever changes how it's written, never what it says.
 
+## Next
+
+### 068 · Files and buttons in every item of a list
+
+A colleague of Manuel's (2026-12-22), testing Floating Polaroids' chapters: a picture added to a question sometimes didn't stay, or showed up on another question. A file uploaded into any item of a list but the first was dropped while the save said it worked, and the buttons of a list inside an item (Floating Polaroids' "Add wrong answer") did nothing past the first item: both walked the path to the item wrongly since 022. After Save, a file field also kept showing the file picked on this device, so it looked saved, and after a move it showed on another item. Now uploads and buttons work in every item, and after a save file fields show what was saved. See `specs/068-list-item-files/`.
+
 ## 0.5.4
 
 ### 066 · Pictures in the text editor fit, with their caption under them

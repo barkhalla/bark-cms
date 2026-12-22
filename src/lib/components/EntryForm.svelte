@@ -150,6 +150,7 @@
 		opened = nextOpen;
 	});
 	let formEl: HTMLFormElement | undefined = $state();
+	let saves = $state(0);
 	const pending = new Set<Promise<unknown>>();
 
 	/** take what was typed into the state, before the state changes the form */
@@ -176,12 +177,16 @@
 			// Feature 034: saved, the page reloads where it was, not at the top
 			if (result.type === 'redirect' && new URL(result.location, location.href).pathname === location.pathname) {
 				await goto(result.location, { reset: false, refreshAll: true, replace: true });
+				saves++;
 				return save?.done();
 			}
 			await update({ reset: false });
 			if (result.type === 'failure' && serverProblems.length) await showProblems();
 			if (result.type === 'failure') save?.failed();
-			else save?.done();
+			else {
+				saves++;
+				save?.done();
+			}
 		};
 	};
 
@@ -241,7 +246,8 @@
 		move,
 		changed: () => save?.changed(),
 		slug,
-		readOnly
+		readOnly,
+		saves
 	});
 
 	const hasFiles = (list: Field[]): boolean =>
