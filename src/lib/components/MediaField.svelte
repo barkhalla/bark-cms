@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { onMount, tick } from 'svelte';
+	import { onMount, tick, untrack } from 'svelte';
 	import { resolve } from '$app/paths';
 	import type { Field } from '#lib/server/cms/config.ts';
 	import { previewSrc } from '#lib/media.ts';
@@ -58,6 +58,21 @@
 	/** Feature 022/025: what happened to it: made smaller, uploading, uploaded */
 	let status = $state('');
 	let percent = $state<number | null>(null);
+
+	// Feature 068: once saved, the field shows what was saved, even if the item moved
+	// svelte-ignore state_referenced_locally
+	let seen = ctx.saves;
+	$effect.pre(() => {
+		if (ctx.saves === seen) return;
+		seen = ctx.saves;
+		untrack(() => {
+			clearChosen();
+			typed = null;
+			typing = false;
+			altText = alt ?? '';
+			decorative = alt === '';
+		});
+	});
 
 	onMount(() => {
 		running = true;

@@ -50,7 +50,8 @@ export function setAt(fields: Field[], values: Values, path: string, value: stri
 			current = (current[field.name] as Values) ?? (current[field.name] = {});
 			currentFields = field.fields ?? [];
 		} else if (field.type === 'list') {
-			const item = ((current[field.name] as Item[]) ?? []).find((it) => it[KEY] === parts[++i]);
+			const key = parts[++i];
+			const item = ((current[field.name] as Item[]) ?? []).find((it) => it[KEY] === key);
 			if (!item) return false;
 			current = item;
 			currentFields = fieldsOfItem(field, item.type);

@@ -152,7 +152,8 @@ export function findList(fields: Field[], values: Values, path: string): { field
 			current = current[field.name] as Values;
 			currentFields = field.fields ?? [];
 		} else if (field.type === 'list') {
-			const item = ((current[field.name] as Item[]) ?? []).find((it) => it[KEY] === parts[++i]);
+			const key = parts[++i];
+			const item = ((current[field.name] as Item[]) ?? []).find((it) => it[KEY] === key);
 			if (!item) return null;
 			current = item;
 			currentFields = fieldsOfItem(field, item.type);
