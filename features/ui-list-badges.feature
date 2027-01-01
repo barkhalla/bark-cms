@@ -61,6 +61,10 @@ Feature: Badges in the entry list, in the browser
     When they show "Borrador"
     Then the list shows "One, Three"
 
+  Scenario: The date lines up in rows with and without badges
+    Given the editor opens "/posts" in the browser
+    Then the dates of "One, Two, Three" end at the same place
+
   Scenario: On a phone the badges go under the title
     Given the browser is 390 px wide
     And the editor opens "/posts" in the browser
