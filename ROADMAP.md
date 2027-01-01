@@ -71,6 +71,12 @@ Decided 2026-12-11 for eldestape, whose long articles are rewritten in a branch 
 
 Done 2026-12-11: eldestape's 18 files, saved from the editor with and without JavaScript, come back byte for byte, and every text shows fully formatted. A sweep of 4,567 Markdown files (Bark's specs, the brain, every app and game, Unity's package docs) reads back byte for byte; an edited block only ever changes how it's written, never what it says.
 
+## Next
+
+### 032 · The date lines up in every row
+
+In a list where some entries have badges and others don't, the date of a row without badges drifted towards the middle, because the row spread its parts evenly. Scenario 3 of `specs/032-list-badges/` already asked for the dates to line up. Now the date always sits right before the ⋯ menu, with or without badges or faces before it.
+
 ## 0.5.5
 
 ### 068 · Files and buttons in every item of a list

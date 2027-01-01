@@ -58,6 +58,16 @@ Then('the badges of {string} sit under its title', async function (this: BarkWor
 	assert.ok(b.y >= t.y + t.height - 1, `badges at ${b.y}, title ends at ${t.y + t.height}`);
 });
 
+Then('the dates of {string} end at the same place', async function (this: BarkWorld, titles: string) {
+	const ends = await Promise.all(
+		list(titles).map(async (t) => {
+			const box = (await row(this, t).locator('time').boundingBox())!;
+			return Math.round(box.x + box.width);
+		})
+	);
+	assert.ok(ends.every((e) => Math.abs(e - ends[0]) <= 1), `dates end at ${ends.join(', ')}`);
+});
+
 When('they tick {string} in the {string} editor', async function (this: BarkWorld, box: string, label: string) {
 	await this.page!
 		.locator('details[data-field]')

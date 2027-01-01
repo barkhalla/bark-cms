@@ -382,9 +382,16 @@
 		background: var(--hover);
 	}
 
+	/* the date sits right before the menu, with or without badges or faces before it */
 	time {
+		margin-left: auto;
 		font-variant-numeric: tabular-nums;
 		white-space: nowrap;
+	}
+
+	.badges + time,
+	.editing + time {
+		margin-left: 0;
 	}
 
 	.empty {
